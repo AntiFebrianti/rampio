@@ -1,0 +1,11 @@
+/* =========================
+   LINK CLIENT: daftar link di Overview, dan halaman yang dilihat client
+   ========================= */
+.links-head { @apply flex flex-wrap items-center gap-3 p-5 pb-4; }
+.link-row { @apply flex flex-wrap items-center gap-2.5 border-t border-line px-5 py-3.5; }
+
+.guest-logo b { @apply hidden; }
+.guest-side { @apply ml-auto; }
+.guest-tabs { @apply flex gap-1 overflow-x-auto border-b border-line bg-card px-3; }
+.guest-tabs a { @apply flex min-h-11 items-center gap-2 whitespace-nowrap border-b-2 border-transparent px-3 font-semibold text-muted hover:text-ink; }
+.guest-tabs a.active { @apply border-(--p) text-ink; }

@@ -1,0 +1,95 @@
+// =========================
+// PENGATURAN PROJECT (Admin): nama & lama riwayat.
+// Memendekkan durasi menghapus riwayat lama, jadi jumlahnya ditampilkan dan harus disetujui dulu.
+// =========================
+import { useEffect, useState } from 'react'
+import { apiFetch, apiPut } from '../../shared/api.service.js'
+import { useAuth } from '../../shared/AuthContext.jsx'
+import Modal from '../../shared/Modal.jsx'
+import { usePrefs } from '../../shared/PrefsContext.jsx'
+import { useProjects } from '../../shared/ProjectsContext.jsx'
+import { useToast } from '../../shared/ToastContext.jsx'
+import { Button, Field, Notice } from '../../shared/ui.jsx'
+import useAction from '../../shared/useAction.js'
+import KeepSelect from './KeepSelect.jsx'
+
+const toMb = (n) => (n / 1024 / 1024).toFixed(n && n < 1048576 ? 1 : 0)
+
+export default function ProjectSettings({ vProject, onSaved }) {
+  const { t } = usePrefs()
+  const { bAdmin } = useAuth()
+  const { put } = useProjects()
+  const toast = useToast()
+  const { bBusy, sError, setError, run } = useAction()
+  const [sName, setName] = useState(vProject.Name)
+  const [nKeep, setKeep] = useState(vProject.KeepMonths)
+  const [nDelete, setDelete] = useState(0) // jumlah riwayat yang akan terhapus, menunggu persetujuan
+  const [vUse, setUse] = useState(null) // pemakaian ruang gambar
+  const bChanged = sName.trim() !== vProject.Name || nKeep !== vProject.KeepMonths
+
+  useEffect(() => {
+    if (bAdmin) apiFetch(`/projects/${vProject.ProjectId}/files-usage`).then(setUse, () => {})
+  }, [bAdmin, vProject.ProjectId])
+
+  const save = (pConfirm) =>
+    run(
+      async () => {
+        const vNew = await apiPut(`/projects/${vProject.ProjectId}`, { name: sName, keepMonths: nKeep, confirm: pConfirm })
+        put(vNew)
+        setName(vNew.Name)
+        setDelete(0)
+        toast(t('saved'))
+        onSaved()
+      },
+      (vErr) => {
+        if (vErr.sCode !== 'KEEP_SHORTER') return setDelete(0)
+        setError('')
+        return setDelete(vErr.aData.Count)
+      },
+    )
+
+  function submit(e) {
+    e.preventDefault()
+    save(false)
+  }
+
+  return (
+    <form className="card project-panel" onSubmit={submit}>
+      <div>
+        <h2 className="text-lg font-bold">{t('projectSettings')}</h2>
+        {!bAdmin && <p className="text-muted">{t('adminOnly')}</p>}
+      </div>
+      <Field sLabel={t('projectName')} maxLength={60} value={sName} onChange={(e) => setName(e.target.value)} disabled={!bAdmin} />
+      <KeepSelect nValue={nKeep} onChange={setKeep} disabled={!bAdmin} />
+      {vUse && (
+        <p className={!vUse.Cloud && vUse.Total > vUse.Max * 0.8 ? 'text-danger' : 'text-muted'}>
+          {t(vUse.Cloud ? 'picCloud' : 'picUsage', { a: toMb(vUse.Project), b: toMb(vUse.Total), c: toMb(vUse.Max) })}
+        </p>
+      )}
+      <Notice>{sError}</Notice>
+      {bAdmin && (
+        <Button type="submit" bBusy={bBusy} disabled={!bChanged || !sName.trim()}>
+          {t('save')}
+        </Button>
+      )}
+      {nDelete > 0 && (
+        <Modal
+          sTitle={t('keepWarnTitle')}
+          onClose={() => setDelete(0)}
+          vFoot={
+            <>
+              <Button sKind="plain" onClick={() => setDelete(0)}>
+                {t('cancel')}
+              </Button>
+              <Button sKind="danger" bBusy={bBusy} onClick={() => save(true)}>
+                {t('keepConfirm')}
+              </Button>
+            </>
+          }
+        >
+          <p>{t('keepWarn', { n: nDelete, m: nKeep })}</p>
+        </Modal>
+      )}
+    </form>
+  )
+}

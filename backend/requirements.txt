@@ -1,0 +1,12 @@
+# =========================
+# RUNTIME (ikut ter-deploy ke Vercel)
+# =========================
+fastapi>=0.115,<1
+pymongo>=4.10,<5
+pydantic-settings>=2.6,<3
+python-dotenv>=1.0,<2
+bcrypt>=4.2,<6
+PyJWT>=2.9,<3
+tzdata>=2024.1
+openpyxl>=3.1,<4
+defusedxml>=0.7,<1

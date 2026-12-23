@@ -1,0 +1,26 @@
+# Rahasia & konfigurasi lokal
+.env
+.env.*
+!.env.example
+
+# Python
+.venv/
+__pycache__/
+.pytest_cache/
+
+# Frontend
+node_modules/
+dist/
+.vite/
+*.log
+
+# Cadangan dari pasang_tahap*.py & data kerja (jangan sampai data client masuk GitHub)
+_backup/
+pasang_tahap*.py
+*.xlsx
+*.csv
+*.zip
+*.pdf
+*.pptx
+
+.vercel/

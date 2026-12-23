@@ -1,0 +1,136 @@
+# Rampio
+
+Website pengelola SIT, UAT, dan List Issue. Repo ini harus **private**.
+
+Nama yang tampil diatur di `backend/core/settings.py` (`sNAME`), `frontend/src/shared/brand.js`, dan `frontend/index.html`. Folder laptop, kode, dan database tetap memakai nama lama.
+
+Kode aplikasi `MYDFMESH`. Database `DVMYDFM` (laptop) dan `DBMYDFM` (production).
+
+## Menjalankan di laptop
+
+Butuh Python 3.10 ke atas dan Node.js 20.19 ke atas (atau 22.12 ke atas).
+
+Backend, terminal pertama:
+
+```
+cd "D:\M Asep S\defectmesh\backend"
+python -m venv .venv
+.venv\Scripts\python -m pip install -r requirements-dev.txt
+.venv\Scripts\python -m scripts.init_db
+.venv\Scripts\python -m scripts.create_admin
+.venv\Scripts\python -m uvicorn app:app --reload --port 8040
+```
+
+Sebelum `init_db`, isi `MONGODB_URI` di `backend\.env`.
+
+Frontend, terminal kedua:
+
+```
+cd "D:\M Asep S\defectmesh\frontend"
+npm install
+npm run dev
+```
+
+Buka http://localhost:5200
+
+## Perintah lain (dari folder backend)
+
+| Perintah | Kegunaan |
+|---|---|
+| `.venv\Scripts\python -m pytest` | Menjalankan semua tes |
+| `.venv\Scripts\python -m scripts.create_admin --reset` | Mengganti password Admin yang lupa. User lain: halaman Users > **Reset password** |
+| `.venv\Scripts\python -m scripts.dummy_data` | Mengisi data dummy. `--baru` mengganti dengan versi terbaru, `--hapus` menghapusnya. Data buatan sendiri tetap ada |
+| tambahkan `--online` | Menjalankan script ke database asli `DBMYDFM` |
+
+## Cloudinary untuk gambar bukti
+
+Tanpa langkah ini, gambar disimpan di database (batas 300 MB). Setelah disambungkan, susunannya: `Rampio / nama project / nama log / gambar`.
+
+1. Buka https://console.cloudinary.com, lalu **Settings > API Keys**.
+2. Salin baris **API environment variable** (`CLOUDINARY_URL=cloudinary://...`) dengan API secret yang sudah ditampilkan.
+3. Dari folder backend:
+
+```
+.venv\Scripts\python -m scripts.connect_cloud
+```
+
+4. Tempel barisnya, Enter, lalu jalankan ulang backend.
+
+Di Vercel, salin baris `CLOUDINARY_URL` dari `.env` ke Environment Variables.
+
+- Gambar diunggah sebagai *authenticated*: link tanpa tanda tangan ditolak, dan website selalu memeriksa hak akses sebelum menampilkannya.
+- Jangan menghapus atau mengganti nama gambar langsung di Cloudinary, karena di website akan tampil sebagai tidak ditemukan.
+- Cadangan: Overview project > **Unduh ZIP** (Admin dan Manage).
+
+## Online (Vercel)
+
+Dua project dari repo yang sama: API (Root Directory `backend`) dan website (Root Directory `frontend`).
+
+1. `.venv\Scripts\python -m scripts.go_online` membuat tabel di `DBMYDFM`, menyalin akun dan project pilihan, dan menulis `backend\.env.vercel`.
+2. Push ke repo GitHub yang **private**. Email di `git config user.email` harus email akun GitHub pemilik Vercel, kalau tidak deploy ditolak.
+3. Vercel: buat project API, tempel isi `.env.vercel` ke Environment Variables.
+4. `.venv\Scripts\python -m scripts.set_address` memeriksa alamat API lalu mengisi `frontend/vercel.json`. Commit dan push.
+5. Vercel: buat project website.
+
+- Atlas > Network Access harus mengizinkan `0.0.0.0/0`, karena alamat server Vercel berubah-ubah.
+- `scripts.go_online` bisa dijalankan lagi untuk menambah project dari laptop.
+- `scripts.reset_data` menghapus project beserta gambarnya, di online, laptop, atau keduanya. Akun tetap ada.
+- Setelah online, data laptop dan data online terpisah. Gambar di Cloudinary dipakai bersama untuk project yang disalin, jadi menghapus gambar di satu tempat menghilangkannya di keduanya.
+
+## Link client
+
+Overview project > **Link client > Buat link** (Admin dan Manage). Client membuka link, mengetik nama, lalu hanya melihat log yang dipilih.
+
+- **View** hanya melihat. **Edit** bisa mengisi hasil tes dan retest, menambah issue, dan mengunggah gambar. Aturannya di `backend/services/guest/guest_rules.py`, dan harus sama dengan `frontend/src/features/guest/rules.js`.
+- Client hanya bisa memakai alamat yang tertulis di `aOPEN` (`backend/routers/guest.py`). Fitur baru otomatis tertutup untuk client.
+- Kunci link dihitung dari `JWT_SECRET_KEY`. Kalau kunci itu diganti, semua link lama mati dan harus disalin ulang.
+
+## Isi folder
+
+| Lokasi | Isi |
+|---|---|
+| `backend/app.py` | Pintu masuk API |
+| `backend/core/` | Koneksi database, keamanan, hak akses, pesan ID/EN |
+| `backend/routers/` | Alamat API |
+| `backend/services/auth/` | Daftar, masuk, persetujuan, akses user |
+| `backend/services/project/` | Project, riwayat edit, dan penghapusan riwayat lama |
+| `backend/services/master/` | Hierarki Application, Section, Module, Tab, dan daftar nilai lain |
+| `backend/services/log/` | Log per project: buat, ganti nama, hapus, atur field |
+| `backend/services/record/` | Isi log: aturan field (`kinds.py`), alur retest (`flow.py`), simpan, hubungan antar ID, kerja bersama |
+| `backend/services/file/` | Gambar bukti. Tersimpan di Cloudinary bila sudah disambungkan, atau di database dengan batas `FILES_MAX_MB` |
+| `backend/services/guest/` | Link client dan aturan apa yang boleh diubah client |
+| `backend/services/excel/` | Export, template, dan import Excel. File tidak disimpan di server |
+| `backend/scripts/` | Membuat collection, akun Admin, dan data dummy |
+| `backend/tests/` | Tes otomatis |
+| `frontend/src/shared/` | Navbar, dialog, status masuk, bahasa dan tema |
+| `frontend/src/features/auth/` | Masuk, daftar, akun |
+| `frontend/src/features/projects/` | Daftar project, pengaturan, riwayat |
+| `frontend/src/features/logs/` | Log baru, Atur log, ringkasan log |
+| `frontend/src/features/records/` | Halaman isi log: tabel, form, retest |
+| `frontend/src/features/files/` | Gambar bukti di form |
+| `frontend/src/features/excel/` | Menu Excel dan dialog import |
+| `frontend/src/features/master/` | Halaman Master |
+| `frontend/src/shared/table/` | Cari, filter, urut, halaman. Dipakai semua tabel |
+| `frontend/src/features/users/` | Persetujuan, peran, dan akses: per user atau per project |
+| `frontend/src/i18n/` | Teks Indonesia dan Inggris |
+| `frontend/src/styles/` | CSS per bagian |
+
+## Peran dan akses
+
+| Peran | Hak |
+|---|---|
+| Admin (boleh lebih dari satu) | Semua project, persetujuan user, akses user, peran user lain |
+| Member, Manage | Edit, ditambah: membuat dan mengatur log, merapikan Master, dan menghapus data siapa pun |
+| Member, Edit | Melihat dan mengisi project itu, menghapus data buatannya sendiri |
+| Member, View | Hanya melihat project itu |
+| Member, No access | Project tidak terlihat sama sekali |
+
+## Aturan yang harus tetap berlaku
+
+- Setiap alamat API yang menyentuh isi project wajib memakai `get_project`, `get_project_edit`, atau `get_project_manage` (`backend/core/auth_deps.py`). Tanpa itu, user bisa melihat data project lain.
+- Project yang tidak boleh dilihat dijawab sama seperti project yang tidak ada (404).
+- Field baru ditulis di dua tempat dengan nama yang sama: `backend/services/record/kinds.py` dan `frontend/src/features/records/` (`testFields.js` atau `issueFields.js`).
+- Setiap menu data adalah log (`MYDFMESH_MSTLOGS`). Kode log tersimpan di `VKIND` dan di ID data, jadi tidak boleh diubah.
+- Status mencatat tes pertama. Perbaikan dan retest dicatat terpisah, dan putaran lama disimpan di `AROUNDS`.
+- Import selalu diperiksa dulu (`check`), lalu disimpan (`save`) dengan pemeriksaan yang sama. Tidak pernah mengosongkan isi, dan tidak menimpa perubahan yang lebih baru tanpa dicentang.
+- Data client tidak boleh masuk ke repo, termasuk di tes dan data contoh.

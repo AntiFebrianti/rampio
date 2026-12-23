@@ -1,0 +1,38 @@
+/* =========================
+   SIT, UAT, LIST ISSUE, DAN FORM-NYA
+   ========================= */
+.stats { @apply flex flex-wrap items-center gap-x-4 gap-y-1.5; }
+.stats b { @apply text-base; }
+.page-actions { @apply flex flex-wrap gap-2.5 md:ml-auto; }
+.empty { @apply grid justify-items-center gap-1 px-5 py-12 text-center; }
+
+.record-card { @apply grid cursor-pointer justify-items-start gap-2 p-4 text-left; }
+
+.form-grid { @apply grid gap-4 md:grid-cols-4; }
+.form-grid > .is-wide { @apply md:col-span-4; }
+.form-head { @apply mt-1 border-b border-line pb-1.5 text-base font-bold md:col-span-4; }
+.rounds { @apply overflow-x-auto rounded-xl border border-line md:col-span-4; }
+.form-grid > .is-half { @apply md:col-span-2; }
+.form-grid > .is-wide.is-half { @apply md:col-span-4; }
+.field.is-bad .field-input { @apply border-danger ring-1 ring-danger; }
+textarea.field-input { @apply resize-y leading-relaxed; }
+
+.steps { @apply grid gap-2; }
+.steps li { @apply grid grid-cols-[24px_1fr_auto] items-center gap-2; }
+
+.row-history { @apply rounded-xl border border-line; }
+.row-history summary { @apply cursor-pointer px-4 py-3 font-semibold; }
+
+.guide { @apply grid gap-3.5; }
+.guide dt { @apply flex flex-wrap items-center gap-2 font-semibold; }
+.guide dd { @apply mt-0.5 text-muted; }
+
+/* Warna pilihan di form, sama dengan warna di tabel */
+.value-green { @apply bg-(--c-green-bg) font-semibold text-(--c-green-ink); }
+.value-yellow { @apply bg-(--c-yellow-bg) font-semibold text-(--c-yellow-ink); }
+.value-orange { @apply bg-(--c-orange-bg) font-semibold text-(--c-orange-ink); }
+.value-red { @apply bg-(--c-red-bg) font-semibold text-(--c-red-ink); }
+.value-blue { @apply bg-(--c-blue-bg) font-semibold text-(--c-blue-ink); }
+.value-purple { @apply bg-(--c-purple-bg) font-semibold text-(--c-purple-ink); }
+.value-gray { @apply bg-(--c-gray-bg) font-semibold text-(--c-gray-ink); }
+select.field-input option { @apply bg-card font-normal text-ink; }

@@ -1,0 +1,25 @@
+/* =========================
+   WARNA PROJECT (urutan = ICOLOR di database) & KARTU PROJECT
+   ========================= */
+.project-c0 { --p: #2563eb; }
+.project-c1 { --p: #0b7d57; }
+.project-c2 { --p: #8142cf; }
+.project-c3 { --p: #b4500b; }
+.project-c4 { --p: #0c7288; }
+.project-c5 { --p: #b02468; }
+
+.project-grid { @apply grid grid-cols-[repeat(auto-fill,minmax(min(100%,280px),1fr))] gap-4; }
+.project-card { @apply grid cursor-pointer content-start gap-1.5 overflow-hidden rounded-2xl border border-line bg-card pb-4 text-left hover:border-(--p) hover:shadow-lg; }
+.project-card > * { @apply mx-4; }
+.project-card-head { @apply mx-0 mb-1.5 flex justify-between bg-(--p) px-4 py-2 text-[13px] text-white; }
+.project-card-head b { @apply text-[15px]; }
+.project-card-name { @apply text-lg font-bold leading-snug; }
+.project-new { @apply grid min-h-36 cursor-pointer place-content-center justify-items-center gap-2 rounded-2xl border border-dashed border-line bg-card font-semibold text-primary hover:bg-hover; }
+
+.project-columns { @apply grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]; }
+.project-panel { @apply grid gap-4 p-5; }
+
+.edit-list { @apply grid; }
+.edit-item { @apply grid gap-0.5 border-t border-line px-5 py-3 first:border-t-0; }
+.edit-pager { @apply border-t border-line px-5 py-3; }
+.edit-top { @apply flex flex-wrap justify-between gap-x-4 text-muted; }

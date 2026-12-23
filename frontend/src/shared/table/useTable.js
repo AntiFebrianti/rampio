@@ -1,0 +1,91 @@
+// =========================
+// PENCARIAN, FILTER, URUTAN, DAN HALAMAN untuk semua tabel data.
+// aColumns = [{ sKey, sLabel, get(baris) -> teks, aOrder? }]. aOrder dipakai untuk nilai yang punya urutan sendiri (Critical, High, ...).
+// =========================
+import { useMemo, useState } from 'react'
+
+const compare = (a, b) => a.localeCompare(b, 'id', { numeric: true, sensitivity: 'base' })
+
+// Huruf besar/kecil dan spasi ganda dianggap sama: BUTTON = Button = bUTton
+export const keyOf = (s) => s.trim().replace(/\s+/g, ' ').toLowerCase()
+
+// Pilihan filter: tulisan yang berbeda besar kecilnya digabung, dan ditampilkan memakai tulisan yang paling sering dipakai
+export function groupValues(aTexts) {
+  const vGroups = new Map() // kunci -> { nTotal, vSpell }
+  for (const s of aTexts) {
+    const v = vGroups.get(keyOf(s)) ?? { nTotal: 0, vSpell: new Map() }
+    v.nTotal += 1
+    v.vSpell.set(s.trim(), (v.vSpell.get(s.trim()) ?? 0) + 1)
+    vGroups.set(keyOf(s), v)
+  }
+  return [...vGroups.values()].map((v) => [[...v.vSpell].reduce((a, b) => (b[1] > a[1] ? b : a))[0], v.nTotal])
+}
+
+export function compareValues(pColumn, a, b) {
+  if (!a || !b) return Number(!a) - Number(!b) // kosong selalu di bawah
+  return pColumn.aOrder ? pColumn.aOrder.indexOf(a) - pColumn.aOrder.indexOf(b) : compare(a, b)
+}
+
+export default function useTable(aRows, aColumns) {
+  const [sQuery, setQueryText] = useState('')
+  const [vFilters, setFilters] = useState({}) // { kolom: [nilai] }
+  const [vSort, setSort] = useState(null) // { sKey, nDir }
+  const [nPage, setPage] = useState(0)
+  const [nSize, setSizeValue] = useState(25)
+  const [nMore, setMore] = useState(0)
+
+  // pSkip: untuk menghitung pilihan filter, kolom itu sendiri tidak ikut disaring
+  const matches = useMemo(() => {
+    const sFind = sQuery.trim().toLowerCase()
+    const aActive = aColumns.filter((c) => vFilters[c.sKey]?.length)
+    const vPicked = Object.fromEntries(aActive.map((c) => [c.sKey, new Set(vFilters[c.sKey].map(keyOf))]))
+    return (pRow, pSkip) =>
+      aActive.every((c) => c.sKey === pSkip || vPicked[c.sKey].has(keyOf(c.get(pRow)))) &&
+      (!sFind || aColumns.some((c) => c.get(pRow).toLowerCase().includes(sFind)))
+  }, [aColumns, vFilters, sQuery])
+
+  const aFound = useMemo(() => {
+    const a = aRows.filter((v) => matches(v))
+    const vColumn = vSort && aColumns.find((c) => c.sKey === vSort.sKey)
+    if (!vColumn) return a
+    return a.sort((x, y) => {
+      const sX = vColumn.get(x)
+      const sY = vColumn.get(y)
+      return compareValues(vColumn, sX, sY) * (sX && sY ? vSort.nDir : 1)
+    })
+  }, [aRows, aColumns, matches, vSort])
+
+  const nPages = Math.max(1, Math.ceil(aFound.length / nSize))
+  const iPage = Math.min(nPage, nPages - 1)
+  const iFrom = iPage * nSize
+  const iTo = Math.min(aFound.length, iFrom + nSize + nMore)
+
+  function goTo(pPage) {
+    setPage(pPage)
+    setMore(0)
+  }
+
+  return {
+    sQuery, vFilters, vSort, nSize, nMore, nPages, iPage, iFrom, iTo,
+    aFound,
+    nFound: aFound.length,
+    aShown: aFound.slice(iFrom, iTo),
+    goTo,
+    setMore,
+    setQuery: (s) => { setQueryText(s); goTo(0) },
+    setSize: (n) => { setSizeValue(n); goTo(0) },
+    setFilter: (sKey, aValues) => { setFilters({ ...vFilters, [sKey]: aValues }); goTo(0) },
+    clearFilters: () => { setFilters({}); goTo(0) },
+    // Klik pertama naik, kedua turun, ketiga kembali ke urutan awal
+    toggleSort: (sKey) => setSort(vSort?.sKey !== sKey ? { sKey, nDir: 1 } : vSort.nDir === 1 ? { sKey, nDir: -1 } : null),
+    setSort: (sKey, nDir) => setSort({ sKey, nDir }),
+    // Pilihan filter satu kolom beserta jumlah barisnya
+    choices: (sKey) => {
+      const vColumn = aColumns.find((c) => c.sKey === sKey)
+      const aFoundValues = groupValues(aRows.filter((v) => matches(v, sKey)).map((v) => vColumn.get(v)))
+      const vHave = new Set(aFoundValues.map(([s]) => keyOf(s)))
+      const aGone = (vFilters[sKey] ?? []).filter((s) => !vHave.has(keyOf(s))).map((s) => [s, 0]) // yang tercentang tetap terlihat
+      return [...aFoundValues, ...aGone].sort(([a], [b]) => compareValues(vColumn, a, b))
+    },
+  }
+}

@@ -1,0 +1,97 @@
+// =========================
+// TABEL DATA: No., ID, dan judul tetap terlihat saat digeser. Klik dua kali (atau Enter) untuk mengedit sel.
+// =========================
+import { useState } from 'react'
+import { usePrefs } from '../../shared/PrefsContext.jsx'
+import Icon from '../../shared/Icon.jsx'
+import HeadCell from '../../shared/table/HeadCell.jsx'
+import EditCell from './EditCell.jsx'
+import { isNeeded } from './kinds.js'
+import Value from './Value.jsx'
+
+const vPIN = { Id: 'pin-1', Title: 'pin-2' }
+
+export default function RecordTable({ aFields, vTable, canWrite, fieldFor, aEditing, getOptions, onFilter, onOpen, onPictures, onCell, onSave }) {
+  const { t } = usePrefs()
+  const [vCell, setCell] = useState(null) // { iRow, sKey } sel yang sedang diedit
+
+  function start(pRow, f) {
+    if (!canWrite(f, pRow)) return
+    if (f.sType === 'steps' || f.sType === 'issue' || f.sType === 'source') return onOpen(pRow)
+    setCell({ iRow: pRow.RowId, sKey: f.sKey })
+    onCell(pRow.RowId, f.sKey)
+  }
+
+  function stop() {
+    setCell(null)
+    onCell(null)
+  }
+
+  async function save(pRow, f, sValue) {
+    const sError = await onSave(pRow, { [f.sKey]: sValue })
+    if (!sError) stop()
+    return sError
+  }
+
+  return (
+    <div className="grid-box" tabIndex={0} role="region" aria-label="Table">
+      <table className="grid-table">
+        <thead>
+          <tr>
+            <th className="pin-0">No.</th>
+            {aFields.map((f) => (
+              <HeadCell key={f.sKey} vColumn={f} vTable={vTable} onFilter={onFilter} className={vPIN[f.sKey]} />
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {vTable.aShown.map((v, i) => (
+            <tr key={v.RowId}>
+              <td className="pin-0 text-muted">{vTable.iFrom + i + 1}</td>
+              {aFields.map((f) => {
+                const sText = f.get(v)
+                if (f.sKey === 'Id')
+                  return (
+                    <td key={f.sKey} className={`pin-1 ${aEditing.some((x) => x.RowId === v.RowId && !x.Field) ? 'is-locked' : ''}`}>
+                      <button type="button" className="link" onClick={() => onOpen(v)}>
+                        {sText}
+                      </button>
+                      {v.Files > 0 && (
+                        <button type="button" className="pic-count" title={t('picCount', { n: v.Files })} aria-label={`${sText}: ${t('picCount', { n: v.Files })}`} onClick={() => onPictures(v)}>
+                          <Icon sName="image" />
+                          {v.Files}
+                        </button>
+                      )}
+                      {aEditing.some((x) => x.RowId === v.RowId && !x.Field) && <small>{t('isEditing', { name: aEditing.find((x) => x.RowId === v.RowId).User })}</small>}
+                    </td>
+                  )
+                const bOn = vCell?.iRow === v.RowId && vCell.sKey === f.sKey
+                const vOther = aEditing.find((x) => x.RowId === v.RowId && x.Field === f.sKey)
+                const bWrite = canWrite(f, v)
+                return (
+                  <td
+                    key={f.sKey}
+                    className={`${vPIN[f.sKey] ?? ''} ${isNeeded(f, v) && !sText ? 'is-needed' : ''} ${vOther ? 'is-locked' : ''} ${bWrite ? 'can-edit' : ''}`}
+                    style={{ minWidth: f.nWidth }}
+                    tabIndex={bWrite && !bOn ? 0 : undefined}
+                    onDoubleClick={bOn ? undefined : () => start(v, f)}
+                    onKeyDown={bOn ? undefined : (e) => e.key === 'Enter' && start(v, f)}
+                  >
+                    {vOther && <small>{t('isEditing', { name: vOther.User })}</small>}
+                    {bOn ? (
+                      <EditCell vField={fieldFor(f, v)} sValue={v[f.sKey]} aOptions={f.sType === 'combo' || f.sType === 'multi' ? getOptions(f, v) : []} onSave={(s) => save(v, f, s)} onCancel={stop} />
+                    ) : (
+                      <div className="grid-text">
+                        <Value vField={f} sValue={sText} />
+                      </div>
+                    )}
+                  </td>
+                )
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}

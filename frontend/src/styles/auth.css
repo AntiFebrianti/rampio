@@ -1,0 +1,9 @@
+/* =========================
+   MASUK & DAFTAR
+   ========================= */
+.auth { @apply grid min-h-dvh content-center justify-items-center gap-5 px-4 py-8; }
+.auth-logo { @apply flex items-center gap-3 text-xl font-bold; }
+.auth-logo .svg-image { @apply size-10; }
+.auth-card { @apply grid rounded-2xl border border-line bg-card w-full max-w-[420px] gap-5 p-6; }
+.auth-title { @apply text-xl font-bold; }
+.auth-foot { @apply flex flex-wrap justify-between gap-3 border-t border-line pt-4 text-muted; }

@@ -1,0 +1,43 @@
+// =========================
+// ROUTING UTAMA
+// Kode project ada di alamat (/p/MYF), jadi tiap tab browser jelas sedang bekerja di project mana.
+// =========================
+import { Navigate, Route, Routes } from 'react-router-dom'
+import RegisterPage from './features/auth/RegisterPage.jsx'
+import ResetPage from './features/auth/ResetPage.jsx'
+import GuestLayout, { GuestHome } from './features/guest/GuestLayout.jsx'
+import MasterPage from './features/master/MasterPage.jsx'
+import ProjectLayout from './features/projects/ProjectLayout.jsx'
+import ProjectPage from './features/projects/ProjectPage.jsx'
+import ProjectsPage from './features/projects/ProjectsPage.jsx'
+import RecordPage from './features/records/RecordPage.jsx'
+import UsersPage from './features/users/UsersPage.jsx'
+import AppLayout from './shared/AppLayout.jsx'
+import RequireAuth, { RequireAdmin } from './shared/RequireAuth.jsx'
+
+export default function App() {
+  return (
+    <Routes>
+      <Route path="/register" element={<RegisterPage />} />
+      <Route path="/reset/:sKey" element={<ResetPage />} />
+      <Route path="/g/:sLink" element={<GuestLayout />}>
+        <Route index element={<GuestHome />} />
+        <Route path="log/:sLog" element={<RecordPage />} />
+      </Route>
+      <Route element={<RequireAuth />}>
+        <Route element={<AppLayout />}>
+          <Route path="/" element={<ProjectsPage />} />
+          <Route path="/p/:sCode" element={<ProjectLayout />}>
+            <Route index element={<ProjectPage />} />
+            <Route path="log/:sLog" element={<RecordPage />} />
+            <Route path="master" element={<MasterPage />} />
+          </Route>
+          <Route element={<RequireAdmin />}>
+            <Route path="/users" element={<UsersPage />} />
+          </Route>
+        </Route>
+      </Route>
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  )
+}

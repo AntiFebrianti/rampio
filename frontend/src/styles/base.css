@@ -1,0 +1,37 @@
+/* =========================
+   DASAR: halaman, kartu, label status, ikon
+   ========================= */
+body { @apply m-0 bg-bg font-sans text-sm text-ink antialiased; }
+:focus-visible { @apply outline-2 outline-offset-1 outline-primary; }
+
+.page { @apply mx-auto grid w-full max-w-7xl gap-4 px-4 py-5 md:px-5; }
+.page.is-full { @apply max-w-none; }
+.page > * { @apply min-w-0; }
+.page-head { @apply flex flex-wrap items-center gap-3; }
+.page-title { @apply text-2xl font-bold leading-tight; }
+.card { @apply rounded-2xl border border-line bg-card; }
+.link { @apply cursor-pointer font-semibold text-primary hover:underline; }
+
+.icon { @apply inline-block size-[18px] shrink-0; }
+.svg-image > svg { @apply block size-full; }
+
+.chip { @apply inline-block whitespace-nowrap rounded-full px-2.5 py-0.5 text-[12.5px] font-semibold; }
+.chip-green { @apply bg-(--c-green-bg) text-(--c-green-ink); }
+.chip-yellow { @apply bg-(--c-yellow-bg) text-(--c-yellow-ink); }
+.chip-orange { @apply bg-(--c-orange-bg) text-(--c-orange-ink); }
+.chip-red { @apply bg-(--c-red-bg) text-(--c-red-ink); }
+.chip-blue { @apply bg-(--c-blue-bg) text-(--c-blue-ink); }
+.chip-purple { @apply bg-(--c-purple-bg) text-(--c-purple-ink); }
+.chip-gray { @apply bg-(--c-gray-bg) text-(--c-gray-ink); }
+
+.notice { @apply rounded-xl px-3.5 py-2.5 leading-relaxed; }
+.notice-error { @apply bg-(--c-red-bg) text-(--c-red-ink); }
+.notice-ok { @apply bg-(--c-green-bg) text-(--c-green-ink); }
+.notice-info { @apply bg-primary-soft text-ink; }
+
+.toast { @apply fixed bottom-5 left-1/2 z-50 w-max max-w-[calc(100vw-32px)] -translate-x-1/2 rounded-xl bg-ink px-4 py-3 text-card shadow-xl; }
+
+.table { @apply w-full border-collapse; }
+.table th { @apply border-b border-line px-4 py-2.5 text-left text-[13px] font-semibold text-muted; }
+.table td { @apply border-b border-line px-4 py-2.5 align-middle; }
+.table tr:last-child td { @apply border-b-0; }

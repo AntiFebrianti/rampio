@@ -1,0 +1,45 @@
+/* =========================
+   LOG: ringkasan di Overview & Atur log
+   ========================= */
+.log-summary { @apply grid items-center gap-x-6 gap-y-3 px-5 py-4 lg:grid-cols-[auto_1fr]; }
+.log-summary > p:first-child b { @apply text-lg; }
+.log-bar { @apply flex h-2.5 gap-0.5 overflow-hidden rounded-full; }
+.log-bar i { @apply min-w-1; }
+.log-legend { @apply flex flex-wrap gap-x-5 gap-y-1 text-[13px] text-muted lg:col-span-2; }
+.log-legend b, .log-rows b { @apply text-ink; }
+.dot { @apply mr-2 inline-block size-2.5 shrink-0 rounded-full; }
+.dot-pass { @apply bg-(--c-s-pass); }
+.dot-wait { @apply bg-(--c-s-wait); }
+.dot-problem { @apply bg-(--c-s-problem); }
+.dot-none { @apply bg-(--c-s-none); }
+.dot-closed { @apply bg-(--c-s-closed); }
+
+.log-grid { @apply grid grid-cols-[repeat(auto-fill,minmax(min(100%,310px),1fr))] gap-3; }
+.log-card { @apply grid content-start gap-4 p-4 transition-shadow hover:border-(--p) hover:shadow-lg; }
+.log-card-head { @apply flex items-center gap-2.5; }
+.log-card-head b { @apply text-base; }
+.log-icon { @apply grid size-9 shrink-0 place-items-center rounded-[10px] text-(--p); background: color-mix(in srgb, var(--p) 14%, var(--c-card)); }
+.log-card-body { @apply grid grid-cols-[104px_1fr] items-center gap-5; }
+.log-none { @apply py-6 text-center text-muted; }
+.log-rate { @apply relative grid size-[104px] place-items-center text-center; }
+.log-rate > span { @apply absolute; }
+.log-rate b { @apply block text-xl leading-tight; }
+.log-rate small { @apply block text-[11px] text-muted; }
+.log-ring { @apply size-full -rotate-90; }
+.log-ring circle { fill: none; stroke-width: 7; }
+.ring-empty { stroke: var(--c-hover); }
+.ring-pass { stroke: var(--c-s-pass); }
+.ring-wait { stroke: var(--c-s-wait); }
+.ring-problem { stroke: var(--c-s-problem); }
+.ring-none { stroke: var(--c-s-none); }
+.ring-closed { stroke: var(--c-s-closed); }
+.log-rows { @apply grid gap-1.5 text-[13px]; }
+.log-rows > span { @apply flex items-center; }
+.log-rows b { @apply ml-auto text-sm; }
+.log-rows .is-zero, .log-rows .is-zero b { @apply font-normal text-muted; }
+.log-rows .log-total { @apply mt-0.5 border-t border-line pt-1.5 text-muted; }
+
+.field-rows { @apply grid gap-2; }
+.field-rows > div { @apply grid items-center gap-x-3 gap-y-1 max-md:border-b max-md:border-line max-md:pb-2 md:grid-cols-[170px_1fr_120px]; }
+.custom-row { @apply grid items-center gap-2 rounded-xl border border-line p-3 max-md:grid-cols-[1fr_auto] md:grid-cols-[1fr_170px_110px_auto]; }
+.custom-options { @apply col-span-full; }

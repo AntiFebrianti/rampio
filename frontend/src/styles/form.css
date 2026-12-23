@@ -1,0 +1,23 @@
+/* =========================
+   ISIAN. Ukuran huruf 16px di HP agar Safari tidak memperbesar halaman sendiri.
+   ========================= */
+.field { @apply grid min-w-0 content-start gap-1.5; }
+.field > * { @apply min-w-0; }
+.field > label { @apply font-semibold; }
+.field-box { @apply relative; }
+.field-input { @apply min-h-11 w-full rounded-[10px] border border-line bg-card px-3 py-2 text-base text-ink md:min-h-[38px] md:text-sm; }
+.field-input:disabled { @apply bg-hover text-muted; }
+.field-input.has-eye { @apply pr-11; }
+.field-eye { @apply absolute inset-y-0 right-0 grid w-11 cursor-pointer place-items-center text-muted hover:text-ink; }
+.field-hint { @apply text-[13px] text-muted; }
+
+.check { @apply flex cursor-pointer items-center gap-2.5 rounded-lg px-2 py-2 hover:bg-hover; }
+.check input { @apply size-[17px] shrink-0 accent-primary; }
+
+.rules { @apply grid gap-1 text-[13px] text-muted; }
+.rules li { @apply flex items-center gap-2; }
+.rules li.ok { @apply text-(--c-green-ink); }
+.rules .icon { @apply size-4; }
+
+/* Edge menambah ikon mata sendiri di isian password: disembunyikan supaya tidak dobel */
+.field-input::-ms-reveal, .field-input::-ms-clear { display: none; }

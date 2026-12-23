@@ -1,0 +1,22 @@
+/* =========================
+   PINTU MASUK CSS. Satu file per bagian, urutan menentukan prioritas.
+   Gaya memakai kelas Tailwind: langsung di komponen, atau lewat @apply di file ini untuk bagian yang berulang.
+   Warna didefinisikan di theme.css.
+   ========================= */
+@import "tailwindcss";
+@import "./theme.css";
+@import "./base.css" layer(components);
+@import "./button.css" layer(components);
+@import "./form.css" layer(components);
+@import "./navbar.css" layer(components);
+@import "./auth.css" layer(components);
+@import "./modal.css" layer(components);
+@import "./project.css" layer(components);
+@import "./users.css" layer(components);
+@import "./table.css" layer(components);
+@import "./record.css" layer(components);
+@import "./master.css" layer(components);
+@import "./log.css" layer(components);
+@import "./excel.css" layer(components);
+@import "./files.css" layer(components);
+@import "./guest.css" layer(components);

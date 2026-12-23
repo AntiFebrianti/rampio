@@ -1,0 +1,52 @@
+# =========================
+# ENDPOINT PROJECT (/api/projects)
+# =========================
+from fastapi import APIRouter, Depends, Query
+from pydantic import BaseModel, Field
+
+from core.auth_deps import get_admin, get_project, get_user
+from core.database import get_db
+from core.i18n import tr
+from core.response import res
+from services.project import edit_log
+from services.project import project_service as svc
+
+router = APIRouter(prefix="/api/projects", tags=["projects"])
+
+
+class ProjectIn(BaseModel):
+    name: str = Field(max_length=200)
+    code: str = Field(max_length=20)
+    keepMonths: int = edit_log.nKEEP_DEFAULT
+
+
+class ProjectEditIn(BaseModel):
+    name: str = Field(max_length=200)
+    keepMonths: int
+    confirm: bool = False
+
+
+@router.get("")
+def list_projects(vUser: dict = Depends(get_user)):
+    return res(1, tr("OK"), svc.list_projects(get_db(), vUser))
+
+
+@router.post("")
+def create_project(vBody: ProjectIn, vAdmin: dict = Depends(get_admin)):
+    return res(1, tr("OK"), svc.create_project(get_db(), vAdmin, vBody.name, vBody.code, vBody.keepMonths))
+
+
+@router.get("/{iProject}")
+def open_project(vProject: dict = Depends(get_project)):
+    return res(1, tr("OK"), svc.open_project(get_db(), vProject))
+
+
+@router.put("/{iProject}")
+def update_project(vBody: ProjectEditIn, vProject: dict = Depends(get_project), vAdmin: dict = Depends(get_admin)):
+    return res(1, tr("OK"), svc.update_project(get_db(), vAdmin, vProject, vBody.name, vBody.keepMonths, vBody.confirm))
+
+
+@router.get("/{iProject}/edits")
+def list_edits(item: str | None = Query(None, max_length=40), offset: int = Query(0, ge=0), limit: int = Query(50, ge=1, le=500),
+               vProject: dict = Depends(get_project)):
+    return res(1, tr("OK"), edit_log.list_edits(get_db(), vProject["IPROJID"], item, offset, limit))

@@ -1,0 +1,61 @@
+/* =========================
+   WARNA TERANG & GELAP. Dipakai sebagai kelas: bg-card, text-muted, border-line, ...
+   ========================= */
+@theme inline {
+  --color-bg: var(--c-bg);
+  --color-card: var(--c-card);
+  --color-ink: var(--c-ink);
+  --color-muted: var(--c-muted);
+  --color-line: var(--c-line);
+  --color-hover: var(--c-hover);
+  --color-primary: var(--c-primary);
+  --color-primary-soft: var(--c-primary-soft);
+  --color-on-primary: var(--c-on-primary);
+  --color-danger: var(--c-danger);
+  --font-sans: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+:root {
+  color-scheme: light;
+  --c-bg: #f7f8fa;
+  --c-card: #ffffff;
+  --c-ink: #111827;
+  --c-muted: #5b6472;
+  --c-line: #e3e6eb;
+  --c-hover: #f3f6fb;
+  --c-primary: #2563eb;
+  --c-primary-soft: #eaf1ff;
+  --c-on-primary: #ffffff;
+  --c-danger: #b91c1c;
+  --c-green-bg: #dcf5e6; --c-green-ink: #0c6b3c;
+  --c-yellow-bg: #fdf3c4; --c-yellow-ink: #755800;
+  --c-orange-bg: #ffe8d6; --c-orange-ink: #9a3f06;
+  --c-red-bg: #fde5e5; --c-red-ink: #a31515;
+  --c-blue-bg: #dfeaff; --c-blue-ink: #1c4fbd;
+  --c-purple-bg: #eee6fd; --c-purple-ink: #5b34ad;
+  --c-gray-bg: #e8eaee; --c-gray-ink: #454d5a;
+  /* Warna penuh untuk grafik ringkasan log */
+  --c-s-pass: #1c9a5b; --c-s-wait: #3b7bf0; --c-s-problem: #e0632a; --c-s-none: #a9b1be; --c-s-closed: #d3d8e0;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --c-bg: #0f1218;
+  --c-card: #171b23;
+  --c-ink: #eef1f6;
+  --c-muted: #9ba5b5;
+  --c-line: #2a303b;
+  --c-hover: #1d222c;
+  --c-primary: #5b8dff;
+  --c-primary-soft: #1c2a4a;
+  --c-on-primary: #0b1220;
+  --c-danger: #ff8f8f;
+  --c-green-bg: #163a28; --c-green-ink: #8fe3b4;
+  --c-yellow-bg: #40370f; --c-yellow-ink: #f3dc7c;
+  --c-orange-bg: #4a2a12; --c-orange-ink: #ffbf8f;
+  --c-red-bg: #4a1d20; --c-red-ink: #ffb0b0;
+  --c-blue-bg: #1b2f57; --c-blue-ink: #a9c6ff;
+  --c-purple-bg: #33245a; --c-purple-ink: #ccb6ff;
+  --c-gray-bg: #303641; --c-gray-ink: #c2c9d4;
+  --c-s-pass: #2fae6e; --c-s-wait: #5b8dff; --c-s-problem: #ec7a45; --c-s-none: #6d7788; --c-s-closed: #434b59;
+}

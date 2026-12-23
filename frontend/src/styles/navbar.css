@@ -1,0 +1,45 @@
+/* =========================
+   NAVBAR & SIDEBAR PROJECT. --p = warna project (project.css)
+   ========================= */
+.navbar { @apply sticky top-0 z-20 flex h-[58px] items-center gap-3 border-b border-line bg-card px-4 max-sm:gap-1.5 max-sm:px-2.5 xl:px-5; }
+.navbar-logo { @apply flex items-center gap-2.5 text-[17px] font-bold; }
+.navbar-logo .svg-image { @apply size-[34px]; }
+.navbar-logo b { @apply max-md:hidden; }
+.navbar-menu { @apply flex gap-1 md:mx-auto; }
+.navbar-menu a { @apply flex min-h-11 items-center whitespace-nowrap rounded-[9px] px-3.5 font-semibold text-muted hover:bg-hover max-sm:px-2 md:min-h-[38px]; }
+.navbar-menu a.active { @apply bg-primary-soft text-primary; }
+.navbar-side { @apply ml-auto flex items-center gap-2 max-sm:gap-1 md:ml-0; }
+@variant max-sm {
+  .navbar-side .btn-icon { @apply w-9; }
+  .navbar-side .segmented button { @apply px-2; }
+}
+
+.project-code { @apply rounded-[7px] bg-(--p) px-2.5 py-0.5 font-bold text-white; }
+.project-shell { @apply md:flex md:items-start; }
+
+.side { @apply flex w-60 shrink-0 flex-col gap-3 overflow-y-auto border-r border-line bg-card p-3 md:sticky md:top-[58px] md:h-[calc(100dvh-58px)]; box-shadow: inset 0 3px 0 var(--p); }
+.side.is-slim { @apply w-16 items-center px-2; }
+.side-head { @apply flex items-center gap-2; }
+.is-slim .side-head { @apply flex-col; }
+.is-slim .project-code { @apply px-1.5 text-xs; }
+.side-menu { @apply grid content-start gap-0.5; }
+.is-slim .side-menu { @apply w-full; }
+.side-menu hr { @apply my-1.5 border-line; }
+.side-menu a, .side-new { @apply flex min-h-11 cursor-pointer items-center gap-2.5 rounded-[9px] px-2.5 text-left font-semibold text-muted hover:bg-hover hover:text-ink md:min-h-[38px]; }
+.is-slim .side-menu a, .is-slim .side-new { @apply justify-center px-0; }
+.side-menu a.active { @apply text-ink; background: color-mix(in srgb, var(--p) 14%, var(--c-card)); box-shadow: inset 3px 0 0 var(--p); }
+.side-new { @apply text-primary hover:text-primary; }
+.side-short { @apply text-xs; }
+.side-badge { @apply rounded-full bg-(--c-orange-bg) px-2 text-xs leading-5 text-(--c-orange-ink); }
+.side-section { @apply mt-2 flex min-h-9 cursor-pointer items-center gap-1.5 rounded-[9px] px-2 text-left text-[13px] font-bold text-muted hover:bg-hover; }
+.side-section .icon { @apply size-4 transition-transform; }
+.side-section[aria-expanded="false"] .icon { @apply -rotate-90; }
+.side-section span:last-child { @apply ml-auto font-normal; }
+
+/* HP: bar kecil dengan tombol menu, dan sidebar menjadi laci */
+.side-top { @apply sticky top-[58px] z-10 flex items-center gap-2.5 border-b-2 border-(--p) px-2.5 py-1.5 md:hidden; background: color-mix(in srgb, var(--p) 12%, var(--c-card)); }
+.side-back { @apply fixed inset-0 z-30 bg-black/50 md:hidden; }
+@variant max-md {
+  .side { @apply invisible fixed inset-y-0 left-0 z-40 w-72 max-w-[85vw] -translate-x-full transition-transform; }
+  .side.is-open { @apply visible translate-x-0; }
+}

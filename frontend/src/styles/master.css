@@ -1,0 +1,26 @@
+/* =========================
+   MASTER. Garis tegas antar Application, warna selang-seling antar Section.
+   ========================= */
+.master-section > summary { @apply flex cursor-pointer list-none flex-wrap items-center gap-3 p-5; }
+.master-section > summary::-webkit-details-marker { display: none; }
+.master-section > summary > .icon { @apply -rotate-90 text-muted transition-transform; }
+.master-section[open] > summary > .icon { @apply rotate-0; }
+.master-fixed { @apply grid gap-3.5 px-5 pb-5; }
+.master-fixed > div { @apply grid gap-1.5 md:grid-cols-[130px_1fr]; }
+.master-fixed dt { @apply font-semibold; }
+.master-fixed dd { @apply flex flex-wrap gap-1.5; }
+.master-lists { @apply grid gap-6 px-5 pb-5 md:grid-cols-2; }
+.value-chip .icon { @apply mr-1 size-3.5 align-[-2px] text-muted; }
+.value-chip { @apply cursor-pointer rounded-full border border-line px-3 py-1.5 font-semibold hover:bg-hover disabled:cursor-default disabled:hover:bg-transparent; }
+
+.tree > .node { @apply border-t-2 border-line; }
+.node summary { @apply flex cursor-pointer list-none items-center; }
+.node summary::-webkit-details-marker { display: none; }
+.node summary > .icon { @apply ml-3 -rotate-90 text-muted transition-transform; }
+.node[open] > summary > .icon { @apply rotate-0; }
+.node-line { @apply flex min-w-0 flex-1 flex-wrap items-center gap-x-2.5 gap-y-1.5 px-3 py-2; }
+div.node > .node-line { @apply pl-[42px]; }
+.node-actions { @apply ml-auto flex flex-wrap items-center gap-1.5; }
+.node-children { @apply pl-4 md:pl-7; }
+.node-children > .node { @apply border-t border-line; }
+.node.level-0 > .node-children > .node:nth-child(odd) { @apply bg-hover; }

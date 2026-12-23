@@ -1,0 +1,68 @@
+// Penjelasan field untuk Panduan field: [Indonesia, Inggris]
+const vHINTS = {
+  SourceId: ['Data dari tahap sebelumnya yang menjadi asal skenario ini. Terisi otomatis bila disalin, boleh kosong.', 'The item from an earlier stage this scenario comes from. Filled when copied, optional.'],
+  Simulation: ['Link ke sheet simulasi, misalnya rumus yang panjang. Pastikan client punya izin membukanya.', 'Link to a simulation sheet, for example long formulas. Make sure the client may open it.'],
+  TestDate: ['Tanggal tes pertama. Terisi otomatis, bisa diubah.', 'Date of the first test. Filled automatically and can be changed.'],
+  RetestStatus: ['Muncul setelah FAILED. IN PROGRESS = sedang dikerjakan, DONE = siap diretest, PASSED = lulus retest, REOPENED = retest gagal, dikerjakan lagi.', 'Appears after FAILED. IN PROGRESS = being fixed, DONE = ready for retest, PASSED = passed the retest, REOPENED = retest failed, work continues.'],
+  PicSolving: ['Yang memperbaiki. Boleh lebih dari satu orang.', 'Who fixes it. Several people are allowed.'],
+  TargetDate: ['Batas waktu perbaikan yang disepakati.', 'The agreed deadline for the fix.'],
+  RootCauseCategory: ['Kelompok penyebab.', 'Group of causes.'],
+  RootCause: ['Kenapa masalahnya terjadi.', 'Why it happened.'],
+  Solution: ['Apa yang dilakukan. Wajib saat DONE.', 'What was done. Required when DONE.'],
+  FixedDate: ['Tanggal selesai diperbaiki. Terisi otomatis saat DONE, bisa diubah.', 'When the fix was finished. Filled automatically when DONE and can be changed.'],
+  RetestBy: ['Yang menjalankan retest, biasanya client.', 'Who ran the retest, usually the client.'],
+  RetestDate: ['Tanggal retest. Terisi otomatis, bisa diubah.', 'Date of the retest. Filled automatically and can be changed.'],
+  RetestNote: ['Catatan retest. Wajib saat REOPENED: tulis apa yang masih salah.', 'Retest note. Required when REOPENED: write what is still wrong.'],
+  Round: ['Putaran perbaikan ke berapa. Putaran lama tersimpan di form.', 'The current fix round. Earlier rounds are kept in the form.'],
+  Final: ['Hasil akhir otomatis. FAILED yang lulus retest menjadi PASSED. Pass rate dihitung dari sini.', 'Automatic result. A FAILED test that passes the retest becomes PASSED. The pass rate uses this.'],
+  Id: ['Dibuat otomatis, permanen, dan tidak pernah dipakai ulang.', 'Created automatically, permanent, and never reused.'],
+  Title: ['Satu kalimat: apa yang diuji dan dalam kondisi apa.', 'One sentence: what is tested and under which condition.'],
+  Steps: ['Cara mengujinya: daftar bernomor, penjelasan, atau keduanya.', 'How to test it: a numbered list, a description, or both.'],
+  Application: ['Aplikasi yang diuji. Satu skenario satu aplikasi.', 'The application being tested. One application per scenario.'],
+  Section: ['Kelompok module di dalam aplikasi. Kosongkan bila tidak ada.', 'A group of modules in the application. Leave empty if there is none.'],
+  Module: ['Module di dalam aplikasi atau section.', 'The module inside the application or section.'],
+  Tab: ['Tab di dalam module. Kosongkan bila tidak ada.', 'The tab inside the module. Leave empty if there is none.'],
+  TestType: ['Positive = alur normal, Negative = input salah, Edge = nilai batas.', 'Positive = normal flow, Negative = wrong input, Edge = boundary value.'],
+  Priority: ['Mana yang harus diuji lebih dulu.', 'What should be tested first.'],
+  PreCondition: ['Kondisi yang harus terpenuhi sebelum tes dimulai.', 'What must be true before the test starts.'],
+  TestData: ['Data untuk tes. Jangan isi password atau data pribadi asli.', 'Data for the test. Do not enter passwords or real personal data.'],
+  Expected: ['Hasil yang seharusnya.', 'What should happen.'],
+  Actual: ['Hasil yang terjadi. Wajib bila FAILED.', 'What happened. Required when FAILED.'],
+  Status: ['OPEN = belum dites, PASSED = sesuai, FAILED = tidak sesuai, CLOSED = tidak akan dikerjakan.', 'OPEN = not tested yet, PASSED = as expected, FAILED = not as expected, CLOSED = will not be worked on.'],
+  Pic: ['Orang yang menjalankan tes. Wajib bila PASSED atau FAILED.', 'Who ran the test. Required when PASSED or FAILED.'],
+  Party: ['Pihak penguji, misalnya Internal atau Client. Wajib bila PASSED atau FAILED.', 'The testing party, such as Internal or Client. Required when PASSED or FAILED.'],
+  Remarks: ['Catatan. Wajib bila CLOSED: tulis alasannya.', 'Notes. Required when CLOSED: write the reason.'],
+  CreatedBy: ['Pembuat skenario, dari akun yang masuk.', 'Who created the scenario, from the signed-in account.'],
+  CreatedAt: ['Tanggal skenario dibuat.', 'When the scenario was created.'],
+}
+
+// Khusus log berbentuk laporan; field lain memakai penjelasan di atas
+const vISSUE_HINTS = {
+  Status: ['OPEN = baru dilaporkan, IN PROGRESS = dikerjakan, DONE = siap diretest, PASSED = lulus retest, REOPENED = retest gagal, CLOSED = tidak akan dikerjakan.', 'OPEN = just reported, IN PROGRESS = being fixed, DONE = ready for retest, PASSED = passed the retest, REOPENED = retest failed, CLOSED = will not be worked on.'],
+  Scenario: ['Skenario buatan client, boleh kosong.', 'The client\'s own scenario, optional.'],
+  RaisedDate: ['Tanggal dilaporkan. Terisi otomatis, bisa diubah.', 'When it was reported. Filled automatically and can be changed.'],
+  Channel: ['Lewat apa laporannya masuk, misalnya Email atau Chat.', 'How the report came in, for example Email or Chat.'],
+  Activity: ['Apa yang dikerjakan tim.', 'What the team did.'],
+  Hours: ['Lama pengerjaan dalam jam.', 'Time spent in hours.'],
+  Mandays: ['Otomatis: jam dibagi 8.', 'Automatic: hours divided by 8.'],
+  Resolution: ['Jenis penyelesaian.', 'How it was resolved.'],
+  DuplicateOf: ['Issue utamanya. Wajib bila Resolution = Duplicate.', 'The main issue. Required when Resolution = Duplicate.'],
+  EndDate: ['Terisi otomatis saat PASSED atau CLOSED.', 'Filled automatically when PASSED or CLOSED.'],
+  Title: ['Ringkasan masalah dalam satu kalimat.', 'The problem in one sentence.'],
+  Application: ['Aplikasi tempat masalah terjadi.', 'The application where the problem happens.'],
+  Source: ['Asal issue. Pilih Client Scenario bila client memakai skenario buatannya sendiri.', 'Where the issue came from. Choose Client Scenario when the client used their own scenario.'],
+  SourceId: ['Skenario dari tahap sebelumnya yang berhubungan dengan issue ini, misalnya dari SIT. Boleh kosong.', 'The scenario from an earlier stage that this issue relates to, for example from SIT. Optional.'],
+  Category: ['Jenis issue menurut pelapor. Boleh diketik manual.', 'What kind of issue it is, as seen by the reporter.'],
+  Description: ['Langkah kejadian, hasil yang diharapkan, dan hasil sebenarnya.', 'What was done, what was expected, and what happened.'],
+  Severity: ['Seberapa parah dampaknya. Dinilai oleh pelapor.', 'How bad the impact is. Set by the reporter.'],
+  Priority: ['Seberapa cepat harus diperbaiki. Bisa berbeda dari Severity.', 'How soon it should be fixed. It can differ from Severity.'],
+  RaisedBy: ['Orang yang melaporkan.', 'Who reported it.'],
+  RaisedParty: ['Pihak pelapor.', 'The reporting party.'],
+  AssignedParty: ['Pihak yang harus memperbaiki. Pilih Client bila masalahnya di aplikasi client.', 'The party responsible for the fix. Choose Client when the problem is in their application.'],
+  Aging: ['Umur issue: dari Raised Date sampai End Date, atau sampai hari ini.', 'Age of the issue: from Raised Date to End Date, or until today.'],
+}
+
+export function hintOf(bTest, sKey, sLang) {
+  const aText = (!bTest && vISSUE_HINTS[sKey]) || vHINTS[sKey]
+  return aText?.[sLang === 'EN' ? 1 : 0] ?? ''
+}

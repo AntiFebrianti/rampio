@@ -1,0 +1,26 @@
+/* =========================
+   GAMBAR BUKTI
+   ========================= */
+.evidence { @apply grid gap-2.5 rounded-xl border border-line p-3.5; }
+.evidence.is-active { @apply border-primary; }
+.evidence.is-over { @apply border-primary bg-primary-soft; }
+.pics { @apply flex flex-wrap gap-2.5; }
+.pic { @apply relative block h-24 w-32 cursor-pointer overflow-hidden rounded-[10px] border border-line bg-hover hover:border-primary; }
+.pic img { @apply size-full object-cover; }
+.pic-add { @apply grid place-content-center justify-items-center gap-1 border-dashed bg-card font-semibold text-primary focus-within:border-primary; }
+.pic-x { @apply absolute top-1 right-1 grid size-7 cursor-pointer place-items-center rounded-full bg-black/60 text-white; }
+.pic-x .icon { @apply size-4; }
+.pic-round { @apply absolute bottom-1 left-1 rounded-md bg-black/60 px-1.5 text-xs text-white; }
+.pic-count { @apply ml-1.5 inline-flex items-center gap-0.5 align-middle text-xs text-muted; }
+.pic-count:is(button) { @apply min-h-7 cursor-pointer rounded-md px-1 hover:bg-primary-soft hover:text-primary; }
+.pic-count .icon { @apply size-3.5; }
+
+.lightbox { @apply fixed inset-0 z-50 grid grid-rows-[auto_1fr_auto] bg-black/95 text-white outline-none; }
+.lightbox-head { @apply flex items-center gap-3 px-4 py-3; }
+.lightbox-head .btn, .lightbox .btn-plain { @apply text-ink; }
+.lightbox-head .btn-danger { @apply text-danger; }
+.lightbox-body { @apply grid min-h-0 cursor-zoom-in place-items-center overflow-hidden px-4 pb-4; }
+.lightbox-body img { @apply max-h-full max-w-full rounded-lg object-contain; }
+
+.backup { @apply mt-4 flex flex-wrap items-center gap-3 p-4; }
+.backup > div { @apply min-w-0 flex-1 basis-52; }

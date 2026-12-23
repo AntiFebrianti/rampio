@@ -1,0 +1,10 @@
+/* =========================
+   JENDELA DIALOG. Di HP muncul dari bawah.
+   ========================= */
+.modal { @apply fixed inset-0 z-40 grid items-end justify-items-center bg-black/50 md:items-center md:p-4; }
+.modal-box { @apply flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-2xl bg-card shadow-2xl md:max-w-[480px] md:rounded-2xl; }
+.modal-box.is-wide { @apply md:max-w-[900px]; }
+.modal-head { @apply flex items-center gap-3 border-b border-line px-5 py-3.5; }
+.modal-title { @apply min-w-0 flex-1 text-lg font-bold; }
+.modal-body { @apply grid content-start gap-4 overflow-y-auto px-5 py-4; }
+.modal-foot { @apply flex flex-wrap justify-end gap-2.5 border-t border-line px-5 py-3.5; }

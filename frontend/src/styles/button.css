@@ -1,0 +1,11 @@
+/* =========================
+   TOMBOL
+   ========================= */
+.btn { @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-[10px] border border-line bg-card px-3.5 font-semibold hover:bg-hover disabled:cursor-not-allowed disabled:opacity-45 md:min-h-[38px]; }
+.btn-primary { @apply border-primary bg-primary text-on-primary hover:bg-primary hover:brightness-110; }
+.btn-danger { @apply text-danger; }
+.btn-small { @apply min-h-9 px-2.5 text-[13px] md:min-h-8; }
+.btn-icon { @apply w-11 px-0 md:w-[38px]; }
+
+.segmented { @apply inline-flex w-fit overflow-hidden rounded-[10px] border border-line; }
+.segmented button { @apply min-h-11 cursor-pointer bg-card px-3 font-semibold text-muted aria-pressed:bg-primary-soft aria-pressed:text-primary md:min-h-9; }
