@@ -9,6 +9,7 @@ import Icon from '../../shared/Icon.jsx'
 import { usePrefs } from '../../shared/PrefsContext.jsx'
 import { useProjects } from '../../shared/ProjectsContext.jsx'
 import { Button, Notice } from '../../shared/ui.jsx'
+import { colorStyle } from './color.js'
 import NewProjectDialog from './NewProjectDialog.jsx'
 
 export default function ProjectsPage() {
@@ -37,7 +38,7 @@ export default function ProjectsPage() {
       {aProjects && (
         <div className="project-grid">
           {aProjects.map((v) => (
-            <button key={v.ProjectId} type="button" className={`project-card project-c${v.Color}`} onClick={() => navigate(`/p/${v.Code}`)}>
+            <button key={v.ProjectId} type="button" className="project-card" style={colorStyle(v.Color)} onClick={() => navigate(`/p/${v.Code}`)}>
               <span className="project-card-head">
                 <b>{v.Code}</b>
               </span>

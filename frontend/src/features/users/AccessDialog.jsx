@@ -9,8 +9,9 @@ import { usePrefs } from '../../shared/PrefsContext.jsx'
 import { Button, Notice } from '../../shared/ui.jsx'
 import useAction from '../../shared/useAction.js'
 import { aACCESS, matches } from './access.js'
+import { colorStyle } from '../projects/color.js'
 
-// aItems = [{ iId, sName, sSub, sCode, iColor, sAccess }]; onSave({ id: akses }) menyimpan hanya yang berubah
+// aItems = [{ iId, sName, sSub, sCode, sColor, sAccess }]; onSave({ id: akses }) menyimpan hanya yang berubah
 export default function AccessDialog({ sTitle, sHint, sSubmit, sSearch, aItems, onSave, onClose }) {
   const { t } = usePrefs()
   const { bBusy, sError, run } = useAction()
@@ -65,7 +66,7 @@ export default function AccessDialog({ sTitle, sHint, sSubmit, sSearch, aItems, 
           const sNow = vChanges[v.iId] ?? v.sAccess
           return (
             <li key={v.iId} className={v.iId in vChanges ? 'is-changed' : ''}>
-              {v.sCode && <span className={`project-code project-c${v.iColor}`}>{v.sCode}</span>}
+              {v.sCode && <span className="project-code" style={colorStyle(v.sColor)}>{v.sCode}</span>}
               <span className="min-w-0 flex-1 basis-40">
                 <b className="block truncate">{v.sName}</b>
                 {v.sSub && <span className="block truncate text-[13px] text-muted">{v.sSub}</span>}

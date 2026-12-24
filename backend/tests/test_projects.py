@@ -111,3 +111,18 @@ def test_months_ago_at_month_end():
     assert edit_log.months_ago(dAug, 6) == datetime(2027, 2, 28, 10, tzinfo=timezone.utc)
     assert edit_log.months_ago(dAug, 24).year == 2025
     assert edit_log.months_ago(datetime(2027, 1, 15, tzinfo=timezone.utc), 3).month == 10
+
+
+def test_color(vAdmin, fnProject, fnMember):
+    iOne, iTwo = fnProject("ONE"), fnProject("TWO")
+    _, vSari = fnMember("sari", iOne, pAccess="MANAGE")
+    colors = lambda c: {v["Code"]: v["Color"] for v in c.get("/api/projects").json()["Data"]}  # noqa: E731
+    assert len(set(colors(vAdmin).values())) == 2  # project baru memakai warna yang belum dipakai
+    sFirst, sUrl = colors(vAdmin)["ONE"], f"/api/projects/{iOne}/color"
+    assert vSari.put(sUrl, json={"color": "#FFAA00"}).json()["Data"]["Color"] == "#ffaa00" == colors(vAdmin)["ONE"]
+    for sBad in ("red", "#fff", "#gggggg", "url(x)", "#12345"):
+        assert vSari.put(sUrl, json={"color": sBad}).status_code == 422
+    assert vSari.put(f"/api/projects/{iTwo}/color", json={"color": "#ffaa00"}).status_code == 404
+    aEdits = vAdmin.get(f"/api/projects/{iOne}/edits").json()["Data"]["Rows"]
+    assert (aEdits[0]["Field"], aEdits[0]["OldValue"], aEdits[0]["NewValue"]) == ("Project Color", sFirst, "#ffaa00")
+    assert vSari.put(sUrl, json={"color": ""}).json()["Data"]["Color"] == sFirst

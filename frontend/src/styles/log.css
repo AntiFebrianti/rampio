@@ -18,7 +18,7 @@
 .log-card { @apply grid content-start gap-4 p-4 transition-shadow hover:border-(--p) hover:shadow-lg; }
 .log-card-head { @apply flex items-center gap-2.5; }
 .log-card-head b { @apply text-base; }
-.log-icon { @apply grid size-9 shrink-0 place-items-center rounded-[10px] text-(--p); background: color-mix(in srgb, var(--p) 14%, var(--c-card)); }
+.log-icon { @apply grid size-9 shrink-0 place-items-center rounded-[10px]; color: color-mix(in srgb, var(--p) 60%, var(--c-ink)); background: color-mix(in srgb, var(--p) 14%, var(--c-card)); }
 .log-card-body { @apply grid grid-cols-[104px_1fr] items-center gap-5; }
 .log-none { @apply py-6 text-center text-muted; }
 .log-rate { @apply relative grid size-[104px] place-items-center text-center; }

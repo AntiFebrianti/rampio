@@ -2,6 +2,7 @@
 import { usePrefs } from '../../shared/PrefsContext.jsx'
 import { Button } from '../../shared/ui.jsx'
 import AccessChips from './AccessChips.jsx'
+import { colorStyle } from '../projects/color.js'
 
 export default function ProjectAccessTable({ aProjects, aMembers, onEdit }) {
   const { t } = usePrefs()
@@ -23,7 +24,7 @@ export default function ProjectAccessTable({ aProjects, aMembers, onEdit }) {
               <tr key={p.ProjectId}>
                 <td>
                   <span className="user-name">
-                    <span className={`project-code project-c${p.Color}`}>{p.Code}</span>
+                    <span className="project-code" style={colorStyle(p.Color)}>{p.Code}</span>
                     {p.Name}
                   </span>
                 </td>

@@ -15,7 +15,9 @@ from services.log.log_service import add_log, nLOG_VERSION
 from services.master.value_service import seed_defaults
 from services.project import edit_log
 
-nCOLORS = 6  # jumlah warna project di frontend (styles/project.css)
+# Warna awal, urut ICOLOR. Harus sama dengan aPRESETS di frontend (features/projects/color.js). Warna pilihan sendiri disimpan di VCOLOR.
+aCOLORS = ("#2563eb", "#0b7d57", "#8142cf", "#b4500b", "#0c7288", "#b02468", "#dc2626", "#ca8a04", "#4d7c0f", "#475569")
+_reCOLOR = re.compile(r"^#[0-9a-f]{6}$")
 _reCODE = re.compile(r"^[A-Z][A-Z0-9]{1,4}$")
 
 
@@ -24,12 +26,35 @@ def project_res(pProject: dict) -> dict:
         "ProjectId": pProject["IPROJID"],
         "Code": pProject["VPROJCD"],
         "Name": pProject["VPROJNM"],
-        "Color": pProject["ICOLOR"],
+        "Color": color_of(pProject),
+        "DefaultColor": aCOLORS[pProject["ICOLOR"] % len(aCOLORS)],
         "Access": pProject.get("sAccess", "MANAGE"),
         "KeepMonths": pProject["IKEEPMON"],
         "LastUsed": pProject.get("DLASTUSED"),
         "CreatedAt": pProject["DCREATED"],
     }
+
+
+def color_of(pProject: dict) -> str:
+    return pProject.get("VCOLOR") or aCOLORS[pProject["ICOLOR"] % len(aCOLORS)]
+
+
+def _free_color(pDb, pProjectId: int) -> int:
+    """Warna yang belum dipakai project lain, supaya project mudah dibedakan. Bila semua terpakai, bergiliran."""
+    aUsed = {color_of(v) for v in pDb[sCOL_PROJECTS].find({"BACTIVE": "Y"}, {"ICOLOR": 1, "VCOLOR": 1})}
+    return next((i for i, s in enumerate(aCOLORS) if s not in aUsed), (pProjectId - 1) % len(aCOLORS))
+
+
+def set_color(pDb, pUser: dict, pProject: dict, pColor: str) -> dict:
+    """Kosong = kembali ke warna awal. Berlaku untuk semua orang di project ini, termasuk client."""
+    sColor = pColor.strip().lower()
+    if sColor and not _reCOLOR.match(sColor):
+        raise AppError(422, "INVALID_REQUEST")
+    vNew = {**pProject, "VCOLOR": sColor}
+    if color_of(vNew) != color_of(pProject):
+        pDb[sCOL_PROJECTS].update_one({"IPROJID": pProject["IPROJID"]}, {"$set": {"VCOLOR": sColor, "DUPDATED": now_utc()}})
+        edit_log.write_edit(pDb, pProject["IPROJID"], pUser, pProject["VPROJCD"], "Project Color", color_of(pProject), color_of(vNew))
+    return project_res(vNew)
 
 
 def _clean_name(pName: str) -> str:
@@ -69,7 +94,7 @@ def create_project(pDb, pUser: dict, pName: str, pCode: str, pMonths: int) -> di
         "IPROJID": iProject,
         "VPROJCD": sCode,  # dipakai di ID data (MYF-SIT-0001), jadi tidak bisa diubah
         "VPROJNM": sName,
-        "ICOLOR": (iProject - 1) % nCOLORS,
+        "ICOLOR": _free_color(pDb, iProject),
         "IKEEPMON": pMonths,
         "ILOGVER": nLOG_VERSION,
         "DPURGED": dNow,

@@ -12,6 +12,7 @@ import useAction from '../../shared/useAction.js'
 import PictureBackup from '../files/PictureBackup.jsx'
 import ClientLinks from '../guest/ClientLinks.jsx'
 import LogCards from '../logs/LogCards.jsx'
+import ProjectColor from './ProjectColor.jsx'
 import ProjectSettings from './ProjectSettings.jsx'
 
 export default function ProjectPage() {
@@ -39,7 +40,10 @@ export default function ProjectPage() {
       {aLogs && vProject.Access === 'MANAGE' && <ClientLinks key={`links${vProject.ProjectId}`} vProject={vProject} aLogs={aLogs} />}
       {aLogs && vProject.Access === 'MANAGE' && <PictureBackup key={vProject.ProjectId} vProject={vProject} aLogs={aLogs} />}
       <div className="project-columns">
-        <ProjectSettings vProject={vProject} onSaved={() => setVersion((n) => n + 1)} />
+        <div className="grid gap-4">
+          <ProjectSettings vProject={vProject} onSaved={() => setVersion((n) => n + 1)} />
+          {vProject.Access === 'MANAGE' && <ProjectColor key={vProject.Color} vProject={vProject} onSaved={() => setVersion((n) => n + 1)} />}
+        </div>
         <section className="card">
           <div className="p-5 pb-3">
             <h2 className="text-lg font-bold">{t('history')}</h2>

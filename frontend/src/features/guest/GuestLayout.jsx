@@ -16,6 +16,7 @@ import { Button, Field, IconButton, Notice } from '../../shared/ui.jsx'
 import useAction from '../../shared/useAction.js'
 import { readLocal, writeLocal } from '../../shared/storage.js'
 import { vLOG_LOOK } from '../logs/logTypes.js'
+import { colorStyle } from '../projects/color.js'
 
 const sNAME = 'DFM_GUEST_NAME'
 
@@ -100,7 +101,7 @@ export default function GuestLayout() {
   const vProject = { ProjectId: iProject, Code: vLink.Code, Name: vLink.Project, Color: vLink.Color, Access: vLink.Access }
   return (
     <ActAs vUser={vUser}>
-      <div className={`project-c${vLink.Color}`}>
+      <div style={colorStyle(vLink.Color)}>
         <header className="navbar">
           <Logo className="navbar-logo guest-logo" />
           <span className="project-code">{vLink.Code}</span>

@@ -149,7 +149,7 @@ export default function UsersPage() {
           sHint={vEdit.vUser.Status === 'ACTIVE' ? vEdit.vUser.Email : t('approveHint')}
           sSubmit={vEdit.vUser.Status === 'ACTIVE' ? undefined : t('approve')}
           sSearch={t('findProject')}
-          aItems={aProjects.map((v) => ({ iId: v.ProjectId, sName: v.Name, sCode: v.Code, iColor: v.Color, sAccess: vEdit.vUser.Access[v.ProjectId] ?? 'NONE' }))}
+          aItems={aProjects.map((v) => ({ iId: v.ProjectId, sName: v.Name, sCode: v.Code, sColor: v.Color, sAccess: vEdit.vUser.Access[v.ProjectId] ?? 'NONE' }))}
           onSave={saveUser}
           onClose={() => setEdit(null)}
         />

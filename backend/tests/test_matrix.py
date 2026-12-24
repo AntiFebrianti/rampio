@@ -20,7 +20,7 @@ aVIEW_POST = {"/records/{sLog}/sync", "/records/{sLog}/export"}
 aMANAGE = {("POST", "/logs"), ("PUT", "/logs/{sLog}"), ("DELETE", "/logs/{sLog}"), ("PUT", "/logs/{sLog}/fields"), ("PUT", "/master/nodes/{iNode}"),
            ("DELETE", "/master/nodes/{iNode}"), ("PUT", "/master/values/{iValue}"), ("DELETE", "/master/values/{iValue}"), ("GET", "/links"), ("POST", "/links"),
            ("PUT", "/links/{iLinkId}"), ("DELETE", "/links/{iLinkId}"), ("POST", "/links/{iLinkId}/renew"), ("GET", "/files-backup"), ("POST", "/files-backup"),
-           ("POST", "/files-purge"), ("GET", "/records/{sLog}/feed"), ("POST", "/records/{sLog}/feed"), ("DELETE", "/records/{sLog}/feed"), ("PUT", ""),
+           ("POST", "/files-purge"), ("GET", "/records/{sLog}/feed"), ("POST", "/records/{sLog}/feed"), ("DELETE", "/records/{sLog}/feed"), ("PUT", ""), ("PUT", "/color"),
            ("GET", "/files-usage")}
 
 

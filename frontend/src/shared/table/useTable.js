@@ -39,19 +39,16 @@ export default function useTable(aRows, aColumns) {
 
   // Pencarian ditunda sedikit supaya mengetik tetap lancar, dan teks tiap baris hanya disusun sekali
   const sLater = useDeferredValue(sQuery)
-  const vTexts = useMemo(() => new WeakMap(), [aColumns]) // eslint-disable-line react-hooks/exhaustive-deps
+  const bFind = Boolean(sLater.trim())
+  const vTexts = useMemo(() => (bFind ? new Map(aRows.map((v) => [v, aColumns.map((c) => c.get(v)).join('\n').toLowerCase()])) : null), [bFind, aRows, aColumns])
   // pSkip: untuk menghitung pilihan filter, kolom itu sendiri tidak ikut disaring
   const matches = useMemo(() => {
     const sFind = sLater.trim().toLowerCase()
-    const textOf = (pRow) => {
-      if (!vTexts.has(pRow)) vTexts.set(pRow, aColumns.map((c) => c.get(pRow)).join('\n').toLowerCase())
-      return vTexts.get(pRow)
-    }
     const aActive = aColumns.filter((c) => vFilters[c.sKey]?.length)
     const vPicked = Object.fromEntries(aActive.map((c) => [c.sKey, new Set(vFilters[c.sKey].map(keyOf))]))
     return (pRow, pSkip) =>
       aActive.every((c) => c.sKey === pSkip || vPicked[c.sKey].has(keyOf(c.get(pRow)))) &&
-      (!sFind || textOf(pRow).includes(sFind))
+      (!sFind || vTexts.get(pRow).includes(sFind))
   }, [aColumns, vFilters, sLater, vTexts])
 
   const aFound = useMemo(() => {

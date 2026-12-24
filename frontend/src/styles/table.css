@@ -5,7 +5,7 @@
 .grid-box {
   --g-line: color-mix(in srgb, var(--c-ink) 17%, var(--c-card));
   --g-head: color-mix(in srgb, var(--p) 15%, var(--c-card));
-  --g-head-ink: color-mix(in srgb, var(--p) 62%, var(--c-ink));
+  --g-head-ink: color-mix(in srgb, var(--p) 45%, var(--c-ink));
   --g-head-line: color-mix(in srgb, var(--p) 40%, var(--c-card));
   @apply max-h-[calc(100dvh-225px)] min-h-72 overflow-auto rounded-2xl border border-(--g-line) bg-card;
 }
@@ -38,7 +38,7 @@
 .grid-sort.is-up .sort-up, .grid-sort.is-down .sort-down { @apply opacity-100; }
 .grid-filter { @apply grid size-7 cursor-pointer place-items-center rounded-md hover:bg-card; }
 .grid-filter .icon { @apply size-3.5; }
-.grid-filter.is-on { @apply bg-(--p) text-white; }
+.grid-filter.is-on { @apply bg-(--p) text-(--p-ink); }
 
 .grid-text { @apply line-clamp-4 break-words whitespace-pre-line; }
 .can-edit { @apply cursor-cell; }

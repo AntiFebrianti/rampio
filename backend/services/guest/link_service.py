@@ -14,6 +14,7 @@ from core.sequence import next_seq
 from core.timeutil import now_utc
 from services.auth.pic_service import team_label
 from services.project import edit_log
+from services.project.project_service import color_of
 
 aDAYS = (7, 30, 90)
 nMAX_LABEL, nMAX_NAME = 35, 40  # digabung menjadi 'Budi (Tim Finance)', dan harus muat di daftar PIC (80 huruf)
@@ -105,7 +106,7 @@ def guest_res(pDb, pLink: dict, pName: str | None) -> dict:
     """Sebelum mengetik nama, yang terlihat hanya nama project dan label link."""
     vProject = pDb[sCOL_PROJECTS].find_one({"IPROJID": pLink["IPROJID"]})
     vOut = {"Project": vProject["VPROJNM"], "Label": pLink["VLABEL"], "Name": pName}
-    return vOut if not pName else {**vOut, "ProjectId": pLink["IPROJID"], "Code": vProject["VPROJCD"], "Color": vProject["ICOLOR"], "Access": pLink["VACCESS"]}
+    return vOut if not pName else {**vOut, "ProjectId": pLink["IPROJID"], "Code": vProject["VPROJCD"], "Color": color_of(vProject), "Access": pLink["VACCESS"]}
 
 
 def touch(pDb, pLink: dict, pName: str) -> None:

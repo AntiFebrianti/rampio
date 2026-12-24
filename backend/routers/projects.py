@@ -4,7 +4,7 @@
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, Field
 
-from core.auth_deps import get_admin, get_project, get_user
+from core.auth_deps import get_admin, get_project, get_project_manage, get_user
 from core.database import get_db
 from core.i18n import tr
 from core.response import res
@@ -26,9 +26,18 @@ class ProjectEditIn(BaseModel):
     confirm: bool = False
 
 
+class ColorIn(BaseModel):
+    color: str = Field("", max_length=7)  # #2563eb, atau kosong = warna awal
+
+
 @router.get("")
 def list_projects(vUser: dict = Depends(get_user)):
     return res(1, tr("OK"), svc.list_projects(get_db(), vUser))
+
+
+@router.put("/{iProject}/color")
+def set_color(vBody: ColorIn, vProject: dict = Depends(get_project_manage), vUser: dict = Depends(get_user)):
+    return res(1, tr("OK"), svc.set_color(get_db(), vUser, vProject, vBody.color))
 
 
 @router.post("")

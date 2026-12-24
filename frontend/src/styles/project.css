@@ -1,17 +1,10 @@
 /* =========================
-   WARNA PROJECT (urutan = ICOLOR di database) & KARTU PROJECT
+   KARTU PROJECT & PILIHAN WARNA. --p = warna project, --p-ink = tulisan di atasnya (features/projects/color.js)
    ========================= */
-.project-c0 { --p: #2563eb; }
-.project-c1 { --p: #0b7d57; }
-.project-c2 { --p: #8142cf; }
-.project-c3 { --p: #b4500b; }
-.project-c4 { --p: #0c7288; }
-.project-c5 { --p: #b02468; }
-
 .project-grid { @apply grid grid-cols-[repeat(auto-fill,minmax(min(100%,280px),1fr))] gap-4; }
 .project-card { @apply grid cursor-pointer content-start gap-1.5 overflow-hidden rounded-2xl border border-line bg-card pb-4 text-left hover:border-(--p) hover:shadow-lg; }
 .project-card > * { @apply mx-4; }
-.project-card-head { @apply mx-0 mb-1.5 flex justify-between bg-(--p) px-4 py-2 text-[13px] text-white; }
+.project-card-head { @apply mx-0 mb-1.5 flex justify-between bg-(--p) px-4 py-2 text-[13px] text-(--p-ink); }
 .project-card-head b { @apply text-[15px]; }
 .project-card-name { @apply text-lg font-bold leading-snug; }
 .project-new { @apply grid min-h-36 cursor-pointer place-content-center justify-items-center gap-2 rounded-2xl border border-dashed border-line bg-card font-semibold text-primary hover:bg-hover; }
@@ -23,3 +16,15 @@
 .edit-item { @apply grid gap-0.5 border-t border-line px-5 py-3 first:border-t-0; }
 .edit-pager { @apply border-t border-line px-5 py-3; }
 .edit-top { @apply flex flex-wrap justify-between gap-x-4 text-muted; }
+
+.color-sample { @apply flex min-w-0 items-center gap-2.5 rounded-xl border-b-2 border-(--p) px-4 py-3; background: color-mix(in srgb, var(--p) 15%, var(--c-card)); }
+.color-dots { @apply flex flex-wrap gap-2.5; }
+.color-dots button { @apply size-9 cursor-pointer rounded-full border-3 border-card aria-pressed:outline-2 aria-pressed:outline-ink; }
+.color-slide { @apply grid grid-cols-[54px_1fr_34px] items-center gap-3; }
+/* Garis dan bulatannya digambar sendiri, karena bawaan browser berubah gelap untuk sebagian warna */
+.color-slide input { @apply h-11 w-full cursor-pointer appearance-none bg-transparent md:h-7; }
+.color-slide input::-webkit-slider-runnable-track { @apply h-1.5 rounded-full; background: linear-gradient(to right, var(--c-gray-bg), var(--c)); }
+.color-slide input::-moz-range-track { @apply h-1.5 rounded-full; background: linear-gradient(to right, var(--c-gray-bg), var(--c)); }
+.color-slide input::-webkit-slider-thumb { @apply -mt-[7px] size-5 appearance-none rounded-full border-3 border-card shadow-md; background: var(--c); }
+.color-slide input::-moz-range-thumb { @apply size-3.5 rounded-full border-3 border-card shadow-md; background: var(--c); }
+.color-slide span { @apply text-right text-muted; }

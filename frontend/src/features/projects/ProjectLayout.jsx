@@ -8,6 +8,7 @@ import { usePrefs } from '../../shared/PrefsContext.jsx'
 import { useProjects } from '../../shared/ProjectsContext.jsx'
 import { Button, Notice } from '../../shared/ui.jsx'
 import useAction from '../../shared/useAction.js'
+import { colorStyle } from './color.js'
 import ProjectMenu from './ProjectMenu.jsx'
 
 export default function ProjectLayout() {
@@ -28,8 +29,8 @@ export default function ProjectLayout() {
     setLogs(null)
     if (!iProject) return
     runLoad(async () => {
-      const [vOpened] = await Promise.all([apiFetch(`/projects/${iProject}`), loadLogs(), loadMaster()])
-      put(vOpened)
+      // Dipasang begitu tiba, tidak menunggu log dan Master: kalau terlambat, bisa menimpa nama atau warna yang baru saja disimpan
+      await Promise.all([apiFetch(`/projects/${iProject}`).then(put), loadLogs(), loadMaster()])
     })
   }, [iProject, put, runLoad, loadMaster, loadLogs])
 
@@ -53,7 +54,7 @@ export default function ProjectLayout() {
       </main>
     )
   return (
-    <div className={`project-shell project-c${vProject.Color}`}>
+    <div className="project-shell" style={colorStyle(vProject.Color)}>
       <ProjectMenu vProject={vProject} aLogs={aLogs} setLogs={setLogs} />
       <div className="min-w-0 flex-1">
         <Outlet key={iProject} context={{ vProject, vMaster, setMaster, loadMaster, aLogs, setLogs, loadLogs }} />
