@@ -55,9 +55,11 @@ def assign(pDb, pProject: dict, pId: str) -> dict:
     return {"VCATID": pId, "ONUMBERS": vNumbers}
 
 
-def list_categories(pDb) -> list[dict]:
-    """Untuk Admin. Next = perkiraan ID project berikutnya. Used termasuk project di Trash, karena bisa dipulihkan."""
+def list_categories(pDb, pUser: dict | None = None) -> list[dict]:
+    """Next = perkiraan ID project berikutnya. Used termasuk project di Trash, karena bisa dipulihkan."""
     aCats = load(pDb)
+    if pUser and pUser["VROLE"] != "ADMIN":  # jumlah project di kategori lain bukan urusan anggota
+        return aCats
     vSeqs = {v["VSEQNM"]: v["ISEQVAL"] for v in pDb[sCOL_SEQS].find({"VSEQNM": {"$in": [_seq(v["Id"]) for v in aCats]}})}
     aUsed = [v["VCATID"] for v in pDb[sCOL_PROJECTS].find({"VCATID": {"$nin": [None, ""]}}, {"VCATID": 1})]
     return [{**v, "Next": _full(v["Code"], vSeqs.get(_seq(v["Id"]), 0) + 1), "Used": aUsed.count(v["Id"])} for v in aCats]

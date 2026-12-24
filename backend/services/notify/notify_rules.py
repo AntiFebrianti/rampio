@@ -18,7 +18,8 @@ sCONFIG = "NOTIFY_RULES"
 aROLES = ("VIEW", "EDIT", "MANAGE", "ADMIN")
 aTEAM = ["VIEW", "EDIT", "MANAGE"]
 vROLES = {"FAILED": aTEAM, "REOPEN": aTEAM, "NEW": aTEAM, "DUE": aTEAM, "LATE": aTEAM}
-aACCOUNT = ("RESET", "REGISTER", "STORAGE")
+aACCOUNT = ("RESET", "REGISTER", "PROJASK", "STORAGE")
+sANSWER = "PROJANS"  # pengajuan project disetujui atau ditolak, untuk yang boleh mengajukan
 sLOCKED = "RESET"  # permintaan lupa password tidak terlihat di tempat lain, jadi tidak boleh terlewat
 sADDED = "ADDED"
 nMAX_CUSTOM = 30
@@ -52,6 +53,11 @@ def receivers(pPeople: list[dict], pCode: str, pRoles: list[str]) -> list[int]:
     return [v["IUSERID"] for v in pPeople if v["Role"] in pRoles and pCode not in v["Off"]]
 
 
+def wants(pDb, pUserId: int, pCode: str) -> list[int]:
+    """Satu user, kosong bila ia mematikannya."""
+    return [pUserId] if pDb[sCOL_USERS].find_one({"IUSERID": pUserId, "VSTATUS": "ACTIVE", "BACTIVE": "Y", "ANOTIFOFF": {"$ne": pCode}}, {"IUSERID": 1}) else []
+
+
 def admins(pDb, pCode: str) -> list[int]:
     return [v["IUSERID"] for v in pDb[sCOL_USERS].find({"VROLE": "ADMIN", "VSTATUS": "ACTIVE", "BACTIVE": "Y"}, {"IUSERID": 1, "ANOTIFOFF": 1})
             if pCode == sLOCKED or pCode not in (v.get("ANOTIFOFF") or [])]
@@ -72,13 +78,13 @@ def read(pDb, pUser: dict) -> dict:
     vRoles, aCustom = load(pDb)
     aMine, aOff = _my_roles(pDb, pUser), (pDb[sCOL_USERS].find_one({"IUSERID": pUser["IUSERID"]}) or {}).get("ANOTIFOFF") or []
     aRules = [{"Code": s, "Roles": a} for s, a in vRoles.items()] + [{"Code": v["Id"], "Roles": v["Roles"], "Custom": {s: v[s] for s in ("LogType", "Field", "Value")}} for v in aCustom]
-    aShown = [*([{"Code": s, "Roles": ["ADMIN"], "Locked": s == sLOCKED} for s in aACCOUNT] if bAdmin else []), *(v for v in aRules if aMine & set(v["Roles"]))]
+    aShown = [*([{"Code": s, "Roles": ["ADMIN"], "Locked": s == sLOCKED} for s in aACCOUNT] if bAdmin else [{"Code": sANSWER, "Roles": ["MANAGE"]}] if "MANAGE" in aMine else []), *(v for v in aRules if aMine & set(v["Roles"]))]
     return {"Mine": [{**v, "On": v["Code"] == sLOCKED or v["Code"] not in aOff} for v in aShown], **({"Rules": aRules, "Choices": choices()} if bAdmin else {})}
 
 
 def switch(pDb, pUser: dict, pCode: str, pOn: bool) -> dict:
     _, aCustom = load(pDb)
-    if pCode == sLOCKED or pCode not in (*vROLES, *aACCOUNT, *(v["Id"] for v in aCustom)):
+    if pCode == sLOCKED or pCode not in (*vROLES, *aACCOUNT, sANSWER, *(v["Id"] for v in aCustom)):
         raise AppError(422, "INVALID_REQUEST")
     pDb[sCOL_USERS].update_one({"IUSERID": pUser["IUSERID"]}, {"$pull" if pOn else "$addToSet": {"ANOTIFOFF": pCode}})
     return read(pDb, pUser)

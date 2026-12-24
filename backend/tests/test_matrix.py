@@ -20,7 +20,7 @@ aVIEW_POST = {"/records/{sLog}/sync", "/records/{sLog}/export"}
 aMANAGE = {("POST", "/logs"), ("PUT", "/logs/{sLog}"), ("DELETE", "/logs/{sLog}"), ("PUT", "/logs/{sLog}/fields"), ("PUT", "/master/nodes/{iNode}"),
            ("DELETE", "/master/nodes/{iNode}"), ("PUT", "/master/values/{iValue}"), ("DELETE", "/master/values/{iValue}"), ("GET", "/links"), ("POST", "/links"),
            ("PUT", "/links/{iLinkId}"), ("DELETE", "/links/{iLinkId}"), ("POST", "/links/{iLinkId}/renew"), ("GET", "/files-backup"), ("POST", "/files-backup"),
-           ("POST", "/files-purge"), ("GET", "/records/{sLog}/feed"), ("POST", "/records/{sLog}/feed"), ("DELETE", "/records/{sLog}/feed"), ("PUT", ""), ("PUT", "/color"),
+           ("POST", "/files-purge"), ("GET", "/records/{sLog}/feed"), ("POST", "/records/{sLog}/feed"), ("DELETE", "/records/{sLog}/feed"), ("PUT", ""), ("PUT", "/color"), ("PUT", "/category"),
            ("GET", "/files-usage"), ("PUT", "/plan/settings"), ("POST", "/plan/phases"), ("PUT", "/plan/phases/{iPhase}"), ("DELETE", "/plan/phases/{iPhase}"),
            ("PUT", "/plan/logs"), ("POST", "/plan/paste"), ("GET", "/plan/templates"), ("POST", "/plan/templates"), ("DELETE", "/plan/templates/{sTemplate}"), ("POST", "/delete"), ("POST", "/edits/clear"),
            ("PUT", "/reports/meeting"), ("POST", "/reports/images/{sUse}"), ("DELETE", "/reports/images/{sUse}")}
@@ -46,7 +46,7 @@ def vWorld(vAdmin, fnProject, fnAdd, fnLink):  # noqa: F811
     vLink, vGuest, _ = fnLink(iOne, ["ISS"])
     vMaster = data(vAdmin.get(f"/api/projects/{iOne}/master"))
     return {"iProject": iOne, "iTwo": iTwo, "sLog": "ISS", "iRow": vRow["RowId"], "iFile": vFile["FileId"], "iLinkId": vLink["LinkId"], "iLink": vLink["LinkId"],
-            "iNode": vMaster["Nodes"][0]["NodeId"], "iValue": vMaster["Values"][0]["ValueId"], "iUser": 1, "iPhase": 1, "iAct": 1, "iDeleted": 1, "sTemplate": "x", "iReport": 1, "iImage": 1, "sUse": "CLIENT", "sFile": "x.csv", "vGuest": vGuest}
+            "iNode": vMaster["Nodes"][0]["NodeId"], "iValue": vMaster["Values"][0]["ValueId"], "iUser": 1, "iPhase": 1, "iAct": 1, "iDeleted": 1, "iRequest": 1, "sTemplate": "x", "iReport": 1, "iImage": 1, "sUse": "CLIENT", "sFile": "x.csv", "vGuest": vGuest}
 
 
 def test_nothing_open_without_login(vWorld, fnClient):
@@ -91,7 +91,7 @@ def test_view_and_edit_limits(vWorld, fnMember):
 def test_admin_only(vWorld, fnMember):
     _, vManage = fnMember("kelola", vWorld["iProject"], pAccess="MANAGE")
     for sMethod, sPath in routes():
-        if sPath.startswith(("/api/users", "/api/usage", "/api/notifications/rules", "/api/projects/categories")) or sPath.endswith("/edits/clear") or (sMethod, sPath) in (("POST", "/api/projects"), ("PUT", "/api/projects/{iProject}")):
+        if sPath.startswith(("/api/users", "/api/usage", "/api/notifications/rules", "/api/projects/requests/{iRequest}/")) or sPath.endswith("/edits/clear") or (sMethod, sPath) in (("PUT", "/api/projects/categories"), ("POST", "/api/projects"), ("PUT", "/api/projects/{iProject}")):
             assert code(vManage.request(sMethod, fill(sPath, **vWorld), json={})) == "ADMIN_ONLY", (sMethod, sPath)
 
 

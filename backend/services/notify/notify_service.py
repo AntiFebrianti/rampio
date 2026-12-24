@@ -1,6 +1,6 @@
 # =========================
 # NOTIFIKASI (MYDFMESH_TXNNOTIFS). Satu baris untuk satu penerima, kalimatnya disusun browser menurut bahasanya.
-#   Akun    : RESET (lupa password), REGISTER (menunggu persetujuan), STORAGE (ruang hampir penuh)
+#   Akun    : RESET (lupa password), REGISTER (menunggu persetujuan), STORAGE (ruang hampir penuh), PROJASK (anggota mengajukan project), PROJANS (jawabannya, untuk pengaju)
 #   Project : NEW (data baru di log issue dan Risk & Issue), FAILED (skenario gagal), REOPEN (yang sudah selesai dibuka lagi), DUE (lewat Due Date), LATE (fase tes lewat, belum dikonfirmasi),
 #             CUSTOM (aturan buatan Admin). Role penerimanya diatur di notify_rules.py. Client tidak pernah mendapat notifikasi.
 # Kejadian yang sama digabung selama belum dibaca, supaya import 100 baris tidak menjadi 100 notifikasi.
@@ -57,8 +57,19 @@ def user_event(pDb, pType: str, pUser: dict) -> None:
     _safe(lambda: _send(pDb, [i for i in notify_rules.admins(pDb, pType) if i != pUser["IUSERID"]], pType, str(pUser["IUSERID"]), {"User": pUser["VDISPNAME"], "UserId": pUser["IUSERID"]}, pCount=0))
 
 
+def project_asked(pDb, pUser: dict, pProject: dict) -> None:
+    """Anggota mengajukan project: untuk semua Admin."""
+    _safe(lambda: _send(pDb, notify_rules.admins(pDb, "PROJASK"), "PROJASK", str(pProject["IPROJID"]),
+                        {"User": pUser["VDISPNAME"], "Id": pProject["IPROJID"], "Code": pProject["VPROJCD"], "Title": pProject["VPROJNM"]}, pCount=0))
+
+
+def project_answered(pDb, pUserId: int, pProject: dict, pYes: bool) -> None:
+    """Jawabannya, untuk pengajunya saja. Tidak terikat project, karena yang ditolak tidak punya akses."""
+    _safe(lambda: _send(pDb, notify_rules.wants(pDb, pUserId, "PROJANS"), "PROJANS", f"{pProject['IPROJID']}-{'Y' if pYes else 'N'}", {"Code": pProject["VPROJCD"], "Title": pProject["VPROJNM"], "Yes": pYes}, pCount=0))
+
+
 def resolve(pDb, pType: str, pUserId: int) -> None:
-    """Sudah ditangani satu Admin: hilang dari daftar belum dibaca Admin lain."""
+    """pUserId = nomor user, atau nomor pengajuan project. Sudah ditangani satu Admin: hilang dari daftar belum dibaca Admin lain."""
     _safe(lambda: pDb[sCOL_NOTIFS].update_many({"VTYPE": pType, "VKEY": str(pUserId), "BREAD": False}, {"$set": {"BREAD": True}}))
 
 
@@ -165,7 +176,7 @@ def _mine(pDb, pUser: dict) -> tuple[dict, dict[int, dict]]:
     if pUser["VROLE"] != "ADMIN":
         vWhere["IPROJID"] = {"$in": [v["IPROJID"] for v in pDb[sCOL_MEMBERS].find({"IUSERID": pUser["IUSERID"], "BACTIVE": "Y"})]}
     vProjects = {v["IPROJID"]: v for v in pDb[sCOL_PROJECTS].find(vWhere, {"IPROJID": 1, "VPROJCD": 1, "VPROJNM": 1})}
-    aTypes = {} if pUser["VROLE"] == "ADMIN" else {"VTYPE": {"$nin": ["RESET", "REGISTER", "STORAGE"]}}  # bekas Admin
+    aTypes = {} if pUser["VROLE"] == "ADMIN" else {"VTYPE": {"$nin": list(notify_rules.aACCOUNT)}}  # bekas Admin
     return {"IUSERID": pUser["IUSERID"], "IPROJID": {"$in": [nNONE, *vProjects]}, **aTypes}, vProjects
 
 

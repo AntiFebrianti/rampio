@@ -747,4 +747,10 @@ export default {
   // Phase today
   phNONE: 'No Timeline yet', phRUN: '{name}', phLATE: '{name}', phNEXT: 'Next: {name}, {date}', phDONE: 'All phases done', phColumn: 'Phase today', phOthers: '+{n} more phases', phLate: '{n} phases late', phLateOne: '{name} {n}%, was due {date}',
   catOpenAll: 'Expand all', catCloseAll: 'Collapse all', catTypeMore: 'Type to find other projects.',
+  // Project requests
+  rqNew: 'Request a project', rqSend: 'Send request', rqSent: 'Sent. Waiting for Admin approval.', rqHint: 'This project waits for Admin approval before it can be opened.', rqTitle: 'Your requests', rqTitleAdmin: 'Waiting for your approval',
+  rqWait: 'Waiting for Admin approval', rqRejected: 'Rejected by Admin', rqReasonShow: 'Reason: {text}', rqReview: 'Review', rqEdit: 'Edit', rqAgain: 'Fix and send again', rqCancel: 'Cancel', rqCancelled: 'Request deleted', rqCancelText: 'The request "{name}" is deleted and its code can be used again.',
+  rqReviewTitle: 'Project request', rqRejectTitle: 'Reject request', rqBy: 'Requested by', rqReason: 'Reason', rqReasonHint: 'Shown to the requester so it can be fixed.', rqBack: 'Back', rqAccess: 'Access for {name}', rqAccessHint: 'Other members are set on the Users page.', rqDoneYes: '{name} approved', rqDoneNo: '{name} rejected',
+  catLater: 'Can be left empty and filled in later in Properties > General.', catFillHint: 'You can fill in the category. Everything else is Admin only.', catOnce: 'Once saved, only an Admin can move it.',
+  ntAsk: '{user} requested project {code}', ntYes: 'Project {code} was approved', ntNo: 'Project {code} was rejected', nsPROJASK: 'Project requests', nsPROJASKHint: 'A member requests a project and waits for approval.', nsPROJANS: 'Answers to project requests', nsPROJANSHint: 'A project you requested was approved or rejected.',
 }

@@ -89,22 +89,19 @@ def list_projects(pDb, pUser: dict) -> list[dict]:
 vFIRST_LOGS = {"SIT": ("SIT", "SIT"), "UAT_INT": ("UAT", "UAT"), "UAT_EXT": ("List Issue", "ISS")}  # jenis: (nama, kode). Log lain dibuat lewat menu Log baru
 
 
-def create_project(pDb, pUser: dict, pName: str, pCode: str, pMonths: int, pLogs: list[str] = ("SIT",), pCategory: str = "") -> dict:
+def new_doc(pDb, pName: str, pCode: str, pMonths: int, pOwnId: int = 0) -> dict:
+    """Project baru yang sudah diperiksa, belum disimpan. pOwnId: pengajuan yang sedang diperbaiki, kodenya boleh sama dengan miliknya sendiri."""
     sName, sCode = _clean_name(pName), pCode.strip().upper()
     _check_keep(pMonths)
     if not _reCODE.match(sCode):
         raise AppError(422, "PROJECT_CODE")
-    if vSame := pDb[sCOL_PROJECTS].find_one({"VPROJCD": sCode}):
-        raise AppError(409, "PROJECT_CODE_TAKEN" if vSame["BACTIVE"] == "Y" else "PROJECT_CODE_DELETED")
-    vCategory = category_service.assign(pDb, {}, pCategory)
-    iProject = next_seq(pDb, "SE_MSTPROJECTS")
+    vSame = pDb[sCOL_PROJECTS].find_one({"VPROJCD": sCode, "IPROJID": {"$ne": pOwnId}})
+    if vSame:
+        raise AppError(409, {"Y": "PROJECT_CODE_TAKEN", "W": "PROJECT_CODE_WAIT", "R": "PROJECT_CODE_WAIT"}.get(vSame["BACTIVE"], "PROJECT_CODE_DELETED"))
     dNow = now_utc()
-    vProject = {
-        "IPROJID": iProject,
+    return {
         "VPROJCD": sCode,  # dipakai di ID data (MYF-SIT-0001), jadi tidak bisa diubah
         "VPROJNM": sName,
-        **vCategory,
-        "ICOLOR": _free_color(pDb, iProject),
         "IKEEPMON": pMonths,
         "ILOGVER": nLOG_VERSION,
         "DPURGED": dNow,
@@ -113,17 +110,47 @@ def create_project(pDb, pUser: dict, pName: str, pCode: str, pMonths: int, pLogs
         "DCREATED": dNow,
         "DUPDATED": dNow,
     }
+
+
+def insert_doc(pDb, pDoc: dict) -> dict:
+    iProject = next_seq(pDb, "SE_MSTPROJECTS")
+    vProject = {"IPROJID": iProject, "ICOLOR": _free_color(pDb, iProject), **pDoc}
     try:
         pDb[sCOL_PROJECTS].insert_one(vProject)
     except DuplicateKeyError as vError:
         raise AppError(409, "PROJECT_CODE_TAKEN") from vError
-    seed_defaults(pDb, vProject)
+    return vProject
+
+
+def fill_new(pDb, pUser: dict, pProject: dict, pLogs: list[str]) -> None:
+    """Isi awal project yang baru aktif: daftar Master, log pertama, dan catatannya."""
+    iProject = pProject["IPROJID"]
+    seed_defaults(pDb, pProject)
     for sType, (sLog, sLogCode) in vFIRST_LOGS.items():
         if sType in pLogs:
             add_log(pDb, iProject, sLog, sLogCode, sType)
-    edit_log.write_edit(pDb, iProject, pUser, sCode, "Created", "", sName)
+    edit_log.write_edit(pDb, iProject, pUser, pProject["VPROJCD"], "Created", "", pProject["VPROJNM"])
     write_audit(pDb, pUser["IUSERID"], "PROJECT_CREATED", "PROJECT", iProject)
+
+
+def create_project(pDb, pUser: dict, pName: str, pCode: str, pMonths: int, pLogs: list[str] = ("SIT",), pCategory: str = "") -> dict:
+    vDoc = new_doc(pDb, pName, pCode, pMonths)
+    vProject = insert_doc(pDb, {**vDoc, **category_service.assign(pDb, {}, pCategory)})
+    fill_new(pDb, pUser, vProject, pLogs)
     return project_res(pDb, vProject)
+
+
+def set_category(pDb, pUser: dict, pProject: dict, pCategory: str) -> dict:
+    """Manage hanya boleh mengisi yang masih kosong. Memindahkan mengganti Project Category ID, jadi hanya Admin."""
+    if pCategory == (pProject.get("VCATID") or ""):
+        return project_res(pDb, pProject)
+    if pProject.get("VCATID") and pUser["VROLE"] != "ADMIN":
+        raise AppError(403, "CAT_FILLED")
+    vNew = {**category_service.assign(pDb, pProject, pCategory), "DUPDATED": now_utc()}
+    pDb[sCOL_PROJECTS].update_one({"IPROJID": pProject["IPROJID"]}, {"$set": vNew})
+    vOld, vRes = project_res(pDb, pProject), project_res(pDb, {**pProject, **vNew})
+    edit_log.write_edit(pDb, pProject["IPROJID"], pUser, pProject["VPROJCD"], "Category", vOld["CategoryId"], vRes["CategoryId"])
+    return vRes
 
 
 def open_project(pDb, pProject: dict) -> dict:
@@ -140,8 +167,7 @@ def update_project(pDb, pUser: dict, pProject: dict, pName: str, pMonths: int, p
     if nOld and not pConfirm:
         raise AppError(409, "KEEP_SHORTER", {"Count": nOld}, n=nOld)
 
-    bMove = pCategory is not None and pCategory != (pProject.get("VCATID") or "")
-    vNew = {"VPROJNM": sName, "IKEEPMON": pMonths, "DUPDATED": now_utc(), **(category_service.assign(pDb, pProject, pCategory) if bMove else {})}
+    vNew = {"VPROJNM": sName, "IKEEPMON": pMonths, "DUPDATED": now_utc()}
     pDb[sCOL_PROJECTS].update_one({"IPROJID": iProject}, {"$set": vNew})
     vProject = {**pProject, **vNew}
     if nOld:
@@ -150,7 +176,4 @@ def update_project(pDb, pUser: dict, pProject: dict, pName: str, pMonths: int, p
     for sField, sKey in (("Project Name", "VPROJNM"), ("History (Months)", "IKEEPMON")):
         if pProject[sKey] != vProject[sKey]:
             edit_log.write_edit(pDb, iProject, pUser, pProject["VPROJCD"], sField, pProject[sKey], vProject[sKey])
-    vRes = project_res(pDb, vProject)
-    if bMove:
-        edit_log.write_edit(pDb, iProject, pUser, pProject["VPROJCD"], "Category", project_res(pDb, pProject)["CategoryId"], vRes["CategoryId"])
-    return vRes
+    return project_res(pDb, vProject) if pCategory is None else set_category(pDb, pUser, vProject, pCategory)

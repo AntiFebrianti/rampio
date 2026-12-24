@@ -44,6 +44,17 @@ def get_admin(vUser: dict = Depends(get_user)) -> dict:
     return vUser
 
 
+def get_manager(vUser: dict = Depends(get_user)) -> dict:
+    """Admin, atau Manage di minimal satu project yang masih dipakai: boleh mengajukan project baru."""
+    if vUser["VROLE"] == "ADMIN":
+        return vUser
+    vDb = get_db()
+    aIds = [v["IPROJID"] for v in vDb[sCOL_MEMBERS].find({"IUSERID": vUser["IUSERID"], "BACTIVE": "Y"}) if member_access(v) == "MANAGE"] if vUser["VROLE"] == "MEMBER" else []
+    if not aIds or not vDb[sCOL_PROJECTS].find_one({"IPROJID": {"$in": aIds}, "BACTIVE": "Y"}, {"IPROJID": 1}):
+        raise AppError(403, "MANAGE_ONLY")
+    return vUser
+
+
 def member_access(pMember: dict) -> str:
     """VIEW = hanya melihat, EDIT = boleh mengisi, MANAGE = EDIT + merapikan Master, menghapus data, link client. Data dari sebelum ada tingkat akses dianggap EDIT."""
     return pMember.get("VACCESS") or "EDIT"

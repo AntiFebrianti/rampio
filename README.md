@@ -83,10 +83,14 @@ Dua project dari repo yang sama: API (Root Directory `backend`) dan website (Roo
 
 Halaman Projects terpisah per kategori. Project mendapat **Project Category ID** dari kode kategori dan nomor urut, misalnya `FNC-00001`. ID data tetap memakai kode project (`MYF-SIT-0001`).
 
-- Admin mengatur nama dan kode di Projects > **Kategori** (disimpan di `MYDFMESH_MSTCONFIGS`, `PROJECT_CATEGORIES`), dan memindahkan project di Properties > General.
+- Admin mengatur nama dan kode di Projects > **Kategori** (disimpan di `MYDFMESH_MSTCONFIGS`, `PROJECT_CATEGORIES`), dan memindahkan project di Properties > General. Kategori boleh dikosongkan; Manage bisa mengisi yang masih kosong.
 - Nomor tidak pernah diberikan ke project lain. Project yang kembali ke kategori lamanya mendapat nomor lamanya.
 - Kartu menampilkan fase yang berjalan hari ini dan persennya dari Timeline. Tiap kategori bisa ditutup, dan menampilkan 8 project dulu (HP: 4).
 - Kode kategori terkunci dan kategorinya tidak bisa dihapus selama masih dipakai project, termasuk yang ada di Trash. Namanya selalu bisa diubah.
+
+## Pengajuan project
+
+Manage (di minimal satu project) bisa mengajukan project baru, paling banyak 3 sekaligus. Sampai disetujui Admin, project itu tidak bisa dibuka siapa pun. Disimpan di `MYDFMESH_MSTPROJECTS` dengan `BACTIVE` W (menunggu) atau R (ditolak, terhapus sendiri setelah 30 hari). Timeline, kategori, dan log tidak memerlukan persetujuan.
 
 ## Timeline
 

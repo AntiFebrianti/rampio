@@ -84,7 +84,7 @@ def _projects(pDb) -> list[dict]:
     vScen, vIss, aFiles, vEdits, aProjects = together(
         lambda: fnCount(sCOL_SCENARIOS, {"BACTIVE": "Y"}), lambda: fnCount(sCOL_ISSUES, {"BACTIVE": "Y"}),
         lambda: list(pDb[sCOL_FILES].aggregate([{"$group": {"_id": "$IPROJID", "N": {"$sum": 1}, "S": {"$sum": "$ISIZE"}}}])),
-        lambda: fnCount(sCOL_EDITS, {}), lambda: list(pDb[sCOL_PROJECTS].find({}, {"IPROJID": 1, "VPROJCD": 1, "VPROJNM": 1, "BACTIVE": 1})))
+        lambda: fnCount(sCOL_EDITS, {}), lambda: list(pDb[sCOL_PROJECTS].find({"BACTIVE": {"$in": ["Y", "N", "P"]}}, {"IPROJID": 1, "VPROJCD": 1, "VPROJNM": 1, "BACTIVE": 1})))
     vRows, vFiles = Counter(vScen) + Counter(vIss), {v["_id"]: v for v in aFiles}
     return [{"ProjectId": v["IPROJID"], "Code": v["VPROJCD"], "Name": v["VPROJNM"], "Trash": v["BACTIVE"] != "Y", "Rows": vRows[v["IPROJID"]], "Edits": vEdits.get(v["IPROJID"], 0),
              "Pictures": vFiles.get(v["IPROJID"], {}).get("N", 0), "PictureSize": vFiles.get(v["IPROJID"], {}).get("S", 0)} for v in aProjects]

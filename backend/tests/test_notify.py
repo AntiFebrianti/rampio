@@ -172,7 +172,7 @@ def codes(pClient, pKey="Mine"):
 
 def test_everyone_switches_their_own(vTeam):
     iOne, c = vTeam
-    assert set(codes(c["admin"])) == {"RESET", "REGISTER", "STORAGE"} and set(codes(c["view"])) == {"FAILED", "REOPEN", "NEW", "DUE", "LATE"}
+    assert set(codes(c["admin"])) == {"RESET", "REGISTER", "PROJASK", "STORAGE"} and set(codes(c["view"])) == {"FAILED", "REOPEN", "NEW", "DUE", "LATE"}
     assert set(data(c["view"].get(f"{sURL}/settings"))) == {"Mine"}  # aturan orang lain tidak terlihat
     v = data(c["edit"].put(f"{sURL}/settings", json={"code": "NEW", "on": False}))
     assert next(x for x in v["Mine"] if x["Code"] == "NEW")["On"] is False

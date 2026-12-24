@@ -8,6 +8,7 @@ import { apiFetch, apiPut } from '../../shared/api.service.js'
 import { formatDateTime } from '../../shared/format.js'
 import Icon from '../../shared/Icon.jsx'
 import { usePrefs } from '../../shared/PrefsContext.jsx'
+import { useProjects } from '../../shared/ProjectsContext.jsx'
 import { Button, IconButton, Notice } from '../../shared/ui.jsx'
 import useAction from '../../shared/useAction.js'
 import useOutside from '../../shared/useOutside.js'
@@ -20,6 +21,7 @@ const vFILTERS = { ALL: 'ntAll', UNREAD: 'ntUnread', READ: 'ntRead' }
 export default function NotifyBell() {
   const { t } = usePrefs()
   const navigate = useNavigate()
+  const { load: loadProjects } = useProjects()
   const vBox = useRef(null)
   const [bOpen, setOpen] = useState(false)
   const [nUnread, setUnread] = useState(0)
@@ -68,9 +70,10 @@ export default function NotifyBell() {
       await load()
     })
 
-  function openRow(v) {
+  async function openRow(v) {
     close()
     if (!v.Read) mark([v.NotifId])
+    if (vNOTICES[v.Type].bReload) await loadProjects() // project yang baru disetujui belum ada di daftar halaman ini
     navigate(vNOTICES[v.Type].link(v))
   }
 

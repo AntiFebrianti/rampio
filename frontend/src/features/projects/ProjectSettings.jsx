@@ -23,8 +23,9 @@ export default function ProjectSettings({ vProject }) {
   const toast = useToast()
   const { bBusy, sError, setError, run } = useAction()
   const [sName, setName] = useState(vProject.Name)
-  const { aCats } = useCategories(bAdmin)
+  const { aCats } = useCategories(true)
   const sOldCat = vProject.Category?.Id ?? ''
+  const bMayCat = bAdmin || !sOldCat // Manage hanya mengisi yang masih kosong
   const [sCat, setCat] = useState(sOldCat)
   const [nKeep, setKeep] = useState(vProject.KeepMonths)
   const [nDelete, setDelete] = useState(0) // jumlah riwayat yang akan terhapus, menunggu persetujuan
@@ -38,7 +39,8 @@ export default function ProjectSettings({ vProject }) {
   const save = (pConfirm) =>
     run(
       async () => {
-        const vNew = await apiPut(`/projects/${vProject.ProjectId}`, { name: sName, keepMonths: nKeep, confirm: pConfirm, category: sCat })
+        const sPath = `/projects/${vProject.ProjectId}`
+        const vNew = bAdmin ? await apiPut(sPath, { name: sName, keepMonths: nKeep, confirm: pConfirm, category: sCat }) : await apiPut(`${sPath}/category`, { category: sCat })
         put(vNew)
         setName(vNew.Name)
         setDelete(0)
@@ -61,10 +63,10 @@ export default function ProjectSettings({ vProject }) {
     <form className="card project-panel" onSubmit={submit}>
       <div>
         <h2 className="text-lg font-bold">{t('projectSettings')}</h2>
-        {!bAdmin && <p className="text-muted">{t('adminOnly')}</p>}
+        {!bAdmin && <p className="text-muted">{t(bMayCat ? 'catFillHint' : 'adminOnly')}</p>}
       </div>
       <Field sLabel={t('projectName')} maxLength={60} value={sName} onChange={(e) => setName(e.target.value)} disabled={!bAdmin} />
-      <Select sLabel={t('category')} sHint={sCat !== sOldCat ? t('catMoveHint') : vProject.CategoryId ? `Project Category ID: ${vProject.CategoryId}` : t('catPickHint')} value={sCat} disabled={!bAdmin || !aCats} onChange={(e) => setCat(e.target.value)}>
+      <Select sLabel={t('category')} sHint={sCat !== sOldCat ? t(bAdmin ? 'catMoveHint' : 'catOnce') : vProject.CategoryId ? `Project Category ID: ${vProject.CategoryId}` : t('catPickHint')} value={sCat} disabled={!bMayCat || !aCats} onChange={(e) => setCat(e.target.value)}>
         <option value="">{t('catNone')}</option>
         {(aCats ?? (vProject.Category ? [vProject.Category] : [])).map((v) => (
           <option key={v.Id} value={v.Id}>
@@ -79,7 +81,7 @@ export default function ProjectSettings({ vProject }) {
         </p>
       )}
       <Notice>{sError}</Notice>
-      {bAdmin && (
+      {bMayCat && (
         <Button type="submit" className="justify-self-start" bBusy={bBusy} disabled={!bChanged || !sName.trim()}>
           {t('save')}
         </Button>

@@ -2,12 +2,14 @@
 // PROJECTS: halaman pertama setelah masuk, terpisah per kategori. Project harus dipilih sebelum menu lain bisa dibuka.
 // Kategori dengan sedikit project berbagi baris, supaya sisi kanan layar tidak kosong. Kategori tanpa project tidak tampil.
 // =========================
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { useAuth } from '../../shared/AuthContext.jsx'
 import Icon from '../../shared/Icon.jsx'
 import { usePrefs } from '../../shared/PrefsContext.jsx'
 import { useProjects } from '../../shared/ProjectsContext.jsx'
 import { readLocal, writeLocal } from '../../shared/storage.js'
+import { useToast } from '../../shared/ToastContext.jsx'
 import { Button, Notice } from '../../shared/ui.jsx'
 import CategoryDialog from './CategoryDialog.jsx'
 import CategoryGroup from './CategoryGroup.jsx'
@@ -15,7 +17,10 @@ import DatabaseNotice from './DatabaseNotice.jsx'
 import { groupProjects, sNONE, vSORTS } from './groups.js'
 import NewProjectDialog from './NewProjectDialog.jsx'
 import ProjectTable from './ProjectTable.jsx'
+import RequestDialog from './RequestDialog.jsx'
+import RequestList from './RequestList.jsx'
 import Trash from './Trash.jsx'
+import useRequests from './useRequests.js'
 
 const sCLOSED = 'DFM_PROJ_CLOSED'
 
@@ -30,7 +35,12 @@ export default function ProjectsPage() {
   const { t } = usePrefs()
   const { bAdmin } = useAuth()
   const { aProjects, sError, load } = useProjects()
-  const [vNew, setNew] = useState(null) // { sCategory }
+  const { aRequests, setRequests, load: loadRequests } = useRequests(aProjects)
+  const toast = useToast()
+  const [vParams, setParams] = useSearchParams()
+  const [vReview, setReview] = useState(null) // pengajuan yang sedang diperiksa Admin
+  const bAsk = !bAdmin && Boolean(aProjects?.some((v) => v.Access === 'MANAGE')) // boleh mengajukan project
+  const [vNew, setNew] = useState(null) // { sCategory } atau { vRequest }
   const [bCats, setCats] = useState(false)
   const [sQuery, setQuery] = useState('')
   const [sPick, setPick] = useState('')
@@ -38,6 +48,17 @@ export default function ProjectsPage() {
   const [sView, setView] = useSaved('DFM_PROJ_VIEW', ['CARDS', 'TABLE'])
   const [aClosed, setClosed] = useState(() => (readLocal(sCLOSED) ?? '').split(',').filter(Boolean)) // kategori yang ditutup, diingat di browser ini
   const bEmpty = aProjects?.length === 0
+  // Dari lonceng: ?request=ID langsung membuka pengajuannya
+  const iAsked = Number(vParams.get('request'))
+  useEffect(() => {
+    if (!iAsked) return
+    setParams({}, { replace: true })
+    loadRequests().then((a) => {
+      const vFound = a.find((v) => v.RequestId === iAsked)
+      if (vFound) setReview(vFound)
+      else toast(t('ntHandled'), 'warn')
+    })
+  }, [iAsked, loadRequests, setParams, toast, t])
   const bSearch = Boolean(sQuery.trim()) // hasil pencarian selalu terlihat
   const aAll = useMemo(() => groupProjects(aProjects ?? [], '', 'NAME'), [aProjects])
   const aFound = useMemo(() => groupProjects(aProjects ?? [], sQuery, sSort), [aProjects, sQuery, sSort])
@@ -57,16 +78,20 @@ export default function ProjectsPage() {
           <h1 className="page-title">{t(bEmpty ? 'noProjects' : 'chooseProject')}</h1>
           <p className="text-muted">{t(!bEmpty ? 'chooseHint' : bAdmin ? 'noProjectsAdmin' : 'noProjectsMember')}</p>
         </div>
-        {bAdmin && (
+        {(bAdmin || bAsk) && (
           <div className="page-actions">
-            <Trash />
-            <Button sKind="plain" onClick={() => setCats(true)}>
-              <Icon sName="gear" />
-              {t('categories')}
-            </Button>
+            {bAdmin && (
+              <>
+                <Trash />
+                <Button sKind="plain" onClick={() => setCats(true)}>
+                  <Icon sName="gear" />
+                  {t('categories')}
+                </Button>
+              </>
+            )}
             <Button onClick={() => setNew({ sCategory: sOnly === sNONE ? '' : sOnly })}>
               <Icon sName="plus" />
-              {t('newProject')}
+              {t(bAdmin ? 'newProject' : 'rqNew')}
             </Button>
           </div>
         )}
@@ -81,6 +106,7 @@ export default function ProjectsPage() {
         </div>
       )}
       {!aProjects && !sError && <p className="text-muted">{t('loading')}</p>}
+      <RequestList aRequests={aRequests} bAdmin={bAdmin} onReview={setReview} onEdit={(vRequest) => setNew({ vRequest })} onChanged={setRequests} />
       {aProjects && !bEmpty && (
         <div className="project-tools">
           {sView === 'CARDS' && (
@@ -139,7 +165,8 @@ export default function ProjectsPage() {
         </div>
       )}
       {aProjects && !bEmpty && sView === 'CARDS' && !aShown.length && <p className="text-muted">{t('catNoMatch')}</p>}
-      {vNew && <NewProjectDialog sCategory={vNew.sCategory} onClose={() => setNew(null)} />}
+      {vNew && <NewProjectDialog sCategory={vNew.sCategory} vRequest={vNew.vRequest} onRequests={setRequests} onClose={() => setNew(null)} />}
+      {vReview && <RequestDialog v={vReview} onDone={load} onClose={() => setReview(null)} />}
       {bCats && <CategoryDialog onClose={() => setCats(false)} />}
     </main>
   )

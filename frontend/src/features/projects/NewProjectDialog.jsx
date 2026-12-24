@@ -1,10 +1,12 @@
 // =========================
-// PROJECT BARU (Admin). Kode diusulkan dari nama sampai diubah sendiri.
+// PROJECT BARU. Admin: langsung dibuat. Manage: diajukan dulu dan menunggu persetujuan Admin. vRequest = pengajuan yang diperbaiki.
+// Kode diusulkan dari nama sampai diubah sendiri.
 // Dengan Timeline: setelah project dibuat, pengisian rencananya langsung terbuka dan boleh dilewati.
 // =========================
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { apiPost } from '../../shared/api.service.js'
+import { apiPost, apiPut } from '../../shared/api.service.js'
+import { useAuth } from '../../shared/AuthContext.jsx'
 import Modal from '../../shared/Modal.jsx'
 import { usePrefs } from '../../shared/PrefsContext.jsx'
 import { useProjects } from '../../shared/ProjectsContext.jsx'
@@ -16,18 +18,19 @@ import KeepSelect from './KeepSelect.jsx'
 import { cleanCode, suggestCode } from './projectCode.js'
 import useCategories from './useCategories.js'
 
-export default function NewProjectDialog({ sCategory = '', onClose }) {
+export default function NewProjectDialog({ sCategory = '', vRequest, onRequests, onClose }) {
   const { t } = usePrefs()
+  const { bAdmin } = useAuth()
   const { aProjects, put } = useProjects()
   const toast = useToast()
   const navigate = useNavigate()
   const { bBusy, sError, run } = useAction()
   const { aCats, sError: sLoad } = useCategories()
-  const [sCat, setCat] = useState(sCategory)
+  const [sCat, setCat] = useState(vRequest ? (vRequest.Category?.Id ?? '') : sCategory)
   const vCat = aCats?.find((v) => v.Id === sCat)
-  const [sName, setName] = useState('')
-  const [sTyped, setTyped] = useState(null)
-  const [aLogs, setLogs] = useState(['SIT'])
+  const [sName, setName] = useState(vRequest?.Name ?? '')
+  const [sTyped, setTyped] = useState(vRequest?.Code ?? null)
+  const [aLogs, setLogs] = useState(vRequest?.Logs ?? ['SIT'])
   const [bPlan, setPlan] = useState(false)
   const [nKeep, setKeep] = useState(nKEEP_DEFAULT)
   const sIdea = suggestCode(sName, aProjects.map((v) => v.Code))
@@ -36,16 +39,22 @@ export default function NewProjectDialog({ sCategory = '', onClose }) {
 
   const submit = () =>
     run(async () => {
-      const vProject = await apiPost('/projects', { name: sName, code: sCode, keepMonths: nKeep, logs: aLogs, category: sCat })
+      if (!bAdmin) {
+        const vBody = { name: sName, code: sCode, logs: aLogs, category: vCat ? sCat : '' }
+        onRequests(await (vRequest ? apiPut(`/projects/requests/${vRequest.RequestId}`, vBody) : apiPost('/projects/requests', vBody)))
+        toast(t('rqSent'))
+        return onClose()
+      }
+      const vProject = await apiPost('/projects', { name: sName, code: sCode, keepMonths: nKeep, logs: aLogs, category: vCat ? sCat : '' })
       put(vProject)
-      toast(t('catCreated', { id: vProject.CategoryId }))
+      toast(vProject.CategoryId ? t('catCreated', { id: vProject.CategoryId }) : t('projectCreated'))
       onClose()
       navigate(`/p/${vProject.Code}${bPlan ? '/timeline?new=1' : ''}`)
     })
 
   return (
     <Modal
-      sTitle={t('newProject')}
+      sTitle={t(bAdmin ? 'newProject' : 'rqNew')}
       onClose={onClose}
       onSubmit={submit}
       vFoot={
@@ -53,12 +62,13 @@ export default function NewProjectDialog({ sCategory = '', onClose }) {
           <Button sKind="plain" onClick={onClose}>
             {t('cancel')}
           </Button>
-          <Button type="submit" bBusy={bBusy} disabled={!vCat || !sName.trim() || sCode.length < 2 || Boolean(vOwner)}>
-            {t('create')}
+          <Button type="submit" bBusy={bBusy} disabled={!sName.trim() || sCode.length < 2 || Boolean(vOwner)}>
+            {t(bAdmin ? 'create' : 'rqSend')}
           </Button>
         </>
       }
     >
+      {!bAdmin && <Notice sType="info">{t('rqHint')}</Notice>}
       <Field sLabel={t('projectName')} maxLength={60} value={sName} onChange={(e) => setName(e.target.value)} />
       <Field sLabel={t('projectCode')} sHint={t('codeHint', { code: sCode || 'MYF' })} maxLength={5} autoCapitalize="characters" spellCheck={false} value={sCode} onChange={(e) => setTyped(cleanCode(e.target.value))} />
       {vOwner && (
@@ -71,10 +81,8 @@ export default function NewProjectDialog({ sCategory = '', onClose }) {
           )}
         </div>
       )}
-      <Select sLabel={t('category')} sHint={vCat ? t('catNext', { id: vCat.Next }) : t('catPickHint')} value={vCat ? sCat : ''} onChange={(e) => setCat(e.target.value)}>
-        <option value="" disabled>
-          {t(aCats || sLoad ? 'catPick' : 'loading')}
-        </option>
+      <Select sLabel={t('category')} sHint={vCat?.Next ? t('catNext', { id: vCat.Next }) : t('catLater')} value={vCat ? sCat : ''} onChange={(e) => setCat(e.target.value)}>
+        <option value="">{t(aCats || sLoad ? 'catNone' : 'loading')}</option>
         {aCats?.map((v) => (
           <option key={v.Id} value={v.Id}>
             {v.Name} ({v.Code})
@@ -94,19 +102,23 @@ export default function NewProjectDialog({ sCategory = '', onClose }) {
         </div>
         <p className="field-hint">{t('firstLogsHint')}</p>
       </div>
-      <fieldset className="field">
-        <legend className="plan-label">{t('planToo')}</legend>
-        {[false, true].map((b) => (
-          <label key={String(b)} className="check">
-            <input type="radio" name="plan" checked={bPlan === b} onChange={() => setPlan(b)} />
-            <span>
-              {t(b ? 'withPlan' : 'testOnly')}
-              <span className="block text-[13px] font-normal text-muted">{t(b ? 'withPlanHint' : 'testOnlyHint')}</span>
-            </span>
-          </label>
-        ))}
-      </fieldset>
-      <KeepSelect nValue={nKeep} onChange={setKeep} />
+      {bAdmin && (
+        <>
+          <fieldset className="field">
+            <legend className="plan-label">{t('planToo')}</legend>
+            {[false, true].map((b) => (
+              <label key={String(b)} className="check">
+                <input type="radio" name="plan" checked={bPlan === b} onChange={() => setPlan(b)} />
+                <span>
+                  {t(b ? 'withPlan' : 'testOnly')}
+                  <span className="block text-[13px] font-normal text-muted">{t(b ? 'withPlanHint' : 'testOnlyHint')}</span>
+                </span>
+              </label>
+            ))}
+          </fieldset>
+          <KeepSelect nValue={nKeep} onChange={setKeep} />
+        </>
+      )}
       <Notice>{sError}</Notice>
     </Modal>
   )

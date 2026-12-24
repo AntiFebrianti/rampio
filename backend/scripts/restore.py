@@ -55,7 +55,7 @@ def restore_all(pDb, pPath: Path) -> int:
             pDb[sName].delete_many({})
             nDone += _put(pDb[sName], read_rows(vZip, sName))
     # Yang di Trash dihitung 30 hari lagi, supaya tidak langsung terhapus begitu dikembalikan
-    pDb[sCOL_PROJECTS].update_many({"BACTIVE": {"$ne": "Y"}}, {"$set": {"BACTIVE": "N", "DDELETED": now_utc()}})
+    pDb[sCOL_PROJECTS].update_many({"BACTIVE": {"$nin": ["Y", "W", "R"]}}, {"$set": {"BACTIVE": "N", "DDELETED": now_utc()}})
     _raise_seqs(pDb, vOld)
     return nDone
 
@@ -65,7 +65,7 @@ def restore_project(pDb, pPath: Path, pCode: str) -> int:
     vInfo = read_info(pPath, pFull=True)
     with zipfile.ZipFile(pPath) as vZip:
         fnRows = lambda s: read_rows(vZip, s) if s in vInfo["Counts"] else iter(())
-        vProject = next((v for v in fnRows(sCOL_PROJECTS) if v["VPROJCD"] == pCode), None)
+        vProject = next((v for v in fnRows(sCOL_PROJECTS) if v["VPROJCD"] == pCode and v["BACTIVE"] not in ("W", "R")), None)
         if not vProject:
             raise ValueError(f"Project {pCode} tidak ada di cadangan ini.")
         iProject = vProject["IPROJID"]

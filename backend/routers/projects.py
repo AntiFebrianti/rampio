@@ -8,12 +8,12 @@ from zoneinfo import ZoneInfo
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, Field
 
-from core.auth_deps import get_admin, get_project, get_project_manage, get_user
+from core.auth_deps import get_admin, get_manager, get_project, get_project_manage, get_user
 from core.database import get_db
 from core.i18n import tr
 from core.response import res
 from core.settings import get_settings
-from services.project import backup_status, category_service, edit_log, trash
+from services.project import backup_status, category_service, edit_log, project_request, trash
 from services.project import project_service as svc
 
 router = APIRouter(prefix="/api/projects", tags=["projects"])
@@ -25,6 +25,25 @@ class ProjectIn(BaseModel):
     keepMonths: int = edit_log.nKEEP_DEFAULT
     category: str = Field("", max_length=20)
     logs: list[Literal["SIT", "UAT_INT", "UAT_EXT"]] = Field(["SIT"], max_length=3)
+
+
+class RequestIn(BaseModel):
+    name: str = Field(max_length=200)
+    code: str = Field(max_length=20)
+    category: str = Field("", max_length=20)
+    logs: list[Literal["SIT", "UAT_INT", "UAT_EXT"]] = Field(["SIT"], max_length=3)
+
+
+class ApproveIn(BaseModel):
+    access: Literal["NONE", "VIEW", "EDIT", "MANAGE"] = "MANAGE"  # akses untuk pengajunya
+
+
+class RejectIn(BaseModel):
+    reason: str = Field(max_length=300)
+
+
+class SetCategoryIn(BaseModel):
+    category: str = Field(max_length=20)
 
 
 class ProjectEditIn(BaseModel):
@@ -73,13 +92,48 @@ def create_project(vBody: ProjectIn, vAdmin: dict = Depends(get_admin)):
 
 
 @router.get("/categories")
-def list_categories(vAdmin: dict = Depends(get_admin)):
-    return res(1, tr("OK"), category_service.list_categories(get_db()))
+def list_categories(vUser: dict = Depends(get_manager)):
+    return res(1, tr("OK"), category_service.list_categories(get_db(), vUser))
 
 
 @router.put("/categories")
 def save_categories(vBody: CategoriesIn, vAdmin: dict = Depends(get_admin)):
     return res(1, tr("OK"), category_service.save(get_db(), vAdmin, [v.model_dump() for v in vBody.items]))
+
+
+@router.get("/requests")
+def list_requests(vUser: dict = Depends(get_user)):
+    return res(1, tr("OK"), project_request.list_requests(get_db(), vUser))
+
+
+@router.post("/requests")
+def ask_project(vBody: RequestIn, vUser: dict = Depends(get_manager)):
+    return res(1, tr("OK"), project_request.ask(get_db(), vUser, vBody.name, vBody.code, vBody.category, vBody.logs))
+
+
+@router.put("/requests/{iRequest}")
+def change_request(iRequest: int, vBody: RequestIn, vUser: dict = Depends(get_manager)):
+    return res(1, tr("OK"), project_request.change(get_db(), vUser, iRequest, vBody.name, vBody.code, vBody.category, vBody.logs))
+
+
+@router.delete("/requests/{iRequest}")
+def cancel_request(iRequest: int, vUser: dict = Depends(get_user)):
+    return res(1, tr("OK"), project_request.cancel(get_db(), vUser, iRequest))
+
+
+@router.post("/requests/{iRequest}/approve")
+def approve_request(iRequest: int, vBody: ApproveIn, vAdmin: dict = Depends(get_admin)):
+    return res(1, tr("OK"), project_request.approve(get_db(), vAdmin, iRequest, vBody.access))
+
+
+@router.post("/requests/{iRequest}/reject")
+def reject_request(iRequest: int, vBody: RejectIn, vAdmin: dict = Depends(get_admin)):
+    return res(1, tr("OK"), project_request.reject(get_db(), vAdmin, iRequest, vBody.reason))
+
+
+@router.put("/{iProject}/category")
+def set_category(vBody: SetCategoryIn, vProject: dict = Depends(get_project_manage), vUser: dict = Depends(get_user)):
+    return res(1, tr("OK"), svc.set_category(get_db(), vUser, vProject, vBody.category))
 
 
 @router.get("/trash/list")

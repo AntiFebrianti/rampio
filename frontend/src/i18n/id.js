@@ -747,4 +747,10 @@ export default {
   // Fase hari ini
   phNONE: 'Belum ada Timeline', phRUN: '{name}', phLATE: '{name}', phNEXT: 'Berikutnya: {name}, {date}', phDONE: 'Semua fase selesai', phColumn: 'Fase hari ini', phOthers: '+{n} fase lain', phLate: '{n} fase terlambat', phLateOne: '{name} {n}%, seharusnya selesai {date}',
   catOpenAll: 'Buka semua', catCloseAll: 'Tutup semua', catTypeMore: 'Ketik untuk mencari project lainnya.',
+  // Pengajuan project
+  rqNew: 'Ajukan project', rqSend: 'Ajukan', rqSent: 'Terkirim. Menunggu persetujuan Admin.', rqHint: 'Project ini menunggu persetujuan Admin dulu, lalu bisa dibuka.', rqTitle: 'Pengajuan Anda', rqTitleAdmin: 'Menunggu persetujuan Anda',
+  rqWait: 'Menunggu approval Admin', rqRejected: 'Ditolak Admin', rqReasonShow: 'Alasan: {text}', rqReview: 'Periksa', rqEdit: 'Ubah', rqAgain: 'Perbaiki dan ajukan lagi', rqCancel: 'Batalkan', rqCancelled: 'Pengajuan dihapus', rqCancelText: 'Pengajuan "{name}" dihapus dan kodenya bisa dipakai lagi.',
+  rqReviewTitle: 'Pengajuan project', rqRejectTitle: 'Tolak pengajuan', rqBy: 'Diajukan oleh', rqReason: 'Alasan', rqReasonHint: 'Dibaca oleh pengajunya, supaya bisa diperbaiki.', rqBack: 'Kembali', rqAccess: 'Akses untuk {name}', rqAccessHint: 'Anggota lain diatur di halaman Users.', rqDoneYes: '{name} disetujui', rqDoneNo: '{name} ditolak',
+  catLater: 'Boleh dikosongkan dan diisi nanti di Properties > General.', catFillHint: 'Anda bisa mengisi kategorinya. Yang lain hanya Admin.', catOnce: 'Setelah disimpan, hanya Admin yang bisa memindahkannya.',
+  ntAsk: '{user} mengajukan project {code}', ntYes: 'Project {code} disetujui', ntNo: 'Project {code} ditolak', nsPROJASK: 'Pengajuan project', nsPROJASKHint: 'Anggota mengajukan project dan menunggu persetujuan.', nsPROJANS: 'Jawaban pengajuan project', nsPROJANSHint: 'Project yang Anda ajukan disetujui atau ditolak.',
 }

@@ -21,6 +21,12 @@
 .project-card-name { @apply min-w-0 text-base font-bold leading-snug break-words; }
 .project-bar { @apply block h-1.5 overflow-hidden rounded-full bg-(--c-gray-bg); }
 .project-bar i { @apply block h-full rounded-full bg-(--p); }
+.request-grid { @apply grid grid-cols-[repeat(auto-fill,minmax(min(100%,280px),1fr))] gap-4; }
+.request-card { @apply grid content-start gap-2 rounded-2xl border border-dashed border-muted bg-hover p-4; }
+.request-info { @apply grid; }
+.request-info > div { @apply grid grid-cols-[130px_minmax(0,1fr)] gap-3 border-b border-line py-2 first:pt-0; }
+.request-info dt { @apply text-muted; }
+.request-info dd { @apply font-semibold break-words; }
 .cat-rows { @apply grid grid-cols-[1fr_84px_44px] items-center gap-2; }
 
 /* Properties: daftar bagian di kiri (di HP: di atas, dua kolom) */
