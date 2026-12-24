@@ -43,8 +43,9 @@ export default function MasterPage() {
         <span className="node-actions" onClick={(e) => e.preventDefault()}>
           {bEdit &&
             vCHILD_LEVELS[v.Level].map((n) => (
-              <Button key={n} bSmall sKind="plain" onClick={() => addNode(n, v)}>
-                + {aLEVEL_NAMES[n]}
+              <Button key={n} bSmall sKind="add" onClick={() => addNode(n, v)}>
+                <Icon sName="plus" />
+                {aLEVEL_NAMES[n]}
               </Button>
             ))}
           {bManage && <IconButton sIcon="edit" sLabel={`${t('edit')} ${v.Name}`} onClick={() => editNode(v)} />}

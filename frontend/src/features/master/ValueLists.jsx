@@ -10,16 +10,17 @@ export default function ValueLists({ aLists, vMaster, sFind, sPath, bEdit, bMana
       {aLists.map(([sList, sLabel]) => {
         const aValues = vMaster.Values.filter((v) => v.List === sList && v.Value.toLowerCase().includes(sFind))
         return (
-          <div key={sList} className="grid content-start gap-2.5">
-            <div className="flex items-center justify-between">
+          <section key={sList} className="value-box">
+            <div className="value-head">
               <h3 className="font-bold">{sLabel}</h3>
               {bEdit && (
-                <Button bSmall sKind="plain" onClick={() => onItem({ sLabel, sPath, vBody: { list: sList } })}>
-                  + {t('add')}
+                <Button bSmall sKind="add" onClick={() => onItem({ sLabel, sPath, vBody: { list: sList } })}>
+                  <Icon sName="plus" />
+                  {t('add')}
                 </Button>
               )}
             </div>
-            <div className="flex flex-wrap gap-2">
+            <div className="value-body">
               {aValues.map((v) => (
                 <button
                   key={v.ValueId}
@@ -30,12 +31,12 @@ export default function ValueLists({ aLists, vMaster, sFind, sPath, bEdit, bMana
                   onClick={() => onItem({ sLabel, sPath: `${sPath}/${v.ValueId}`, sName: v.Value, nUsed: v.Used })}
                 >
                   {v.Locked && <Icon sName="lock" />}
-                  {v.Value} <span className="text-muted">{v.Used}</span>
+                  {v.Value} <span className="value-count">{v.Used}</span>
                 </button>
               ))}
               {!aValues.length && <span className="text-muted">{t(sFind ? 'noMatch' : 'masterNoValue')}</span>}
             </div>
-          </div>
+          </section>
         )
       })}
     </div>

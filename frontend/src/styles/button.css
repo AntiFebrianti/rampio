@@ -3,6 +3,9 @@
    ========================= */
 .btn { @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-[10px] border border-line bg-card px-3.5 font-semibold hover:bg-hover disabled:cursor-not-allowed disabled:opacity-45 md:min-h-[38px]; }
 .btn-primary { @apply border-primary bg-primary text-on-primary hover:bg-primary hover:brightness-110; }
+/* Menambah isi: biru tanpa garis, supaya tidak tertukar dengan nilai di sekitarnya */
+.btn-add { @apply border-transparent bg-transparent text-primary hover:bg-primary-soft; }
+.btn-add .icon { @apply size-4; }
 .btn-danger { @apply text-danger; }
 .btn-small { @apply min-h-9 px-2.5 text-[13px] md:min-h-8; }
 .btn-icon { @apply w-11 px-0 md:w-[38px]; }

@@ -9,9 +9,15 @@
 .master-fixed > div { @apply grid gap-1.5 md:grid-cols-[130px_1fr]; }
 .master-fixed dt { @apply font-semibold; }
 .master-fixed dd { @apply flex flex-wrap gap-1.5; }
-.master-lists { @apply grid gap-6 px-5 pb-5 md:grid-cols-2; }
-.value-chip .icon { @apply mr-1 size-3.5 align-[-2px] text-muted; }
-.value-chip { @apply cursor-pointer rounded-full border border-line px-3 py-1.5 font-semibold hover:bg-hover disabled:cursor-default disabled:hover:bg-transparent; }
+/* Tiap daftar punya kotak sendiri: judul dan tombol tambah di atas garis, isinya di bawah garis */
+.master-lists { @apply grid gap-4 px-5 pb-5 md:grid-cols-2; }
+.value-box { @apply overflow-hidden rounded-xl border border-line; }
+.value-box:last-child:nth-child(odd) { @apply md:col-span-2; }
+.value-head { @apply flex min-h-12 items-center justify-between gap-2 border-b border-line bg-hover py-1.5 pr-2 pl-4; }
+.value-body { @apply flex flex-wrap gap-2 p-4; }
+.value-chip { @apply inline-flex cursor-pointer items-center gap-2 rounded-lg bg-(--c-gray-bg) px-2.5 py-1.5 text-left hover:bg-primary-soft hover:text-primary disabled:cursor-default disabled:hover:bg-(--c-gray-bg) disabled:hover:text-ink; }
+.value-chip .icon { @apply size-3.5 text-muted; }
+.value-count { @apply min-w-5 rounded-md bg-card px-1.5 text-center text-xs leading-5 text-muted; }
 
 .tree > .node { @apply border-t-2 border-line; }
 .node summary { @apply flex cursor-pointer list-none items-center; }
