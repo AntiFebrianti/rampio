@@ -14,6 +14,7 @@ from services.excel.columns import sID, sSTAMP
 from services.excel.values import split_status, tidy
 from services.master.preview import Preview
 from services.master.value_service import learn
+from services.plan.plan_logs import check_open
 from services.record import link_service
 from services.record.flow import apply_flow
 from services.record.kinds import aLEVELS, Kind, values_of
@@ -201,8 +202,12 @@ def save(pDb, pUser: dict, pProject: dict, pLog: dict, pKind: Kind, pRows: list[
          pForce: list[int]) -> dict:
     """pForce = nomor baris CONFLICT / DUPLICATE yang dicentang user. Baris bermasalah dilewati dan dilaporkan."""
     aNew, nUpdated, aSkipped, vCache = [], 0, [], {}
-    for v in _run(pDb, pProject, pLog, pKind, pRows, pDefaults, pPairs)[0]:
-        if v["State"] not in ("NEW", "UPDATE") and not (v["No"] in pForce and v["State"] in ("CONFLICT", "DUPLICATE")):
+    fnTaken = lambda v: v["State"] in ("NEW", "UPDATE") or v["No"] in pForce and v["State"] in ("CONFLICT", "DUPLICATE")
+    aRows = _run(pDb, pProject, pLog, pKind, pRows, pDefaults, pPairs)[0]
+    if any(fnTaken(v) and not v["tWork"][0] for v in aRows):
+        check_open(pDb, pProject, pKind.sKind)  # ditolak sebelum ada yang tersimpan, bukan setengah jalan
+    for v in aRows:
+        if not fnTaken(v):
             if v["State"] != "SAME":
                 aSkipped.append({"No": v["No"], "State": v["State"], "Title": v["Title"], "Errors": v["Errors"] or v["Notes"]})
             continue

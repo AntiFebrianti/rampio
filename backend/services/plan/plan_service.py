@@ -7,14 +7,17 @@
 import re
 from datetime import date
 
-from core.database import sCOL_PHASES, sCOL_PROJECTS
+from core.database import sCOL_LOGS, sCOL_PHASES, sCOL_PROJECTS
 from core.errors import AppError
 from core.sequence import next_seq
 from core.timeutil import now_utc, today
+from services.auth.pic_service import pic_name
+from services.log.log_service import create_log
 from services.master.value_service import ensure_value
-from services.plan import plan_calc
+from services.plan import plan_calc, plan_logs
 from services.plan.workdays import aWEEK, Calendar
 from services.project import edit_log
+from services.project.project_service import vFIRST_LOGS as vNEW_LOGS
 from services.record.kinds import split_names
 
 sITEM = "Timeline"
@@ -29,9 +32,12 @@ _d = date.fromisoformat
 def get_plan(pDb, pProject: dict) -> dict:
     vPlan = (pDb[sCOL_PROJECTS].find_one({"IPROJID": pProject["IPROJID"]}, {"OPLAN": 1}) or {}).get("OPLAN")
     if not vPlan:
-        return {"Settings": None, "Today": today(), "Phases": [], "Summary": None}
+        return {"Settings": None, "Today": today(), "Phases": [], "Summary": None, "LooseLogs": []}
     aPhases = list(pDb[sCOL_PHASES].find({"IPROJID": pProject["IPROJID"]}))
-    return {"Settings": _settings_res(vPlan), "Today": today(), **plan_calc.build(Calendar(vPlan), vPlan, aPhases, _d(today()))}
+    vLinks = plan_logs.linked_logs(pDb, pProject["IPROJID"])
+    vStats = {v["IPHASEID"]: plan_logs.phase_logs(pDb, v, vLinks[v["IPHASEID"]]) for v in aPhases if v["IPHASEID"] in vLinks}
+    return {"Settings": _settings_res(vPlan), "Today": today(), **plan_calc.build(Calendar(vPlan), vPlan, aPhases, _d(today()), vStats),
+            "LooseLogs": [{"Code": v["VLOGCD"], "Name": v["VLOGNM"], "Type": v["VTYPE"]} for v in vLinks.get(0, [])]}
 
 
 def _settings_res(pPlan: dict) -> dict:
@@ -95,15 +101,24 @@ def _span(p: dict) -> str:
 # PENGATURAN & RENCANA AWAL (Manage)
 # =========================
 def save_settings(pDb, pUser: dict, pProject: dict, pIn: dict, pVer: int) -> dict:
-    """pVer 0 = pertama kali. pIn["phases"] = [{name, days}] disusun berurutan mulai tanggal mulai project."""
+    """pVer 0 = pertama kali. pIn["phases"] = [{name, days, log}] disusun berurutan mulai tanggal mulai project.
+    log = kode log yang sudah ada, atau +SIT / +UAT_INT / +UAT_EXT untuk membuat yang baru."""
     vOld, vNew = pProject.get("OPLAN"), _clean_settings(pIn)
     vNew["IVER"] = pVer + 1
     vWhere = {"IPROJID": pProject["IPROJID"], "OPLAN.IVER": pVer} if pVer else {"IPROJID": pProject["IPROJID"], "OPLAN": {"$exists": False}}
     aFirst = _first_phases(vNew, pIn["phases"]) if not pVer else []
+    aLinks = _first_logs(pDb, pProject, pIn["phases"]) if aFirst else []
     if not pDb[sCOL_PROJECTS].update_one(vWhere, {"$set": {"OPLAN": vNew, "DUPDATED": now_utc()}}).matched_count:
         raise AppError(409, "PLAN_CHANGED")
+    pProject = {**pProject, "OPLAN": vNew}
     if aFirst:
-        _insert(pDb, pProject, aFirst)
+        iFirst = _insert(pDb, pProject, aFirst)
+        for n, sLog in aLinks:
+            if sLog.startswith("+"):
+                sName, sCode = vNEW_LOGS[sLog[1:]]
+                create_log(pDb, pUser, pProject, sName, sCode, sLog[1:])
+                sLog = sCode
+            _link(pDb, pUser, pProject, sLog, iFirst + n)
     fnOff = lambda p: ", ".join(f"{v['DFROM']}{'' if v['DTO'] == v['DFROM'] else ' - ' + v['DTO']} {v['VNAME']}".strip() for v in p["AHOLIDAYS"])
     vWas = vOld or {"VCLIENT": "", "VCLIENTLB": "", "AWORKDAYS": aWEEK, "AHOLIDAYS": [], "VMETHOD": vNew["VMETHOD"]}
     fnDays = lambda p: ", ".join(("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")[n] for n in p["AWORKDAYS"])
@@ -124,13 +139,28 @@ def _first_phases(pPlan: dict, pRows: list[dict]) -> list[dict]:
     return aOut
 
 
+def _first_logs(pDb, pProject: dict, pRows: list[dict]) -> list[tuple[int, str]]:
+    """Diperiksa sebelum apa pun disimpan."""
+    aHave, aUsed, aOut = {v["VLOGCD"] for v in pDb[sCOL_LOGS].find({"IPROJID": pProject["IPROJID"]})}, set(), []
+    for n, v in enumerate(pRows):
+        if not v["log"]:
+            continue
+        sCode = vNEW_LOGS[v["log"][1:]][1] if v["log"][1:] in vNEW_LOGS and v["log"][0] == "+" else v["log"]
+        if (sCode in aHave) == v["log"].startswith("+") or sCode in aUsed:
+            raise AppError(409, "PLAN_LOG_TWICE", s=sCode)
+        aUsed.add(sCode)
+        aOut.append((n, v["log"]))
+    return aOut
+
+
 def _new_phase(pName: str, pStart: str, pEnd: str, pWeight: int = 1) -> dict:
     return {"VNAME": pName, "DSTART": pStart, "DEND": pEnd, "IWEIGHT": pWeight, "IPROGRESS": 0, "AACTS": [], "IACTSEQ": 0, "IVER": 1, "IREV": 1}
 
 
-def _insert(pDb, pProject: dict, pRows: list[dict]) -> None:
+def _insert(pDb, pProject: dict, pRows: list[dict]) -> int:
     iFirst, dNow = next_seq(pDb, "SE_TXNPHASES", len(pRows)), now_utc()
     pDb[sCOL_PHASES].insert_many([{"IPHASEID": iFirst + n, "IPROJID": pProject["IPROJID"], **v, "DCREATED": dNow, "DUPDATED": dNow} for n, v in enumerate(pRows)])
+    return iFirst
 
 
 # =========================
@@ -150,21 +180,29 @@ def _change(pDb, pProject: dict, pPhaseId: int, pWork) -> dict:
     raise AppError(409, "PLAN_CHANGED")
 
 
-def add_phase(pDb, pUser: dict, pProject: dict, pName: str, pStart: date, pEnd: date, pWeight: int) -> dict:
-    _plan(pProject)
+def add_phase(pDb, pUser: dict, pProject: dict, pName: str, pStart: date, pEnd: date, pWeight: int, pMoveNext: bool = False, pLogs: list[str] | None = None, pNewLog: dict | None = None) -> dict:
+    """pMoveNext: disisipkan, jadi fase yang dimulai pada atau setelah tanggal mulainya mundur sebanyak lama fase ini. Tanpa itu, berjalan barengan."""
+    vCal = Calendar(_plan(pProject))
     if pDb[sCOL_PHASES].count_documents({"IPROJID": pProject["IPROJID"]}) >= nMAX_PHASES:
         raise AppError(409, "PLAN_FULL", n=nMAX_PHASES)
     vNew = _new_phase(_name(pName), *_dates(pStart, pEnd), pWeight)
-    _insert(pDb, pProject, [vNew])
-    _log(pDb, pUser, pProject, [("Phase", "", f"{vNew['VNAME']}: {_span(vNew)}")])
+    if pNewLog:  # paling mungkin ditolak (nama atau kode sudah dipakai), jadi didahulukan
+        create_log(pDb, pUser, pProject, pNewLog["name"], pNewLog["code"], pNewLog["type"])
+    aMoved = _shift(pDb, pProject, vCal, vCal.count(pStart, pEnd), {"DSTART": {"$gte": vNew["DSTART"]}}) if pMoveNext else []
+    iPhase = _insert(pDb, pProject, [vNew])
+    _log(pDb, pUser, pProject, [("Phase", "", f"{vNew['VNAME']}: {_span(vNew)}"), *aMoved])
+    for sLog in [*(pLogs or []), *([pNewLog["code"].strip().upper()] if pNewLog else [])]:
+        _link(pDb, pUser, pProject, sLog, iPhase)
     return get_plan(pDb, pProject)
 
 
-def update_phase(pDb, pUser: dict, pProject: dict, pPhaseId: int, pVer: int, pName: str, pStart: date, pEnd: date, pWeight: int, pMoveNext: bool) -> dict:
+def update_phase(pDb, pUser: dict, pProject: dict, pPhaseId: int, pVer: int, pName: str, pStart: date, pEnd: date, pWeight: int, pMoveNext: bool, pLogs: list[str] | None = None, pNewLog: dict | None = None) -> dict:
     """Tanggal mulai bergeser: aktivitas yang belum selesai ikut bergeser sebanyak hari kerja yang sama.
     pMoveNext: fase yang dimulai setelah fase ini juga ikut, sebanyak pergeseran tanggal selesainya."""
     vCal, sName, (sStart, sEnd) = Calendar(_plan(pProject)), _name(pName), _dates(pStart, pEnd)
     vWas, aEdits = {}, []
+    if pNewLog:
+        create_log(pDb, pUser, pProject, pNewLog["name"], pNewLog["code"], pNewLog["type"])
 
     def work(v: dict) -> None:
         if v["IVER"] != pVer:
@@ -178,12 +216,64 @@ def update_phase(pDb, pUser: dict, pProject: dict, pPhaseId: int, pVer: int, pNa
                ("Phase Weight", f"{sName}: {vWas['IWEIGHT']}", f"{sName}: {pWeight}")]
     nGap = _gap(vCal, vWas["DEND"], sEnd)
     if pMoveNext and nGap:
-        for vNext in list(pDb[sCOL_PHASES].find({"IPROJID": pProject["IPROJID"], "IPHASEID": {"$ne": pPhaseId}, "DSTART": {"$gt": vWas["DEND"]}}).sort("DSTART", 1)):
-            if vNext["AACTS"] and all(a["IPROGRESS"] >= 100 for a in vNext["AACTS"]) or not vNext["AACTS"] and vNext["IPROGRESS"] >= 100:
-                continue  # sudah selesai: tanggalnya tidak diubah
-            vNew = _change(pDb, pProject, vNext["IPHASEID"], lambda v: _move_phase(vCal, v, nGap))
-            aEdits.append(("Phase Dates", f"{vNext['VNAME']}: {_span(vNext)}", f"{vNext['VNAME']}: {_span(vNew)}"))
+        aEdits += _shift(pDb, pProject, vCal, nGap, {"IPHASEID": {"$ne": pPhaseId}, "DSTART": {"$gt": vWas["DEND"]}})
     _log(pDb, pUser, pProject, aEdits)
+    if pLogs is not None:
+        aWant = {*pLogs, *([pNewLog["code"].strip().upper()] if pNewLog else [])}
+        aNow = {v["VLOGCD"] for v in plan_logs.linked_logs(pDb, pProject["IPROJID"]).get(pPhaseId, [])}
+        for sLog in aNow - aWant:
+            _link(pDb, pUser, pProject, sLog, 0)
+        for sLog in aWant - aNow:
+            _link(pDb, pUser, pProject, sLog, pPhaseId)
+    return get_plan(pDb, pProject)
+
+
+def _shift(pDb, pProject: dict, pCal: Calendar, pDays: int, pWhere: dict) -> list[tuple]:
+    """Menggeser fase yang cocok. Yang sudah selesai tidak diubah. Hasil: catatan untuk riwayat."""
+    aEdits, vLinks = [], plan_logs.linked_logs(pDb, pProject["IPROJID"])
+    for vNext in list(pDb[sCOL_PHASES].find({"IPROJID": pProject["IPROJID"], **pWhere}).sort("DSTART", 1)):
+        if _state(pDb, pProject, vNext, vLinks)["Progress"] >= 100:
+            continue
+        vNew = _change(pDb, pProject, vNext["IPHASEID"], lambda v: _move_phase(pCal, v, pDays))
+        aEdits.append(("Phase Dates", f"{vNext['VNAME']}: {_span(vNext)}", f"{vNext['VNAME']}: {_span(vNew)}"))
+    return aEdits
+
+
+def _state(pDb, pProject: dict, pPhase: dict, pLinks: dict | None = None) -> dict:
+    """Keadaan satu fase saat ini: persen, Mode, dan Locked."""
+    vPlan, vLinks = _plan(pProject), pLinks or plan_logs.linked_logs(pDb, pProject["IPROJID"])
+    return plan_calc.phase_res(Calendar(vPlan), pPhase, vPlan["VMETHOD"], _d(today()), plan_logs.phase_logs(pDb, pPhase, vLinks.get(pPhase["IPHASEID"], [])))
+
+
+# =========================
+# LOG YANG TERHUBUNG (Manage)
+# =========================
+def _link(pDb, pUser: dict, pProject: dict, pLogCode: str, pPhaseId: int) -> None:
+    """pPhaseId 0 = lepas. Fase yang sudah selesai tetap 100%: isi log yang baru dihubungkan dianggap ikut selesai."""
+    iProject = pProject["IPROJID"]
+    vLog = pDb[sCOL_LOGS].find_one({"IPROJID": iProject, "VLOGCD": pLogCode})
+    if not vLog:
+        raise AppError(404, "LOG_MISSING")
+    iOld = vLog.get("IPHASEID") or 0
+    if iOld == pPhaseId:
+        return
+    vNames = {v["IPHASEID"]: v["VNAME"] for v in pDb[sCOL_PHASES].find({"IPROJID": iProject}, {"IPHASEID": 1, "VNAME": 1})}
+    if pPhaseId and pPhaseId not in vNames:
+        raise AppError(404, "PLAN_MISSING")
+    vPhase = pDb[sCOL_PHASES].find_one({"IPHASEID": pPhaseId}) if pPhaseId else None
+    vNow = _state(pDb, pProject, vPhase) if vPhase else None
+    pDb[sCOL_LOGS].update_one({"ILOGID": vLog["ILOGID"]}, {"$set": {"IPHASEID": pPhaseId, "DUPDATED": now_utc()}})
+    if vNow and vNow["Mode"] != "ACTS" and (vNow["Progress"] >= 100 or vPhase.get("OCLOSE")):
+        vClose, aLogs = vPhase.get("OCLOSE") or {}, plan_logs.linked_logs(pDb, iProject)[pPhaseId]
+        vNew = plan_logs.close_info(pDb, vClose.get("VNAME") or pic_name(pDb, pUser), vClose.get("DAT") or now_utc(), aLogs)
+        _change(pDb, pProject, pPhaseId, lambda v: v.update(OCLOSE=vNew))
+    _log(pDb, pUser, pProject, [("Phase Log", f"{vLog['VLOGNM']}: {vNames.get(iOld, '-')}", f"{vLog['VLOGNM']}: {vNames.get(pPhaseId, '-')}")])
+
+
+def link_logs(pDb, pUser: dict, pProject: dict, pLinks: dict[str, int]) -> dict:
+    _plan(pProject)
+    for sLog, iPhase in pLinks.items():
+        _link(pDb, pUser, pProject, sLog, iPhase)
     return get_plan(pDb, pProject)
 
 
@@ -212,6 +302,7 @@ def delete_phase(pDb, pUser: dict, pProject: dict, pPhaseId: int) -> dict:
     vOld = pDb[sCOL_PHASES].find_one_and_delete({"IPHASEID": pPhaseId, "IPROJID": pProject["IPROJID"]})
     if not vOld:
         raise AppError(404, "PLAN_MISSING")
+    pDb[sCOL_LOGS].update_many({"IPROJID": pProject["IPROJID"], "IPHASEID": pPhaseId}, {"$set": {"IPHASEID": 0}})  # log dan isinya tetap ada
     _log(pDb, pUser, pProject, [("Phase", f"{vOld['VNAME']}: {_span(vOld)}", ""), *(("Activity", f"{vOld['VNAME']} / {a['VNAME']}: {_span(a)}", "") for a in vOld["AACTS"])])
     return get_plan(pDb, pProject)
 
@@ -233,6 +324,8 @@ def save_activity(pDb, pUser: dict, pProject: dict, pPhaseId: int, pActId: int, 
 
     def work(v: dict) -> None:
         vWas.clear()
+        if not pActId or vNew["IPROGRESS"] < _act(v, pActId)["IPROGRESS"]:
+            _check_unlocked(pDb, pProject, v)
         if not pActId:
             if len(v["AACTS"]) >= nMAX_ACTS:
                 raise AppError(409, "PLAN_FULL", n=nMAX_ACTS)
@@ -264,21 +357,57 @@ def _act(pPhase: dict, pActId: int) -> dict:
     return vAct
 
 
+def _check_unlocked(pDb, pProject: dict, pPhase: dict) -> None:
+    """Fase 100% yang tanggalnya sudah lewat: persennya hanya bisa diturunkan oleh Manage, supaya angka di laporan tidak berubah diam-diam."""
+    if pProject["sAccess"] != "MANAGE" and _state(pDb, pProject, pPhase)["Locked"]:
+        raise AppError(403, "PLAN_LOCKED")
+
+
 def set_progress(pDb, pUser: dict, pProject: dict, pPhaseId: int, pActId: int, pProgress: int) -> dict:
-    """Satu klik dari daftar. pActId 0 = fase yang belum punya aktivitas. Yang terakhir menyimpan yang berlaku, dan keduanya tercatat di riwayat."""
+    """Satu klik dari daftar. pActId 0 = fasenya sendiri. Yang terakhir menyimpan yang berlaku, dan keduanya tercatat di riwayat."""
     _plan(pProject)
     vWas = {}
 
     def work(v: dict) -> None:
         vRow = _act(v, pActId) if pActId else v
-        if not pActId and any(not a["BMILE"] for a in v["AACTS"]):
+        vNow = _state(pDb, pProject, v)
+        vWas.update(nOld=vRow["IPROGRESS"] if pActId else vNow["Progress"], sName=f"{v['VNAME']} / {vRow['VNAME']}" if pActId else v["VNAME"])
+        if pProgress < vWas["nOld"]:
+            _check_unlocked(pDb, pProject, v)
+        if pActId:
+            vRow["IPROGRESS"] = (100 if pProgress >= 100 else 0) if vRow["BMILE"] else pProgress
+            return
+        if vNow["Mode"] == "ACTS" and not (v.get("BREOPEN") and pProgress >= 100 and all(a["IPROGRESS"] >= 100 for a in v["AACTS"] if not a["BMILE"])):
             raise AppError(409, "PLAN_FROM_ACTS")
-        vWas.update(nOld=vRow["IPROGRESS"], sName=f"{v['VNAME']} / {vRow['VNAME']}" if pActId else v["VNAME"])
-        vRow["IPROGRESS"] = (100 if pProgress >= 100 else 0) if vRow.get("BMILE") else pProgress
-        vWas["nNew"] = vRow["IPROGRESS"]
+        if pProgress >= 100:
+            aLogs = plan_logs.linked_logs(pDb, pProject["IPROJID"]).get(pPhaseId, [])
+            v.update(IPROGRESS=100, BREOPEN=False, OCLOSE=plan_logs.close_info(pDb, pic_name(pDb, pUser), now_utc(), aLogs))
+        elif vNow["Mode"] == "LOG":
+            if vNow["Progress"] < 100:
+                raise AppError(409, "PLAN_FROM_LOGS")
+            v.update(BREOPEN=True)  # tanda selesainya dicabut, persennya kembali mengikuti log
+        else:
+            v.update(IPROGRESS=pProgress, BREOPEN=False, OCLOSE=None)
+
+    vPhase = _change(pDb, pProject, pPhaseId, work)
+    nNew = _act(vPhase, pActId)["IPROGRESS"] if pActId else _state(pDb, pProject, vPhase)["Progress"]
+    _log(pDb, pUser, pProject, [("Activity Progress" if pActId else "Phase Progress", f"{vWas['sName']}: {vWas['nOld']}%", f"{vWas['sName']}: {nNew}%")])
+    return get_plan(pDb, pProject)
+
+
+def reopen_phase(pDb, pUser: dict, pProject: dict, pPhaseId: int) -> dict:
+    """Buka lagi fase yang sudah selesai (Manage). Log-nya bisa ditambah lagi, dan persennya paling tinggi 99 sampai ditutup lagi."""
+    _plan(pProject)
+    vWas = {}
+
+    def work(v: dict) -> None:
+        if _state(pDb, pProject, v)["Progress"] < 100:
+            raise AppError(409, "PLAN_NOT_DONE")
+        vWas.update(sName=v["VNAME"])
+        v.update(BREOPEN=True)
 
     _change(pDb, pProject, pPhaseId, work)
-    _log(pDb, pUser, pProject, [("Activity Progress", f"{vWas['sName']}: {vWas['nOld']}%", f"{vWas['sName']}: {vWas['nNew']}%")])
+    _log(pDb, pUser, pProject, [("Phase Reopened", f"{vWas['sName']}: 100%", f"{vWas['sName']}: 99%")])
     return get_plan(pDb, pProject)
 
 

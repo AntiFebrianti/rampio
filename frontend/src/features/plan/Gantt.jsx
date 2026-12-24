@@ -3,12 +3,14 @@
 // Di HP daftar saja dulu; batang waktunya lewat pilihan Gantt.
 // =========================
 import { useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import Icon from '../../shared/Icon.jsx'
 import { usePrefs } from '../../shared/PrefsContext.jsx'
 import { Button } from '../../shared/ui.jsx'
 import ProgressSelect from './ProgressSelect.jsx'
 import { rangeOf, shortDate, toDay, toIso, vZOOM, weekday } from './workdays.js'
 
+const nFLAG = 185 // ruang untuk label penanda, dalam piksel
 const aSTATUS = ['DONE', 'PROGRESS', 'LATE', 'UPCOMING']
 
 function monthsOf(nFrom, nTo) {
@@ -22,7 +24,7 @@ function monthsOf(nFrom, nTo) {
   return aOut
 }
 
-export default function Gantt({ vPlan, vCal, sZoom, bLanes, bEdit, bManage, onPhase, onActivity, onAdd, onProgress }) {
+export default function Gantt({ sBase, vPlan, vCal, sZoom, bLanes, bEdit, bManage, onPhase, onActivity, onAdd, onProgress }) {
   const { t, sLang } = usePrefs()
   const vBox = useRef(null)
   const vBefore = useRef(new Map()) // persen sebelum dicentang selesai, supaya salah klik bisa dibatalkan
@@ -35,6 +37,13 @@ export default function Gantt({ vPlan, vCal, sZoom, bLanes, bEdit, bManage, onPh
   const at = (n) => (n - nFrom) * nPx
   const nWidth = at(nTo + 1)
   const bToday = nToday >= nFrom && nToday <= nTo
+  // Label kedua penanda tidak pernah bertumpuk atau terpotong. Hari ini menulis ke arah menjauh dari selesai project,
+  // dan selesai project menulis ke kiri bila ruang di kanannya habis dan tidak bertemu label hari ini.
+  const nEnd = toDay(vPlan.Settings.End)
+  const bEndLate = nEnd >= nToday
+  const nEndX = at(nEnd + 1)
+  const bEndLeft = bToday && !bEndLate ? true : nEndX + nFLAG > nWidth && !(bToday && nEndX - at(nToday) < nFLAG + 10)
+  const nLane = Math.max(nWidth, bEndLeft ? 0 : nEndX + nFLAG, bToday && !bEndLate ? at(nToday) + nFLAG : 0)
 
   useEffect(() => {
     const vWatch = new ResizeObserver(([v]) => setRoom(v.contentRect.width - v.target.querySelector('.gantt-side').offsetWidth - 2))
@@ -77,14 +86,15 @@ export default function Gantt({ vPlan, vCal, sZoom, bLanes, bEdit, bManage, onPh
   const progress = (vPhase, vAct) => {
     const v = vAct ?? vPhase
     if (v.Milestone) return null
-    return bEdit && (vAct || vPhase.OwnProgress) ? (
+    const bOwn = vAct || (vPhase.Mode === 'OWN' && !vPhase.Locked)
+    return bEdit && bOwn ? (
       <ProgressSelect className="gantt-done" aria-label={`Progress ${v.Name}`} nValue={v.Progress} onChange={(n) => onProgress(vPhase, vAct, n)} />
     ) : (
       <span className="gantt-done">{v.Progress}%</span>
     )
   }
 
-  const check = (vPhase, vAct) => <input type="checkbox" className="gantt-check" aria-label={t('markDone', { name: (vAct ?? vPhase).Name })} checked={(vAct ?? vPhase).Progress >= 100} disabled={!bEdit} onChange={(e) => tick(vPhase, vAct, e.target.checked)} />
+  const check = (vPhase, vAct) => <input type="checkbox" className="gantt-check" aria-label={t('markDone', { name: (vAct ?? vPhase).Name })} checked={(vAct ?? vPhase).Progress >= 100} disabled={!bEdit || (!vAct && vPhase.Locked && !bManage)} onChange={(e) => tick(vPhase, vAct, e.target.checked)} />
 
   return (
     <>
@@ -96,7 +106,7 @@ export default function Gantt({ vPlan, vCal, sZoom, bLanes, bEdit, bManage, onPh
               <span className="gantt-done">Progress</span>
             </div>
             {bLanes && (
-              <div className="gantt-lane" style={{ width: nWidth }}>
+              <div className="gantt-lane" style={{ width: nLane }}>
                 {monthsOf(nFrom, nTo).map(([n, nLong, y, m]) => (
                   <span key={n} className="gantt-month" style={{ left: at(n), width: nLong * nPx }}>
                     {nLong * nPx > 44 && <span>{new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString(sLang === 'ID' ? 'id-ID' : 'en-GB', { month: 'short', year: nLong * nPx > 80 ? 'numeric' : undefined, timeZone: 'UTC' })}</span>}
@@ -107,14 +117,24 @@ export default function Gantt({ vPlan, vCal, sZoom, bLanes, bEdit, bManage, onPh
                     {Number(toIso(n).slice(8))}
                   </span>
                 ))}
+                {bToday && (
+                  <span className={`gantt-flag is-today ${bEndLate ? 'is-left' : ''}`} style={{ left: at(nToday) + nPx / 2 }}>
+                    {t('today')} {shortDate(vPlan.Today, sLang)}
+                  </span>
+                )}
+                <span className={`gantt-flag is-end ${bEndLeft ? 'is-left' : ''}`} style={{ left: nEndX }}>
+                  <Icon sName="flag" />
+                  {t('projectEnd')} {shortDate(vPlan.Settings.End, sLang)}
+                </span>
               </div>
             )}
           </div>
           <div className="relative">
             {bLanes && (
-              <div className="gantt-back" style={{ width: nWidth }} aria-hidden="true">
+              <div className="gantt-back" style={{ width: nLane }} aria-hidden="true">
                 {sZoom !== 'MONTH' && aDays.filter((n) => !vCal.isWork(n)).map((n) => <i key={n} className={vCal.holiday(n) ? 'is-holiday' : ''} style={{ left: at(n), width: nPx }} />)}
-                <b className="is-end" style={{ left: at(toDay(vPlan.Settings.End) + 1) }} />
+                <u style={{ left: at(nEnd + 1) }} />
+                <b className="is-end" style={{ left: at(nEnd + 1) }} />
                 {bToday && <b className="is-today" style={{ left: at(nToday) + nPx / 2 }} />}
               </div>
             )}
@@ -131,6 +151,7 @@ export default function Gantt({ vPlan, vCal, sZoom, bLanes, bEdit, bManage, onPh
                       ) : (
                         check(p)
                       )}
+                      {p.Mode === 'ACTS' && (p.Reopened || p.Locked) && check(p)}
                       <div className="gantt-name">
                         {bManage ? (
                           <button type="button" onClick={() => onPhase(p)}>
@@ -141,7 +162,18 @@ export default function Gantt({ vPlan, vCal, sZoom, bLanes, bEdit, bManage, onPh
                         )}
                         <small>
                           {spanText(p)}, {t('nDays', { n: p.Days })}
+                          {p.Closed && `, ${t('closedBy', { name: p.Closed.By })}`}
+                          {p.Reopened && <span className="text-danger">, {t('reopened')}</span>}
                         </small>
+                        {p.Logs.length > 0 && (
+                          <span className="gantt-logs">
+                            {p.Logs.map((v) => (
+                              <Link key={v.Code} to={`${sBase}/log/${v.Code}`} className={v.Open && !v.IsTest ? 'is-open' : ''}>
+                                {v.Name} {!v.Total ? t('logBlank') : v.IsTest ? t('logPassed', { a: v.Passed, b: v.Total }) : t('logOpen', { n: v.Open })}
+                              </Link>
+                            ))}
+                          </span>
+                        )}
                       </div>
                       {bEdit && (
                         <button type="button" className="gantt-add" title={t('actNew', { phase: p.Name })} aria-label={t('actNew', { phase: p.Name })} onClick={() => onAdd(p)}>
@@ -151,7 +183,7 @@ export default function Gantt({ vPlan, vCal, sZoom, bLanes, bEdit, bManage, onPh
                       {progress(p)}
                     </div>
                     {bLanes && (
-                      <div className="gantt-lane" style={{ width: nWidth }}>
+                      <div className="gantt-lane" style={{ width: nLane }}>
                         {bar(p, 'is-phase')}
                       </div>
                     )}
@@ -176,7 +208,7 @@ export default function Gantt({ vPlan, vCal, sZoom, bLanes, bEdit, bManage, onPh
                           {progress(p, v)}
                         </div>
                         {bLanes && (
-                          <div className="gantt-lane" style={{ width: nWidth }}>
+                          <div className="gantt-lane" style={{ width: nLane }}>
                             {bar(v, '')}
                           </div>
                         )}
@@ -195,18 +227,6 @@ export default function Gantt({ vPlan, vCal, sZoom, bLanes, bEdit, bManage, onPh
             {t(`plan${s}`)}
           </span>
         ))}
-        {bLanes && (
-          <>
-            <span>
-              <i className="is-today" />
-              {t('today')}
-            </span>
-            <span>
-              <i className="is-end" />
-              {t('projectEnd')}
-            </span>
-          </>
-        )}
         {vPlan.Phases.some((p) => p.Activities.length > 0) && (
           <Button bSmall sKind="plain" className="ml-auto" onClick={() => setShut(aShut.length ? [] : vPlan.Phases.map((p) => p.PhaseId))}>
             {t(aShut.length ? 'openAll' : 'closeAll')}

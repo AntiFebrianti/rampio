@@ -73,6 +73,8 @@ def copy_project(pFrom, pTo, pProject: dict, pUsers: dict[int, int]) -> dict[str
                     vNew[sBy] = pUsers.get(v[sBy], 0)  # 0 = akunnya tidak ikut; namanya tetap tertulis
             if sCol == sCOL_NODES and v["IPARENTID"]:
                 vNew["IPARENTID"] = vMap[sCol].get(v["IPARENTID"], 0)
+            if sCol == sCOL_LOGS and v.get("IPHASEID"):
+                vNew["IPHASEID"] = vMap[sCOL_PHASES].get(v["IPHASEID"], 0)
             if sCol == sCOL_FILES:
                 vNew["IROWID"] = vMap[sCOL_SCENARIOS if v["VKIND"] in aTests else sCOL_ISSUES].get(v["IROWID"], 0)
             aOut.append(vNew)

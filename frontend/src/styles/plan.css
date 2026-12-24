@@ -39,7 +39,7 @@
 .gantt-done.field-input { @apply h-9 min-h-9 px-2 text-left text-[13px]; }
 
 .gantt-lane { @apply relative shrink-0 grow; }
-.is-head .gantt-lane { @apply h-12; }
+.is-head .gantt-lane { @apply h-[76px]; }
 .gantt-month { @apply absolute top-0 h-6 overflow-clip border-l border-tint-line px-1.5 leading-6 whitespace-nowrap; }
 .gantt-month span { @apply sticky left-[398px]; }
 .gantt-tick { @apply absolute top-6 h-6 border-l border-tint-line/50 text-center text-[11px] leading-6 font-normal; }
@@ -49,7 +49,18 @@
 .gantt-back i.is-holiday { @apply bg-(--c-s-problem)/15; }
 .gantt-back b { @apply absolute inset-y-0 z-2 w-0 border-l-2; }
 .gantt-back .is-today { @apply border-danger; }
-.gantt-back .is-end { @apply border-dashed border-ink/50; }
+.gantt-back .is-end { @apply border-ink; }
+/* Setelah tanggal selesai project */
+.gantt-back u { @apply absolute inset-y-0 right-0 bg-[repeating-linear-gradient(135deg,transparent_0_6px,var(--c-line)_6px_8px)]; }
+/* Label penanda di judul, menyambung ke garisnya */
+.gantt-flag { @apply absolute top-[52px] z-2 flex h-6 items-center gap-1 rounded-t-md rounded-br-md px-2 text-xs font-bold whitespace-nowrap; }
+.gantt-flag.is-left { @apply -translate-x-full rounded-t-md rounded-br-none rounded-bl-md; }
+.gantt-flag.is-today { @apply bg-danger text-card; }
+.gantt-flag.is-end { @apply bg-ink text-card; }
+.gantt-flag .icon { @apply size-3.5; }
+.gantt-logs { @apply mt-0.5 flex flex-wrap gap-1.5; }
+.gantt-logs a { @apply rounded-md bg-tint px-1.5 py-0.5 text-xs font-semibold text-tint-ink hover:underline; }
+.gantt-logs a.is-open { @apply bg-(--c-orange-bg) text-(--c-orange-ink); }
 .gantt-bar { @apply absolute top-1/2 z-1 h-4 -translate-y-1/2 overflow-hidden rounded-md bg-[color-mix(in_srgb,var(--s)_35%,var(--c-card))]; }
 .gantt-bar.is-phase { @apply h-6; }
 .gantt-bar i { @apply block h-full bg-(--s); }
@@ -57,8 +68,6 @@
 .gantt-mile { @apply absolute top-1/2 z-1 size-4 -translate-1/2 rotate-45 rounded-[3px] bg-(--s) ring-2 ring-card; }
 .gantt-legend { @apply flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px] text-muted; }
 .gantt-legend i { @apply mr-2 inline-block h-2.5 w-4 rounded-sm bg-(--s); }
-.gantt-legend .is-today { @apply h-3.5 w-0 rounded-none border-l-2 border-danger bg-transparent; }
-.gantt-legend .is-end { @apply h-3.5 w-0 rounded-none border-l-2 border-dashed border-ink/50 bg-transparent; }
 
 @variant max-md {
   .gantt:not(.is-plain) .gantt-side { @apply w-[150px] px-2; }
@@ -76,5 +85,7 @@
 .plan-span > :nth-child(2) { @apply max-md:order-3; }
 .plan-off { @apply grid grid-cols-[1fr_1fr_auto] gap-2 md:grid-cols-[150px_150px_1fr_auto]; }
 .plan-off > :nth-child(3) { @apply max-md:order-4 max-md:col-span-3; }
-.plan-first { @apply grid grid-cols-[1fr_64px_auto] items-center gap-2 md:grid-cols-[1fr_80px_170px_auto]; }
-.plan-first > span { @apply text-[13px] max-md:order-4 max-md:col-span-3 max-md:-mt-1 max-md:mb-1; }
+.plan-first { @apply grid grid-cols-[1fr_64px_auto] items-center gap-2 max-md:border-b max-md:border-line max-md:pb-2 md:grid-cols-[1fr_72px_180px_130px_auto]; }
+.plan-first > select { @apply max-md:order-4 max-md:col-span-3; }
+.plan-first > span { @apply text-[13px] max-md:order-5 max-md:col-span-3; }
+.plan-logs { @apply grid gap-x-3 sm:grid-cols-2; }

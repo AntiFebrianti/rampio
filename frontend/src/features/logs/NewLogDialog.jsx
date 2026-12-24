@@ -3,12 +3,13 @@
 // =========================
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { apiPost } from '../../shared/api.service.js'
+import { apiFetch, apiPost, apiPut } from '../../shared/api.service.js'
 import Modal from '../../shared/Modal.jsx'
 import { usePrefs } from '../../shared/PrefsContext.jsx'
 import { useToast } from '../../shared/ToastContext.jsx'
 import { Button, Field, Notice, Select } from '../../shared/ui.jsx'
 import useAction from '../../shared/useAction.js'
+import PhaseSelect from '../plan/PhaseSelect.jsx'
 import { aLOG_TYPES, cleanCode, isTestType, vUAT_TYPES } from './logTypes.js'
 
 export default function NewLogDialog({ vProject, aLogs, onSaved, onClose }) {
@@ -20,6 +21,7 @@ export default function NewLogDialog({ vProject, aLogs, onSaved, onClose }) {
   const [sUat, setUat] = useState('UAT_INT')
   const [sName, setName] = useState(null) // null = memakai nama usulan
   const [sCode, setCode] = useState(null)
+  const [iPhase, setPhase] = useState(0)
   const sReal = sType === 'UAT' ? sUat : sType
   const vIdea = sType === 'UAT' ? vUAT_TYPES[sUat] : aLOG_TYPES.find((v) => v.sType === sType)
   const bTaken = (s) => aLogs.some((v) => v.Code === s)
@@ -28,7 +30,12 @@ export default function NewLogDialog({ vProject, aLogs, onSaved, onClose }) {
 
   const submit = () =>
     run(async () => {
-      onSaved(await apiPost(`/projects/${vProject.ProjectId}/logs`, { name: sNameNow, code: sCodeNow, type: sReal }))
+      const sPath = `/projects/${vProject.ProjectId}`
+      onSaved(await apiPost(`${sPath}/logs`, { name: sNameNow, code: sCodeNow, type: sReal }))
+      if (iPhase) {
+        await apiPut(`${sPath}/plan/logs`, { links: { [sCodeNow]: iPhase } })
+        onSaved(await apiFetch(`${sPath}/logs`))
+      }
       toast(t('logCreated', { name: sNameNow }))
       onClose()
       navigate(`/p/${vProject.Code}/log/${sCodeNow}`)
@@ -76,6 +83,7 @@ export default function NewLogDialog({ vProject, aLogs, onSaved, onClose }) {
       )}
       <Field sLabel={t('logName')} maxLength={40} placeholder="Log Training" value={sNameNow} onChange={(e) => setName(e.target.value)} />
       <Field sLabel={t('logCode')} sHint={t('logCodeHint', { id: `${vProject.Code}-${sCodeNow || 'TRN'}-0001` })} maxLength={5} spellCheck={false} value={sCodeNow} onChange={(e) => setCode(cleanCode(e.target.value))} />
+      <PhaseSelect iProject={vProject.ProjectId} iPhase={iPhase} onChange={setPhase} />
       <Notice sType="info">{t(sReal === 'UT' ? 'ruleUT' : isTestType(sReal) ? 'ruleTest' : 'ruleIssue')}</Notice>
       <Notice>{sError}</Notice>
     </Modal>

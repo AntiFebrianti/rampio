@@ -1,28 +1,47 @@
-// FASE baru atau yang sudah ada (Manage). Mundur atau maju bisa ikut menggeser fase setelahnya.
+// FASE baru atau yang sudah ada (Manage). Fase baru bisa diletakkan setelah fase lain atau barengan dengannya.
+// Perubahan tanggalnya bisa ikut menggeser fase setelahnya. Tanpa itu, fasenya berjalan barengan.
 import { useState } from 'react'
 import { apiDelete, apiPost, apiPut } from '../../shared/api.service.js'
 import Modal from '../../shared/Modal.jsx'
 import { usePrefs } from '../../shared/PrefsContext.jsx'
 import { useToast } from '../../shared/ToastContext.jsx'
-import { Button, Field, Notice } from '../../shared/ui.jsx'
+import { Button, Field, Notice, Select } from '../../shared/ui.jsx'
 import useAction from '../../shared/useAction.js'
 import DateSpan from './DateSpan.jsx'
+import PhaseLogs from './PhaseLogs.jsx'
+import { freeCode } from './phaseCode.js'
 import { isDate, toDay, toIso } from './workdays.js'
 
-export default function PhaseDialog({ sPath, vPlan, vCal, vPhase, onSaved, onClose }) {
+export default function PhaseDialog({ sPath, vPlan, vCal, vPhase, aLogs, onSaved, onClose }) {
   const { t } = usePrefs()
   const toast = useToast()
   const { bBusy, sError, run } = useAction()
-  const sLast = vPlan.Phases.reduce((s, v) => (v.End > s ? v.End : s), '')
-  const nFirst = vCal.snap(sLast ? toDay(sLast) + 1 : toDay(vPlan.Settings.Start))
+  const vLast = vPlan.Phases.reduce((a, v) => (!a || v.End > a.End ? v : a), null)
+  const nFirst = vCal.snap(vLast ? toDay(vLast.End) + 1 : toDay(vPlan.Settings.Start))
+  const [sPlace, setPlace] = useState(vLast ? `AFTER:${vLast.PhaseId}` : '') // fase baru: setelah atau barengan dengan fase mana
   const [sName, setName] = useState(vPhase?.Name ?? '')
   const [aSpan, setSpan] = useState(vPhase ? [vPhase.Start, vPhase.End] : [toIso(nFirst), toIso(vCal.finish(nFirst, 5))])
   const [sWeight, setWeight] = useState(String(vPhase?.Weight ?? 1))
-  const [bMove, setMove] = useState(true)
+  const [bMove, setMove] = useState(Boolean(vPhase)) // fase baru: yang lain tidak diubah, kecuali diminta
+  const aBefore = vPhase?.Logs.map((v) => v.Code) ?? []
+  const [aPicked, setPicked] = useState(aBefore)
+  const [vNew, setNew] = useState({ sType: '', sName: null })
   const [bAsk, setAsk] = useState(false) // menunggu klik kedua untuk menghapus
-  const aNext = vPhase && aSpan[1] !== vPhase.End ? vPlan.Phases.filter((v) => v.PhaseId !== vPhase.PhaseId && v.Start > vPhase.End && v.Status !== 'DONE') : []
+  const bEndMoved = vPhase && aSpan[1] !== vPhase.End
+  const aNext = vPlan.Phases.filter((v) => v.Status !== 'DONE' && (vPhase ? bEndMoved && v.PhaseId !== vPhase.PhaseId && v.Start > vPhase.End : v.Start >= aSpan[0]))
+  const sNewName = (vNew.sName ?? sName).trim()
+  const sNewCode = vNew.sType ? freeCode(sNewName, aLogs) : ''
   const bWeight = vPlan.Settings.Method === 'MANUAL'
-  const bOk = sName.trim() && isDate(aSpan[0]) && isDate(aSpan[1]) && aSpan[1] >= aSpan[0] && /^\d{1,3}$/.test(sWeight)
+  const bOk = sName.trim() && isDate(aSpan[0]) && isDate(aSpan[1]) && aSpan[1] >= aSpan[0] && /^\d{1,3}$/.test(sWeight) && (!vNew.sType || sNewCode)
+
+  function place(s) {
+    setPlace(s)
+    const [sHow, sId] = s.split(':')
+    const vAt = vPlan.Phases.find((v) => String(v.PhaseId) === sId)
+    const nStart = vCal.snap(sHow === 'AFTER' ? toDay(vAt.End) + 1 : toDay(vAt.Start))
+    setSpan([toIso(nStart), toIso(vCal.finish(nStart, Math.max(1, vCal.count(toDay(aSpan[0]), toDay(aSpan[1])))))])
+    if (sHow === 'WITH') setMove(false)
+  }
 
   const send = (fnWork, sText) =>
     run(async () => {
@@ -31,7 +50,7 @@ export default function PhaseDialog({ sPath, vPlan, vCal, vPhase, onSaved, onClo
       onClose()
     })
   function submit() {
-    const vBody = { name: sName, start: aSpan[0], end: aSpan[1], weight: Number(sWeight), moveNext: aNext.length > 0 && bMove, ver: vPhase?.Ver ?? 0 }
+    const vBody = { name: sName, start: aSpan[0], end: aSpan[1], weight: Number(sWeight), moveNext: aNext.length > 0 && bMove, ver: vPhase?.Ver ?? 0, logs: aPicked, ...(vNew.sType && { newLog: { type: vNew.sType, name: sNewName, code: sNewCode } }) }
     send(() => (vPhase ? apiPut(`${sPath}/phases/${vPhase.PhaseId}`, vBody) : apiPost(`${sPath}/phases`, vBody)), t('savedWhat', { what: sName.trim() }))
   }
 
@@ -57,6 +76,19 @@ export default function PhaseDialog({ sPath, vPlan, vCal, vPhase, onSaved, onClo
       }
     >
       <Field sLabel={t('phaseName')} maxLength={100} value={sName} onChange={(e) => setName(e.target.value)} />
+      {!vPhase && vPlan.Phases.length > 0 && (
+        <Select sLabel={t('placeAt')} value={sPlace} onChange={(e) => place(e.target.value)}>
+          {['AFTER', 'WITH'].map((sHow) => (
+            <optgroup key={sHow} label={t(`place${sHow}`)}>
+              {vPlan.Phases.map((v) => (
+                <option key={v.PhaseId} value={`${sHow}:${v.PhaseId}`}>
+                  {t(`place${sHow}One`, { phase: v.Name })}
+                </option>
+              ))}
+            </optgroup>
+          ))}
+        </Select>
+      )}
       <DateSpan vCal={vCal} sStart={aSpan[0]} sEnd={aSpan[1]} onChange={(a, b) => setSpan([a, b])} />
       {vPhase && aSpan[0] !== vPhase.Start && vPhase.Activities.length > 0 && <p className="text-muted">{t('actsMove')}</p>}
       {aNext.length > 0 && (
@@ -64,12 +96,19 @@ export default function PhaseDialog({ sPath, vPlan, vCal, vPhase, onSaved, onClo
           <input type="checkbox" checked={bMove} onChange={(e) => setMove(e.target.checked)} />
           <span>
             {t('moveNext', { n: aNext.length })}
-            <span className="block text-muted">{aNext.map((v) => v.Name).join(', ')}</span>
+            <span className="block text-[13px] text-muted">
+              {aNext.map((v) => v.Name).join(', ')}. {!bMove && t('moveNot')}
+            </span>
           </span>
         </label>
       )}
+      <PhaseLogs {...{ vPlan, aLogs, aPicked, setPicked, vNew, setNew }} iPhase={vPhase?.PhaseId} sPhase={sName} />
       {bWeight && <Field sLabel={t('weight')} sHint={t('weightHint')} inputMode="numeric" maxLength={3} value={sWeight} onChange={(e) => setWeight(e.target.value)} />}
-      {bAsk && vPhase.Activities.length > 0 && <Notice>{t('phaseDeleteHint', { n: vPhase.Activities.length })}</Notice>}
+      {bAsk && (vPhase.Activities.length > 0 || vPhase.Logs.length > 0) && (
+        <Notice>
+          {vPhase.Activities.length > 0 && t('phaseDeleteHint', { n: vPhase.Activities.length })} {vPhase.Logs.length > 0 && t('phaseDeleteLogs')}
+        </Notice>
+      )}
       <Notice>{sError}</Notice>
     </Modal>
   )

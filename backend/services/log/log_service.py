@@ -1,6 +1,6 @@
 # =========================
 # LOG PER PROJECT (MYDFMESH_MSTLOGS): menu SIT, UAT, List Issue, Training, dan lainnya
-# Project baru hanya punya SIT; log lain dibuat Admin atau user Manage. Kode dipakai di ID data, jadi tidak bisa diubah.
+# Log pertama dipilih saat membuat project (SIT, UAT); yang lain dibuat Admin atau user Manage. Kode dipakai di ID data, jadi tidak bisa diubah.
 # =========================
 import re
 from collections import Counter
@@ -12,6 +12,7 @@ from core.database import sCOL_LINKS, sCOL_LOGS
 from core.errors import AppError
 from core.sequence import next_seq
 from core.timeutil import now_utc
+from services.plan.plan_logs import locked_logs
 from services.project import edit_log
 from services.record.flow import final_status
 from services.record.kinds import (aISSUE_TYPES, aTABLES, aTEST_TYPES, base_kind, Kind, kind_of, vCOPY_FROM, vCUSTOM_TYPES, vDEFAULT_HIDDEN, vSOURCES)
@@ -48,7 +49,8 @@ def list_logs(pDb, pProject: dict) -> list[dict]:
             {"$group": {"_id": {"VKIND": "$VKIND", "VSTATUS": "$VSTATUS", "VRETSTAT": "$VRETSTAT"}, "N": {"$sum": 1}}},
         ]):
             vCount.setdefault(v["_id"]["VKIND"], Counter())[final_status(v["_id"], vTable is aTABLES[0])] += v["N"]
-    return [log_res(v, vCount.get(v["VLOGCD"], Counter())) for v in pDb[sCOL_LOGS].find({"IPROJID": iProject}).sort("ILOGID", 1)]
+    aLocked = locked_logs(pDb, pProject)
+    return [{**log_res(v, vCount.get(v["VLOGCD"], Counter())), "Locked": v["VLOGCD"] in aLocked} for v in pDb[sCOL_LOGS].find({"IPROJID": iProject}).sort("ILOGID", 1)]
 
 
 def log_res(pLog: dict, pCount: Counter) -> dict:
@@ -57,6 +59,7 @@ def log_res(pLog: dict, pCount: Counter) -> dict:
         "Code": pLog["VLOGCD"],
         "Name": pLog["VLOGNM"],
         "Type": pLog["VTYPE"],
+        "PhaseId": pLog.get("IPHASEID") or 0,
         "IsTest": vKind.bTest,
         "Total": sum(pCount.values()),
         "Counts": dict(pCount),  # menurut hasil akhir

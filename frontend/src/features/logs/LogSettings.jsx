@@ -11,6 +11,7 @@ import { usePrefs } from '../../shared/PrefsContext.jsx'
 import { useToast } from '../../shared/ToastContext.jsx'
 import { Button, Field, IconButton, Notice } from '../../shared/ui.jsx'
 import useAction from '../../shared/useAction.js'
+import PhaseSelect from '../plan/PhaseSelect.jsx'
 import { allFields } from '../records/kinds.js'
 
 const aTYPES = [['LINE', 'typeLine'], ['TEXT', 'typeText'], ['DATE', 'typeDate'], ['NUMBER', 'typeNumber'], ['CHOICE', 'typeChoice']]
@@ -19,11 +20,12 @@ export default function LogSettings({ vLog, onClose }) {
   const { t } = usePrefs()
   const toast = useToast()
   const navigate = useNavigate()
-  const { vProject, setLogs } = useOutletContext()
+  const { vProject, setLogs, loadLogs } = useOutletContext()
   const { bBusy, sError, run } = useAction()
   const nNext = useRef(0)
   const aBase = allFields(vLog).filter((f) => f.sType && !f.bCustom) // field otomatis tidak diatur
   const [sName, setName] = useState(vLog.Name)
+  const [iPhase, setPhase] = useState(vLog.PhaseId)
   const [vLabels, setLabels] = useState(() => Object.fromEntries(aBase.map((f) => [f.sKey, f.sLabel])))
   const [aHidden, setHidden] = useState(vLog.Hidden)
   const [aCustom, setCustom] = useState(() => vLog.Custom.map((v) => ({ ...v, sId: v.Key, sOptions: v.Options.join('\n') })))
@@ -44,6 +46,10 @@ export default function LogSettings({ vLog, onClose }) {
           custom: aCustom.map((v) => ({ Key: v.Key, Label: v.Label, Type: v.Type, Options: v.sOptions.split('\n').filter((s) => s.trim()), Hidden: v.Hidden })),
         }),
       )
+      if (iPhase !== vLog.PhaseId) {
+        await apiPut(`/projects/${vProject.ProjectId}/plan/logs`, { links: { [vLog.Code]: iPhase } })
+        await loadLogs()
+      }
       toast(t('savedWhat', { what: t('logSettings') }))
       onClose()
     })
@@ -97,6 +103,7 @@ export default function LogSettings({ vLog, onClose }) {
       }
     >
       <Field sLabel={t('logName')} maxLength={40} value={sName} onChange={(e) => setName(e.target.value)} />
+      <PhaseSelect iProject={vProject.ProjectId} iPhase={iPhase} onChange={setPhase} />
       <div>
         <h3 className="form-head">{t('fieldNames')}</h3>
         <p className="mt-1.5 text-muted">{t('fieldNamesHint')}</p>

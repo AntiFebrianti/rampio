@@ -13,6 +13,7 @@ from core.timeutil import now_utc, today
 from services.auth.pic_service import pic_name
 from services.guest import guest_rules
 from services.master.value_service import learn
+from services.plan.plan_logs import check_open
 from services.project import edit_log
 from services.record import link_service
 from services.record.flow import apply_flow
@@ -129,6 +130,7 @@ def build_docs(pDb, pUser: dict, pProject: dict, pKind: Kind, pRows: list[tuple[
 
 
 def insert(pDb, pUser: dict, pProject: dict, pKind: Kind, pRows: list[tuple[dict, dict]], pVia: str = "WEB") -> list[dict]:
+    check_open(pDb, pProject, pKind.sKind)
     aDocs = build_docs(pDb, pUser, pProject, pKind, pRows)
     pDb[pKind.sCol].insert_many(aDocs)
     edit_log.write_edits(pDb, pProject["IPROJID"], pUser, [(v[pKind.sCodeDb], "Created", "", v["VTITLE"]) for v in aDocs], pVia)
@@ -136,6 +138,7 @@ def insert(pDb, pUser: dict, pProject: dict, pKind: Kind, pRows: list[tuple[dict
 
 
 def create(pDb, pUser: dict, pProject: dict, pKind: Kind, pValues: dict) -> dict:
+    check_open(pDb, pProject, pKind.sKind)  # sebelum nilai barunya masuk Master
     if pKind.bGuest:
         guest_rules.check_quota(pDb, pUser, pKind.sCol)
         pValues = guest_rules.for_create(pKind, pUser, pValues)

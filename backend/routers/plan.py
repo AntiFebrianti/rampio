@@ -26,6 +26,7 @@ class HolidayIn(BaseModel):
 class FirstPhaseIn(BaseModel):
     name: str = Field(max_length=200)
     days: int = Field(ge=1, le=1000)
+    log: str = Field("", max_length=10)
 
 
 class SettingsIn(BaseModel):
@@ -40,13 +41,25 @@ class SettingsIn(BaseModel):
     ver: int = Field(0, ge=0)
 
 
+class NewLogIn(BaseModel):
+    name: str = Field(max_length=200)
+    code: str = Field(max_length=20)
+    type: str = Field(max_length=20)
+
+
 class PhaseIn(BaseModel):
     name: str = Field(max_length=200)
     start: date
     end: date
     weight: int = Field(1, ge=0, le=1000)
     moveNext: bool = False
+    logs: list[str] | None = Field(None, max_length=30)  # kosong (null) = tidak diubah
+    newLog: NewLogIn | None = None
     ver: int = 0
+
+
+class LinksIn(BaseModel):
+    links: dict[str, int] = Field(max_length=30)  # {kode log: nomor fase, 0 = lepas}
 
 
 class ActivityIn(BaseModel):
@@ -66,6 +79,10 @@ class ProgressIn(BaseModel):
     progress: int = Field(ge=0, le=100)
 
 
+def _new_log(pBody: PhaseIn) -> dict | None:
+    return pBody.newLog.model_dump() if pBody.newLog else None
+
+
 @router.get("")
 def get_plan(vProject: dict = Depends(get_project)):
     return res(1, tr("OK"), svc.get_plan(get_db(), vProject))
@@ -81,14 +98,24 @@ def set_progress(vBody: ProgressIn, vProject: dict = Depends(get_project_edit), 
     return res(1, tr("OK"), svc.set_progress(get_db(), vUser, vProject, vBody.phaseId, vBody.actId, vBody.progress))
 
 
+@router.put("/logs")
+def link_logs(vBody: LinksIn, vProject: dict = Depends(get_project_manage), vUser: dict = Depends(get_user)):
+    return res(1, tr("OK"), svc.link_logs(get_db(), vUser, vProject, vBody.links))
+
+
+@router.post("/phases/{iPhase}/reopen")
+def reopen_phase(iPhase: int, vProject: dict = Depends(get_project_manage), vUser: dict = Depends(get_user)):
+    return res(1, tr("OK"), svc.reopen_phase(get_db(), vUser, vProject, iPhase))
+
+
 @router.post("/phases")
 def add_phase(vBody: PhaseIn, vProject: dict = Depends(get_project_manage), vUser: dict = Depends(get_user)):
-    return res(1, tr("OK"), svc.add_phase(get_db(), vUser, vProject, vBody.name, vBody.start, vBody.end, vBody.weight))
+    return res(1, tr("OK"), svc.add_phase(get_db(), vUser, vProject, vBody.name, vBody.start, vBody.end, vBody.weight, vBody.moveNext, vBody.logs, _new_log(vBody)))
 
 
 @router.put("/phases/{iPhase}")
 def update_phase(iPhase: int, vBody: PhaseIn, vProject: dict = Depends(get_project_manage), vUser: dict = Depends(get_user)):
-    return res(1, tr("OK"), svc.update_phase(get_db(), vUser, vProject, iPhase, vBody.ver, vBody.name, vBody.start, vBody.end, vBody.weight, vBody.moveNext))
+    return res(1, tr("OK"), svc.update_phase(get_db(), vUser, vProject, iPhase, vBody.ver, vBody.name, vBody.start, vBody.end, vBody.weight, vBody.moveNext, vBody.logs, _new_log(vBody)))
 
 
 @router.delete("/phases/{iPhase}")

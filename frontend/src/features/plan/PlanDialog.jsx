@@ -13,7 +13,8 @@ import useAction from '../../shared/useAction.js'
 import { isDate, makeCalendar, shortDate, toDay, toIso } from './workdays.js'
 
 const aMETHODS = ['AVERAGE', 'DAYS', 'MANUAL']
-const aFIRST = [['Requirement', 10], ['Development', 20], ['SIT', 10], ['UAT', 10], ['Go Live', 2], ['Hypercare', 10]]
+const aFIRST = [['Requirement', 10], ['Development', 20], ['SIT', 10, 'SIT'], ['UAT', 10, 'UAT_INT', 'UAT_EXT'], ['Go Live', 2], ['Hypercare', 10, 'SUPPORT']]
+const vNEW = { SIT: ['SIT', 'SIT'], UAT_INT: ['UAT Internal', 'UAT'], UAT_EXT: ['UAT External', 'ISS'] } // jenis: [tulisan, kode]. Sama dengan vFIRST_LOGS di backend
 let iKey = 0
 const withKey = (v) => ({ ...v, iKey: ++iKey }) // supaya baris yang dihapus di tengah tidak menukar isian
 
@@ -30,18 +31,19 @@ function layOut(vCal, sStart, aPhases) {
   })
 }
 
-export default function PlanDialog({ sPath, vSettings, sToday, onSaved, onClose }) {
+export default function PlanDialog({ sPath, vSettings, sToday, aLogs, bSkip, onSaved, onClose }) {
   const { t, sLang } = usePrefs()
   const toast = useToast()
   const { bBusy, sError, run } = useAction()
   const bFirst = !vSettings
   const [v, setV] = useState(vSettings ?? { Client: '', ClientLabel: '', Start: sToday, End: '', Workdays: [0, 1, 2, 3, 4], Method: 'AVERAGE', Ver: 0 })
   const [aOff, setOff] = useState((vSettings?.Holidays ?? []).map(withKey))
-  const [aPhases, setPhases] = useState(aFIRST.map(([sName, n]) => withKey({ sName, sDays: String(n) })))
+  const [aPhases, setPhases] = useState(aFIRST.map(([sName, n, ...aTypes]) => withKey({ sName, sDays: String(n), sLog: aLogs.find((x) => aTypes.includes(x.Type))?.Code ?? '' })))
   const set = (vNew) => setV((x) => ({ ...x, ...vNew }))
   const change = (fnSet, i, vNew) => fnSet((a) => a.map((x, n) => (n === i ? { ...x, ...vNew } : x)))
   const drop = (fnSet, i) => fnSet((a) => a.filter((_, n) => n !== i))
 
+  const taken = (sLog, i) => aPhases.some((x, n) => n !== i && x.sLog === sLog)
   const vCal = makeCalendar({ Workdays: v.Workdays, Holidays: aOff })
   const bCanCount = bFirst && isDate(v.Start) && v.Workdays.length > 0
   const aDates = bCanCount ? layOut(vCal, v.Start, aPhases) : []
@@ -52,10 +54,12 @@ export default function PlanDialog({ sPath, vSettings, sToday, onSaved, onClose 
 
   const submit = () =>
     run(async () => {
-      onSaved(await apiPut(`${sPath}/settings`, {
+      onSaved(
+        await apiPut(`${sPath}/settings`, {
         client: v.Client, clientLabel: v.ClientLabel, start: v.Start, end: v.End, workdays: v.Workdays, method: v.Method, ver: v.Ver,
-        holidays: aOff.map((x) => ({ from: x.From, to: x.To, name: x.Name })), phases: bFirst ? aPhases.map((x) => ({ name: x.sName, days: Number(x.sDays) })) : [],
-      }))
+        holidays: aOff.map((x) => ({ from: x.From, to: x.To, name: x.Name })), phases: bFirst ? aPhases.map((x) => ({ name: x.sName, days: Number(x.sDays), log: x.sLog })) : [],
+        }),
+      )
       toast(t('savedWhat', { what: 'Timeline' }))
       onClose()
     })
@@ -69,7 +73,7 @@ export default function PlanDialog({ sPath, vSettings, sToday, onSaved, onClose 
       vFoot={
         <>
           <Button sKind="plain" onClick={onClose}>
-            {t('cancel')}
+            {t(bSkip ? 'later' : 'cancel')}
           </Button>
           <Button type="submit" bBusy={bBusy} disabled={!bOk}>
             {t(bFirst ? 'planCreate' : 'save')}
@@ -125,11 +129,26 @@ export default function PlanDialog({ sPath, vSettings, sToday, onSaved, onClose 
             <div key={x.iKey} className="plan-first">
               <input className="field-input" aria-label={t('phaseName')} maxLength={100} value={x.sName} onChange={(e) => change(setPhases, i, { sName: e.target.value })} />
               <input className="field-input" aria-label={`${t('workdaysCount')} ${x.sName}`} inputMode="numeric" maxLength={4} aria-invalid={bCanCount && !aDates[i]} value={x.sDays} onChange={(e) => change(setPhases, i, { sDays: e.target.value })} />
+              <select className="field-input" aria-label={`Log ${x.sName}`} value={x.sLog} onChange={(e) => change(setPhases, i, { sLog: e.target.value })}>
+                <option value="">{t('logNone')}</option>
+                {aLogs.map((l) => (
+                  <option key={l.Code} value={l.Code} disabled={taken(l.Code, i)}>
+                    {l.Name}
+                  </option>
+                ))}
+                {Object.entries(vNEW)
+                  .filter(([, [, sCode]]) => !aLogs.some((l) => l.Code === sCode))
+                  .map(([s, [sText]]) => (
+                    <option key={s} value={`+${s}`} disabled={taken(`+${s}`, i)}>
+                      {t('logMake', { name: sText })}
+                    </option>
+                  ))}
+              </select>
               <span className="text-muted">{aDates[i] ? `${shortDate(aDates[i][0], sLang)} – ${shortDate(aDates[i][1], sLang)}` : t('days')}</span>
               <IconButton sIcon="close" sLabel={`${t('delete')} ${x.sName}`} onClick={() => drop(setPhases, i)} />
             </div>
           ))}
-          <Button bSmall sKind="add" className="justify-self-start" onClick={() => setPhases([...aPhases, withKey({ sName: '', sDays: '5' })])}>
+          <Button bSmall sKind="add" className="justify-self-start" onClick={() => setPhases([...aPhases, withKey({ sName: '', sDays: '5', sLog: '' })])}>
             <Icon sName="plus" />
             {t('phase')}
           </Button>

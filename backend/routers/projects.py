@@ -21,6 +21,7 @@ class ProjectIn(BaseModel):
     name: str = Field(max_length=200)
     code: str = Field(max_length=20)
     keepMonths: int = edit_log.nKEEP_DEFAULT
+    logs: list[Literal["SIT", "UAT_INT", "UAT_EXT"]] = Field(["SIT"], max_length=3)
 
 
 class ProjectEditIn(BaseModel):
@@ -45,7 +46,7 @@ def set_color(vBody: ColorIn, vProject: dict = Depends(get_project_manage), vUse
 
 @router.post("")
 def create_project(vBody: ProjectIn, vAdmin: dict = Depends(get_admin)):
-    return res(1, tr("OK"), svc.create_project(get_db(), vAdmin, vBody.name, vBody.code, vBody.keepMonths))
+    return res(1, tr("OK"), svc.create_project(get_db(), vAdmin, vBody.name, vBody.code, vBody.keepMonths, vBody.logs))
 
 
 @router.get("/{iProject}")

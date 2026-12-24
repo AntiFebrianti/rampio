@@ -81,7 +81,10 @@ def list_projects(pDb, pUser: dict) -> list[dict]:
             for v in sorted(pDb[sCOL_PROJECTS].find(vFilter), key=lambda v: v["VPROJNM"].lower())]
 
 
-def create_project(pDb, pUser: dict, pName: str, pCode: str, pMonths: int) -> dict:
+vFIRST_LOGS = {"SIT": ("SIT", "SIT"), "UAT_INT": ("UAT", "UAT"), "UAT_EXT": ("List Issue", "ISS")}  # jenis: (nama, kode). Log lain dibuat lewat menu Log baru
+
+
+def create_project(pDb, pUser: dict, pName: str, pCode: str, pMonths: int, pLogs: list[str] = ("SIT",)) -> dict:
     sName, sCode = _clean_name(pName), pCode.strip().upper()
     _check_keep(pMonths)
     if not _reCODE.match(sCode):
@@ -108,7 +111,9 @@ def create_project(pDb, pUser: dict, pName: str, pCode: str, pMonths: int) -> di
     except DuplicateKeyError as vError:
         raise AppError(409, "PROJECT_CODE_TAKEN") from vError
     seed_defaults(pDb, vProject)
-    add_log(pDb, iProject, "SIT", "SIT", "SIT")
+    for sType, (sLog, sLogCode) in vFIRST_LOGS.items():
+        if sType in pLogs:
+            add_log(pDb, iProject, sLog, sLogCode, sType)
     edit_log.write_edit(pDb, iProject, pUser, sCode, "Created", "", sName)
     write_audit(pDb, pUser["IUSERID"], "PROJECT_CREATED", "PROJECT", iProject)
     return project_res(vProject)

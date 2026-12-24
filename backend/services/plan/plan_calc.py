@@ -1,11 +1,14 @@
 # =========================
 # HITUNGAN TIMELINE: persen, rencana sampai hari ini, dan status. Satu tempat, dipakai halaman Timeline dan nanti laporan.
 #   AVERAGE = rata-rata semua aktivitas   DAYS = aktivitas yang lebih lama lebih berbobot   MANUAL = bobot diisi per fase
-# Milestone tidak ikut persen, karena hanya penanda tanggal. Fase tanpa aktivitas memakai persennya sendiri.
+# Milestone tidak ikut persen, karena hanya penanda tanggal.
+# Persen satu fase (Mode): ACTS = dari aktivitasnya   LOG = dari hasil tes log yang terhubung   OWN = diisi sendiri
+# Dari hasil tes berhenti di 99% sampai fasenya ditandai selesai (OCLOSE), karena skenarionya mungkin belum semua ditulis.
 # =========================
 from datetime import date
 
 aMETHODS = ("AVERAGE", "DAYS", "MANUAL")
+vNO_LOGS = {"aLogs": [], "nAll": 0, "nOk": 0, "nNewAll": 0, "nNewOk": 0}
 _d = date.fromisoformat
 
 
@@ -36,7 +39,21 @@ def _mean(pUnits: list[tuple[float, dict]], pKey: str) -> int:
     return int(sum(n * v[pKey] for n, v in pUnits) / nWeight + 1e-9) if nWeight else 0
 
 
-def _phase(pCal, pPhase: dict, pMethod: str, pToday: date) -> tuple[dict, list[dict]]:
+def _from_logs(pPhase: dict, pLogs: dict) -> int:
+    vClose = pPhase.get("OCLOSE")
+    if not vClose:
+        return min(99, 100 * pLogs["nOk"] // pLogs["nAll"])
+    if not pLogs["nNewAll"]:
+        return 100
+    nBase = vClose["IBASE"]  # yang tercatat saat ditutup dianggap selesai
+    return min(99, 100 * (nBase + pLogs["nNewOk"]) // (nBase + pLogs["nNewAll"]))
+
+
+def phase_res(pCal, pPhase: dict, pMethod: str, pToday: date, pLogs: dict | None = None) -> dict:
+    return _phase(pCal, pPhase, pMethod, pToday, pLogs or dict(vNO_LOGS))[0]
+
+
+def _phase(pCal, pPhase: dict, pMethod: str, pToday: date, pLogs: dict) -> tuple[dict, list[dict]]:
     aActs, aUnits = [], []
     for v in sorted(pPhase["AACTS"], key=lambda v: (v["DSTART"], v["DEND"], v["IACTID"])):
         if not v["BMILE"]:
@@ -47,22 +64,27 @@ def _phase(pCal, pPhase: dict, pMethod: str, pToday: date) -> tuple[dict, list[d
             "Status": _status(v["IPROGRESS"], _d(v["DSTART"]), _d(v["DEND"]), pToday),
             "Outside": v["DSTART"] < pPhase["DSTART"] or v["DEND"] > pPhase["DEND"],
         })
-    bOwn = not aUnits
-    aUnits = aUnits or [_unit(pCal, pPhase, pToday)]
+    sMode = "ACTS" if aUnits else "LOG" if pLogs["nAll"] else "OWN"
+    if not aUnits:
+        aUnits = [{**_unit(pCal, pPhase, pToday), **({"nDone": _from_logs(pPhase, pLogs)} if sMode == "LOG" else {})}]
+    bReopen, vClose = bool(pPhase.get("BREOPEN")), pPhase.get("OCLOSE")
+    if bReopen and sMode != "ACTS":
+        aUnits[0]["nDone"] = min(99, aUnits[0]["nDone"])
     aWeighted = [(v["nDays"] if pMethod == "DAYS" else 1, v) for v in aUnits]
-    nDone = _mean(aWeighted, "nDone")
+    nDone = min(99 if bReopen else 100, _mean(aWeighted, "nDone"))
     return {
         "PhaseId": pPhase["IPHASEID"], "Name": pPhase["VNAME"], "Start": pPhase["DSTART"], "End": pPhase["DEND"],
         "Days": pCal.count(_d(pPhase["DSTART"]), _d(pPhase["DEND"])), "Weight": pPhase["IWEIGHT"], "Progress": nDone, "Planned": _mean(aWeighted, "nPlan"),
-        "OwnProgress": bOwn, "Ver": pPhase["IVER"], "Status": _status(nDone, _d(pPhase["DSTART"]), _d(pPhase["DEND"]), pToday), "Activities": aActs,
+        "Mode": sMode, "Logs": pLogs["aLogs"], "Reopened": bReopen, "Locked": nDone >= 100 and _d(pPhase["DEND"]) < pToday,
+        "Closed": {"By": vClose["VNAME"], "At": vClose["DAT"]} if vClose and nDone >= 100 and sMode != "ACTS" else None, "Ver": pPhase["IVER"], "Status": _status(nDone, _d(pPhase["DSTART"]), _d(pPhase["DEND"]), pToday), "Activities": aActs,
     }, aUnits
 
 
-def build(pCal, pPlan: dict, pPhases: list[dict], pToday: date) -> dict:
-    """pPhases = isi tabel apa adanya. Hasilnya langsung ditampilkan website."""
+def build(pCal, pPlan: dict, pPhases: list[dict], pToday: date, pLogs: dict[int, dict]) -> dict:
+    """pPhases = isi tabel apa adanya. pLogs = {nomor fase: hasil plan_logs.phase_logs}. Hasilnya langsung ditampilkan website."""
     sMethod, aOut, aAll = pPlan["VMETHOD"], [], []
-    for vPhase in sorted(pPhases, key=lambda v: (v["DSTART"], v["DEND"], v["IPHASEID"])):
-        vRes, aUnits = _phase(pCal, vPhase, sMethod, pToday)
+    for vPhase in sorted(pPhases, key=lambda v: (v["DSTART"], v["IPHASEID"])):
+        vRes, aUnits = _phase(pCal, vPhase, sMethod, pToday, pLogs.get(vPhase["IPHASEID"]) or dict(vNO_LOGS))
         aOut.append(vRes)
         if sMethod == "MANUAL":
             aAll.append((vRes["Weight"], {"nDone": vRes["Progress"], "nPlan": vRes["Planned"]}))
@@ -74,7 +96,7 @@ def build(pCal, pPlan: dict, pPhases: list[dict], pToday: date) -> dict:
     return {
         "Phases": aOut,
         "Summary": {
-            "Progress": _mean(aAll, "nDone"), "Planned": _mean(aAll, "nPlan"),
+            "Progress": min(99 if any(p["Progress"] < 100 for p in aOut) else 100, _mean(aAll, "nDone")), "Planned": _mean(aAll, "nPlan"),
             "Current": [p["Name"] for p in aOut if p["Status"] in ("PROGRESS", "LATE")],
             "DaysLeft": pCal.count(pToday, dEnd) if pToday <= dEnd else -pCal.count(dEnd, pToday) + pCal.is_work(dEnd),
             "Total": len(aItems), "Done": sum(v["Status"] == "DONE" for v in aItems), "Late": sum(v["Status"] == "LATE" for v in aItems),

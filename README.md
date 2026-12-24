@@ -85,6 +85,9 @@ Menu **Planning > Timeline** di setiap project: fase, aktivitas, milestone, dan 
 - Lama fase dihitung dalam hari kerja. Hari kerja dan libur diatur per project.
 - Progress project: rata-rata aktivitas, bobot lama hari, atau bobot manual per fase. Milestone tidak ikut dihitung.
 - "Rencana sampai hari ini" menghitung hari kerja yang sudah lewat. Hari ini belum ikut.
+- Satu fase bisa berisi beberapa log, dan satu log paling banyak di satu fase. Diatur dari dialog fase, **Log baru**, atau **Atur log**.
+- Persen fase: dari aktivitas bila ada. Kalau tidak, dari hasil tes log SIT / UAT Internal / UT yang terhubung, dan berhenti di 99% sampai fasenya dicentang selesai. Kalau log-nya kosong, diisi sendiri. Log issue tidak mengubah persen.
+- Fase yang dicentang selesai: selama tanggalnya belum lewat, log-nya masih bisa ditambah dan persennya turun. Setelah lewat, log terkunci untuk data baru sampai Manage membuka lagi fasenya. Hasil dan retest data lama selalu bisa diubah.
 - Rumus hari kerja ada di dua tempat dan harus sama: `backend/services/plan/workdays.py` dan `frontend/src/features/plan/workdays.js`.
 
 ## Cadangan database

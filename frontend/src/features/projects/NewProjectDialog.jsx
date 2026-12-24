@@ -1,5 +1,6 @@
 // =========================
 // PROJECT BARU (Admin). Kode diusulkan dari nama sampai diubah sendiri.
+// Dengan Timeline: setelah project dibuat, pengisian rencananya langsung terbuka dan boleh dilewati.
 // =========================
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -22,6 +23,8 @@ export default function NewProjectDialog({ onClose }) {
   const { bBusy, sError, run } = useAction()
   const [sName, setName] = useState('')
   const [sTyped, setTyped] = useState(null)
+  const [aLogs, setLogs] = useState(['SIT'])
+  const [bPlan, setPlan] = useState(false)
   const [nKeep, setKeep] = useState(nKEEP_DEFAULT)
   const sIdea = suggestCode(sName, aProjects.map((v) => v.Code))
   const sCode = sTyped ?? sIdea
@@ -29,11 +32,11 @@ export default function NewProjectDialog({ onClose }) {
 
   const submit = () =>
     run(async () => {
-      const vProject = await apiPost('/projects', { name: sName, code: sCode, keepMonths: nKeep })
+      const vProject = await apiPost('/projects', { name: sName, code: sCode, keepMonths: nKeep, logs: aLogs })
       put(vProject)
       toast(t('projectCreated'))
       onClose()
-      navigate(`/p/${vProject.Code}`)
+      navigate(`/p/${vProject.Code}${bPlan ? '/timeline?new=1' : ''}`)
     })
 
   return (
@@ -64,6 +67,30 @@ export default function NewProjectDialog({ onClose }) {
           )}
         </div>
       )}
+      <div className="field">
+        <span className="plan-label">{t('firstLogs')}</span>
+        <div className="flex flex-wrap gap-x-4 gap-y-1">
+          {[['SIT', 'SIT'], ['UAT_INT', 'UAT Internal'], ['UAT_EXT', 'UAT External']].map(([s, sText]) => (
+            <label key={s} className="check">
+              <input type="checkbox" checked={aLogs.includes(s)} onChange={() => setLogs(aLogs.includes(s) ? aLogs.filter((x) => x !== s) : [...aLogs, s])} />
+              {sText}
+            </label>
+          ))}
+        </div>
+        <p className="field-hint">{t('firstLogsHint')}</p>
+      </div>
+      <fieldset className="field">
+        <legend className="plan-label">{t('planToo')}</legend>
+        {[false, true].map((b) => (
+          <label key={String(b)} className="check">
+            <input type="radio" name="plan" checked={bPlan === b} onChange={() => setPlan(b)} />
+            <span>
+              {t(b ? 'withPlan' : 'testOnly')}
+              <span className="block text-[13px] font-normal text-muted">{t(b ? 'withPlanHint' : 'testOnlyHint')}</span>
+            </span>
+          </label>
+        ))}
+      </fieldset>
       <KeepSelect nValue={nKeep} onChange={setKeep} />
       <Notice>{sError}</Notice>
     </Modal>

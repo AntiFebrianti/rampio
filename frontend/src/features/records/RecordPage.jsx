@@ -3,7 +3,7 @@
 // ?open=MYF-ISS-0001 di alamat membuka datanya langsung
 // =========================
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useOutletContext, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useOutletContext, useParams, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../../shared/AuthContext.jsx'
 import Icon from '../../shared/Icon.jsx'
 import { usePrefs } from '../../shared/PrefsContext.jsx'
@@ -198,13 +198,13 @@ function LogPage({ vLog }) {
               }}
             />
           )}
-          {bEdit && aCopyFrom.length > 0 && (
+          {bEdit && !vLog.Locked && aCopyFrom.length > 0 && (
             <Button sKind="plain" disabled={!vData.aRows} onClick={() => setDialog({ sType: 'COPY' })}>
               <Icon sName="copy" />
               {aCopyFrom.length > 1 ? t('copyFrom') : t('copyFromLog', { name: aCopyFrom[0].Name })}
             </Button>
           )}
-          {bEdit && !(bGuest && vKind.bTest) && (
+          {bEdit && !vLog.Locked && !(bGuest && vKind.bTest) && (
             <Button disabled={!vData.aRows} onClick={() => open(null)}>
               <Icon sName="plus" />
               {t(bGuest ? 'guestAdd' : 'add')}
@@ -237,6 +237,16 @@ function LogPage({ vLog }) {
       </div>
       <FilterChips aColumns={aFields} vTable={vTable} />
 
+      {vLog.Locked && bEdit && (
+        <p className="notice notice-warn">
+          {t(bGuest ? 'lockedGuest' : vProject.Access === 'MANAGE' ? 'lockedManage' : 'lockedEdit')}{' '}
+          {vProject.Access === 'MANAGE' && !bGuest && (
+            <Link to={`/p/${vProject.Code}/timeline`} className="link">
+              {t('openTimeline')}
+            </Link>
+          )}
+        </p>
+      )}
       {vData.sError && (
         <div className="flex flex-wrap items-center gap-3">
           <Notice>{vData.sError}</Notice>
