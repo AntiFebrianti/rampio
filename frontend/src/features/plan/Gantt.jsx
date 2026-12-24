@@ -24,7 +24,7 @@ function monthsOf(nFrom, nTo) {
   return aOut
 }
 
-export default function Gantt({ sBase, vPlan, vCal, sZoom, bLanes, bEdit, bManage, onPhase, onActivity, onAdd, onProgress }) {
+export default function Gantt({ sBase, vPlan, vCal, sZoom, bLanes, bEdit, bManage, onPhase, onReopen, onActivity, onAdd, onProgress }) {
   const { t, sLang } = usePrefs()
   const vBox = useRef(null)
   const vBefore = useRef(new Map()) // persen sebelum dicentang selesai, supaya salah klik bisa dibatalkan
@@ -59,7 +59,7 @@ export default function Gantt({ sBase, vPlan, vCal, sZoom, bLanes, bEdit, bManag
 
   const aDays = Array.from({ length: nTo - nFrom + 1 }, (_, i) => nFrom + i)
   const aTicks = sZoom === 'MONTH' ? [] : sZoom === 'DAY' ? aDays : aDays.filter((n) => weekday(n) === 0)
-  const spanText = (v) => (v.Milestone || v.Start === v.End ? shortDate(v.Start, sLang) : `${shortDate(v.Start, sLang)} – ${shortDate(v.End, sLang)}`)
+  const spanText = (v) => (!v.Start ? t('noDate') : v.Milestone || v.Start === v.End ? shortDate(v.Start, sLang) : `${shortDate(v.Start, sLang)} – ${shortDate(v.End, sLang)}`)
 
   function tick(vPhase, vAct, bOn) {
     const sKey = `${vPhase.PhaseId}-${vAct?.ActId ?? 0}`
@@ -69,6 +69,7 @@ export default function Gantt({ sBase, vPlan, vCal, sZoom, bLanes, bEdit, bManag
   }
 
   const bar = (v, sKind) => {
+    if (!v.Start) return null
     const nLeft = at(toDay(v.Start))
     const sTitle = `${v.Name}: ${v.Start}${v.End !== v.Start ? ` – ${v.End}` : ''}, ${v.Progress}%`
     if (v.Milestone) return <i className={`gantt-mile is-${v.Status}`} style={{ left: nLeft + nPx / 2 }} title={sTitle} />
@@ -165,6 +166,14 @@ export default function Gantt({ sBase, vPlan, vCal, sZoom, bLanes, bEdit, bManag
                           {p.Closed && `, ${t('closedBy', { name: p.Closed.By })}`}
                           {p.Reopened && <span className="text-danger">, {t('reopened')}</span>}
                         </small>
+                        {p.Assumed && bEdit && (
+                          <small>
+                            {t('assumed')}{' '}
+                            <button type="button" className="gantt-link" onClick={() => onReopen(p)}>
+                              {t('followResults')}
+                            </button>
+                          </small>
+                        )}
                         {p.Logs.length > 0 && (
                           <span className="gantt-logs">
                             {p.Logs.map((v) => (
@@ -204,6 +213,12 @@ export default function Gantt({ sBase, vPlan, vCal, sZoom, bLanes, bEdit, bManag
                               {v.Outside && `, ${t('outsideShort')}`}
                               {v.Pic && <span className="text-muted">, {v.Pic}</span>}
                             </small>
+                            {(v.Doc || v.Sign) && (
+                              <span className="gantt-marks">
+                                {v.Doc && <span className="chip chip-blue">{t('isDoc')}</span>}
+                                {v.Sign && <span className="chip chip-purple">Sign-off</span>}
+                              </span>
+                            )}
                           </div>
                           {progress(p, v)}
                         </div>

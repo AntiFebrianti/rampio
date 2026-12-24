@@ -31,18 +31,20 @@ function layOut(vCal, sStart, aPhases) {
   })
 }
 
-export default function PlanDialog({ sPath, vSettings, sToday, aLogs, bSkip, onSaved, onClose }) {
+export default function PlanDialog({ sPath, vSettings, sToday, aLogs, bSkip, onPaste, onSaved, onClose }) {
   const { t, sLang } = usePrefs()
   const toast = useToast()
   const { bBusy, sError, run } = useAction()
   const bFirst = !vSettings
+  const [bPaste, setPaste] = useState(false) // fasenya ditempel dari Excel setelah ini
   const [v, setV] = useState(vSettings ?? { Client: '', ClientLabel: '', Start: sToday, End: '', Workdays: [0, 1, 2, 3, 4], Method: 'AVERAGE', Ver: 0 })
   const [aOff, setOff] = useState((vSettings?.Holidays ?? []).map(withKey))
-  const [aPhases, setPhases] = useState(aFIRST.map(([sName, n, ...aTypes]) => withKey({ sName, sDays: String(n), sLog: aLogs.find((x) => aTypes.includes(x.Type))?.Code ?? '' })))
+  const [aList, setPhases] = useState(aFIRST.map(([sName, n, ...aTypes]) => withKey({ sName, sDays: String(n), sLog: aLogs.find((x) => aTypes.includes(x.Type))?.Code ?? '' })))
   const set = (vNew) => setV((x) => ({ ...x, ...vNew }))
   const change = (fnSet, i, vNew) => fnSet((a) => a.map((x, n) => (n === i ? { ...x, ...vNew } : x)))
   const drop = (fnSet, i) => fnSet((a) => a.filter((_, n) => n !== i))
 
+  const aPhases = bPaste ? [] : aList
   const taken = (sLog, i) => aPhases.some((x, n) => n !== i && x.sLog === sLog)
   const vCal = makeCalendar({ Workdays: v.Workdays, Holidays: aOff })
   const bCanCount = bFirst && isDate(v.Start) && v.Workdays.length > 0
@@ -62,6 +64,7 @@ export default function PlanDialog({ sPath, vSettings, sToday, aLogs, bSkip, onS
       )
       toast(t('savedWhat', { what: 'Timeline' }))
       onClose()
+      if (bPaste) onPaste()
     })
 
   return (
@@ -125,6 +128,13 @@ export default function PlanDialog({ sPath, vSettings, sToday, aLogs, bSkip, onS
         <div className="field">
           <span className="plan-label">{t('firstPhases')}</span>
           <p className="field-hint">{t('firstPhasesHint')}</p>
+          <label className="check">
+            <input type="checkbox" checked={bPaste} onChange={(e) => setPaste(e.target.checked)} />
+            <span>
+              {t('pasteInstead')}
+              <span className="block text-muted">{t('pasteInsteadHint')}</span>
+            </span>
+          </label>
           {aPhases.map((x, i) => (
             <div key={x.iKey} className="plan-first">
               <input className="field-input" aria-label={t('phaseName')} maxLength={100} value={x.sName} onChange={(e) => change(setPhases, i, { sName: e.target.value })} />
@@ -148,10 +158,10 @@ export default function PlanDialog({ sPath, vSettings, sToday, aLogs, bSkip, onS
               <IconButton sIcon="close" sLabel={`${t('delete')} ${x.sName}`} onClick={() => drop(setPhases, i)} />
             </div>
           ))}
-          <Button bSmall sKind="add" className="justify-self-start" onClick={() => setPhases([...aPhases, withKey({ sName: '', sDays: '5', sLog: '' })])}>
+          {!bPaste && <Button bSmall sKind="add" className="justify-self-start" onClick={() => setPhases([...aList, withKey({ sName: '', sDays: '5', sLog: '' })])}>
             <Icon sName="plus" />
             {t('phase')}
-          </Button>
+          </Button>}
           {sLast && isDate(v.End) && <Notice sType={sLast > v.End ? 'warn' : 'info'}>{t(sLast > v.End ? 'firstOver' : 'firstFits', { last: shortDate(sLast, sLang, true), end: shortDate(v.End, sLang, true) })}</Notice>}
           {sLast && !v.End && (
             <Button bSmall sKind="plain" className="justify-self-start" onClick={() => set({ End: sLast })}>

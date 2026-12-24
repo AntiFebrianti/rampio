@@ -75,7 +75,7 @@ def main() -> int:
             for v in aAll:
                 vNames[v["VPROJCD"]] = v["VPROJNM"]
                 nRows = sum(vDb[s].count_documents({"IPROJID": v["IPROJID"], "BACTIVE": "Y"}) for s in (sCOL_SCENARIOS, sCOL_ISSUES))
-                print(f"  {v['VPROJCD']:<6} {v['VPROJNM']}  ({nRows} data)")
+                print(f"  {v['VPROJCD']:<6} {v['VPROJNM']}  ({nRows} data){'' if v['BACTIVE'] == 'Y' else '  <- sudah dihapus di website'}")
         print(f"\nKetik kode project, pisahkan dengan koma. Atau {sPROJECTS}: akun dan password tetap ada.")
         if sPlace == "ONLINE":
             print(f"Atau {sALL}: termasuk akun.")

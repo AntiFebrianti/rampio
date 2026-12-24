@@ -74,12 +74,16 @@ Dua project dari repo yang sama: API (Root Directory `backend`) dan website (Roo
 
 - Atlas > Network Access harus mengizinkan `0.0.0.0/0`, karena alamat server Vercel berubah-ubah.
 - `scripts.go_online` bisa dijalankan lagi untuk menambah project dari laptop.
+- Tombol Hapus project (Admin, Properties > General) hanya menyembunyikan. Pulihkan dari bagian bawah halaman Projects.
 - `scripts.reset_data` menghapus project beserta gambarnya, di online, laptop, atau keduanya. Akun tetap ada.
 - Setelah online, data laptop dan data online terpisah. Gambar di Cloudinary dipakai bersama untuk project yang disalin, jadi menghapus gambar di satu tempat menghilangkannya di keduanya.
 
 ## Timeline
 
 Menu **Planning > Timeline** di setiap project: fase, aktivitas, milestone, dan Gantt.
+
+- **Tempel dari Excel** (Manage): salin selnya di Excel, tempel, periksa, simpan. Hanya menambah.
+- Fase selesai yang dibuka lagi: "Testing belum selesai" mengikuti hasil tes, "Hanya menambah skenario" menganggap yang lama selesai.
 
 - Pengaturan dan fase: Admin dan Manage. Aktivitas dan progress: Edit. Client belum bisa melihatnya.
 - Lama fase dihitung dalam hari kerja. Hari kerja dan libur diatur per project.

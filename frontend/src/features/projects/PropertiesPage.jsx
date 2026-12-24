@@ -2,15 +2,27 @@
 // PROPERTIES: semua pengaturan satu project (Admin & Manage), satu halaman per bagian
 // =========================
 import { Navigate, NavLink, useOutletContext, useParams } from 'react-router-dom'
+import { useAuth } from '../../shared/AuthContext.jsx'
 import Icon from '../../shared/Icon.jsx'
 import { usePrefs } from '../../shared/PrefsContext.jsx'
 import PictureBackup from '../files/PictureBackup.jsx'
 import ClientLinks from '../guest/ClientLinks.jsx'
+import DeleteProject from './DeleteProject.jsx'
 import ProjectColor from './ProjectColor.jsx'
 import ProjectSettings from './ProjectSettings.jsx'
 
+function General({ vProject }) {
+  const { bAdmin } = useAuth()
+  return (
+    <div className="grid gap-5">
+      <ProjectSettings vProject={vProject} />
+      {bAdmin && <DeleteProject vProject={vProject} />}
+    </div>
+  )
+}
+
 const vTABS = {
-  general: { sName: 'General', sIcon: 'gear', View: ({ vProject }) => <ProjectSettings vProject={vProject} /> },
+  general: { sName: 'General', sIcon: 'gear', View: General },
   appearance: { sName: 'Appearance', sIcon: 'palette', View: ({ vProject }) => <ProjectColor key={vProject.Color} vProject={vProject} /> },
   links: { sName: 'Client links', sIcon: 'link', View: ClientLinks },
   backup: { sName: 'Picture backup', sIcon: 'image', View: PictureBackup },

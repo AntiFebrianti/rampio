@@ -11,6 +11,7 @@ import { useProjects } from '../../shared/ProjectsContext.jsx'
 import { Button, Notice } from '../../shared/ui.jsx'
 import { colorStyle } from './color.js'
 import DatabaseNotice from './DatabaseNotice.jsx'
+import DeletedProjects from './DeletedProjects.jsx'
 import NewProjectDialog from './NewProjectDialog.jsx'
 
 export default function ProjectsPage() {
@@ -56,6 +57,7 @@ export default function ProjectsPage() {
           )}
         </div>
       )}
+      {bAdmin && aProjects && <DeletedProjects />}
       {bNew && <NewProjectDialog onClose={() => setNew(false)} />}
     </main>
   )

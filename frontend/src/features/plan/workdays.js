@@ -41,7 +41,8 @@ export const vZOOM = { DAY: 28, WEEK: 11, MONTH: 4 } // lebar satu hari dalam pi
 // Dari hari Senin sebelum tanggal pertama sampai Minggu setelah tanggal terakhir
 export function rangeOf(vPlan) {
   const aAll = [vPlan.Settings, ...vPlan.Phases.flatMap((p) => [p, ...p.Activities])]
-  const nFrom = Math.min(...aAll.map((v) => toDay(v.Start)))
-  const nTo = Math.max(...aAll.map((v) => toDay(v.End)))
+  const aDays = aAll.filter((v) => v.Start) // aktivitas bisa belum bertanggal
+  const nFrom = Math.min(...aDays.map((v) => toDay(v.Start)))
+  const nTo = Math.max(...aDays.map((v) => toDay(v.End)))
   return [nFrom - weekday(nFrom), nTo + 13 - weekday(nTo)]
 }

@@ -66,11 +66,29 @@ class ActivityIn(BaseModel):
     name: str = Field(max_length=200)
     pic: str = Field("", max_length=500)
     notes: str = Field("", max_length=2000)
-    start: date
-    end: date
+    start: date | None = None  # kosong = belum pasti
+    end: date | None = None
     milestone: bool = False
+    doc: bool = False
+    sign: bool = False
     progress: int = Field(0, ge=0, le=100)
     ver: int = 0
+
+
+class PastePhaseIn(BaseModel):
+    name: str = Field(max_length=200)
+    start: date
+    end: date
+    progress: int = Field(0, ge=0, le=100)
+    activities: list[ActivityIn] = Field([], max_length=svc.nMAX_ACTS)
+
+
+class PasteIn(BaseModel):
+    phases: list[PastePhaseIn] = Field(min_length=1, max_length=svc.nMAX_PHASES)
+
+
+class ReopenIn(BaseModel):
+    results: bool = True  # persennya kembali mengikuti hasil tes
 
 
 class ProgressIn(BaseModel):
@@ -104,8 +122,13 @@ def link_logs(vBody: LinksIn, vProject: dict = Depends(get_project_manage), vUse
 
 
 @router.post("/phases/{iPhase}/reopen")
-def reopen_phase(iPhase: int, vProject: dict = Depends(get_project_manage), vUser: dict = Depends(get_user)):
-    return res(1, tr("OK"), svc.reopen_phase(get_db(), vUser, vProject, iPhase))
+def reopen_phase(iPhase: int, vBody: ReopenIn, vProject: dict = Depends(get_project_edit), vUser: dict = Depends(get_user)):
+    return res(1, tr("OK"), svc.reopen_phase(get_db(), vUser, vProject, iPhase, vBody.results))
+
+
+@router.post("/paste")
+def paste_rows(vBody: PasteIn, vProject: dict = Depends(get_project_manage), vUser: dict = Depends(get_user)):
+    return res(1, tr("OK"), svc.import_rows(get_db(), vUser, vProject, [v.model_dump() for v in vBody.phases]))
 
 
 @router.post("/phases")

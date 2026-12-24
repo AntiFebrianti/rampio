@@ -94,6 +94,8 @@ def _log(pDb, pUser: dict, pProject: dict, pEdits: list[tuple]) -> None:
 
 
 def _span(p: dict) -> str:
+    if not p["DSTART"]:
+        return "-"
     return f"{p['DSTART']} - {p['DEND']}" if p["DSTART"] != p["DEND"] else p["DSTART"]
 
 
@@ -291,7 +293,7 @@ def _move(pCal: Calendar, pRow: dict, pDays: int) -> dict:
 
 
 def _move_acts(pCal: Calendar, pActs: list[dict], pDays: int) -> list[dict]:
-    return [{**a, **_move(pCal, a, pDays), "IVER": a["IVER"] + 1} if pDays and a["IPROGRESS"] < 100 else a for a in pActs]
+    return [{**a, **_move(pCal, a, pDays), "IVER": a["IVER"] + 1} if pDays and a["DSTART"] and a["IPROGRESS"] < 100 else a for a in pActs]
 
 
 def _move_phase(pCal: Calendar, pPhase: dict, pDays: int) -> None:
@@ -311,10 +313,13 @@ def delete_phase(pDb, pUser: dict, pProject: dict, pPhaseId: int) -> dict:
 # AKTIVITAS & KEMAJUAN (Edit)
 # =========================
 def _clean_act(pDb, pProject: dict, p: dict) -> dict:
-    sStart, sEnd = _dates(p["start"], p["start"] if p["milestone"] else p["end"])
+    sStart = sEnd = ""  # tanggalnya belum pasti
+    if p["start"] or p["end"]:
+        dFrom = p["start"] or p["end"]
+        sStart, sEnd = _dates(dFrom, dFrom if p["milestone"] else p["end"] or dFrom)
     aPics = [ensure_value(pDb, pProject["IPROJID"], "PIC", s[:80])[0]["VVALUE"] for s in split_names(p["pic"])]
     nDone = p["progress"] if not p["milestone"] else 100 if p["progress"] >= 100 else 0
-    return {"VNAME": _name(p["name"]), "VPIC": ", ".join(aPics), "VNOTES": p["notes"].strip(), "DSTART": sStart, "DEND": sEnd, "BMILE": p["milestone"], "IPROGRESS": nDone}
+    return {"VNAME": _name(p["name"]), "VPIC": ", ".join(aPics), "VNOTES": p["notes"].strip(), "DSTART": sStart, "DEND": sEnd, "BMILE": p["milestone"], "BDOC": p["doc"], "BSIGN": p["sign"], "IPROGRESS": nDone}
 
 
 def save_activity(pDb, pUser: dict, pProject: dict, pPhaseId: int, pActId: int, pVer: int, pIn: dict) -> dict:
@@ -346,7 +351,8 @@ def save_activity(pDb, pUser: dict, pProject: dict, pPhaseId: int, pActId: int, 
         fnLine = lambda sField, fnText: (sField, f"{sAct}: {fnText(vWas)}", f"{sAct}: {fnText(vNew)}")
         _log(pDb, pUser, pProject, [
             ("Activity", f"{sPhase} / {vWas['VNAME']}", sAct), fnLine("Activity Dates", _span), fnLine("Activity PIC", lambda v: v["VPIC"] or "-"),
-            fnLine("Activity Progress", lambda v: f"{v['IPROGRESS']}%"), fnLine("Activity Notes", lambda v: v["VNOTES"] or "-"), fnLine("Milestone", lambda v: "Yes" if v["BMILE"] else "No")])
+            fnLine("Activity Progress", lambda v: f"{v['IPROGRESS']}%"), fnLine("Activity Notes", lambda v: v["VNOTES"] or "-"), fnLine("Milestone", lambda v: "Yes" if v["BMILE"] else "No"),
+            fnLine("Deliverable", lambda v: ", ".join(s for s, b in (("Document", v.get("BDOC")), ("Sign-off", v.get("BSIGN"))) if b) or "-")])
     return get_plan(pDb, pProject)
 
 
@@ -395,19 +401,22 @@ def set_progress(pDb, pUser: dict, pProject: dict, pPhaseId: int, pActId: int, p
     return get_plan(pDb, pProject)
 
 
-def reopen_phase(pDb, pUser: dict, pProject: dict, pPhaseId: int) -> dict:
-    """Buka lagi fase yang sudah selesai (Manage). Log-nya bisa ditambah lagi, dan persennya paling tinggi 99 sampai ditutup lagi."""
+def reopen_phase(pDb, pUser: dict, pProject: dict, pPhaseId: int, pResults: bool) -> dict:
+    """Buka lagi fase yang sudah selesai. Log-nya bisa ditambah lagi, dan persennya paling tinggi 99 sampai ditutup lagi.
+    pResults: testing belum selesai, jadi persennya kembali mengikuti hasil tes. False: yang lama tetap dianggap selesai, hanya menambah skenario."""
     _plan(pProject)
     vWas = {}
 
     def work(v: dict) -> None:
-        if _state(pDb, pProject, v)["Progress"] < 100:
+        vNow = _state(pDb, pProject, v)
+        if vNow["Progress"] < 100 and not (pResults and vNow["Assumed"]):
             raise AppError(409, "PLAN_NOT_DONE")
-        vWas.update(sName=v["VNAME"])
-        v.update(BREOPEN=True)
+        _check_unlocked(pDb, pProject, v)
+        vWas.update(sName=v["VNAME"], nOld=vNow["Progress"])
+        v.update(BREOPEN=True, **({"OCLOSE": None} if pResults and vNow["Mode"] == "LOG" else {}))
 
-    _change(pDb, pProject, pPhaseId, work)
-    _log(pDb, pUser, pProject, [("Phase Reopened", f"{vWas['sName']}: 100%", f"{vWas['sName']}: 99%")])
+    vPhase = _change(pDb, pProject, pPhaseId, work)
+    _log(pDb, pUser, pProject, [("Phase Reopened", f"{vWas['sName']}: {vWas['nOld']}%", f"{vWas['sName']}: {_state(pDb, pProject, vPhase)['Progress']}%")])
     return get_plan(pDb, pProject)
 
 
@@ -422,3 +431,47 @@ def delete_activity(pDb, pUser: dict, pProject: dict, pPhaseId: int, pActId: int
     _change(pDb, pProject, pPhaseId, work)
     _log(pDb, pUser, pProject, [("Activity", vWas["sText"], "")])
     return get_plan(pDb, pProject)
+
+
+# =========================
+# TEMPEL DARI EXCEL (Manage). Hanya menambah: yang namanya sudah ada tidak diubah.
+# =========================
+def import_rows(pDb, pUser: dict, pProject: dict, pPhases: list[dict]) -> dict:
+    """pPhases = [{name, start, end, progress, activities: [...]}], sudah diperiksa user di layar. Diperiksa semuanya dulu, baru disimpan."""
+    _plan(pProject)
+    vHave = {v["VNAME"].casefold(): v for v in pDb[sCOL_PHASES].find({"IPROJID": pProject["IPROJID"]})}
+    aNew, aAdd, nActs, nSkip = [], [], 0, 0
+    for p in pPhases:
+        vPhase = vHave.get(_name(p["name"]).casefold())
+        aTaken, aActs = {a["VNAME"].casefold() for a in vPhase["AACTS"]} if vPhase else set(), []
+        for a in p["activities"]:
+            if _name(a["name"]).casefold() in aTaken:
+                nSkip += 1
+                continue
+            aTaken.add(_name(a["name"]).casefold())
+            aActs.append(a)
+        if len(aActs) + (len(vPhase["AACTS"]) if vPhase else 0) > nMAX_ACTS:
+            raise AppError(409, "PLAN_FULL", n=nMAX_ACTS)
+        nActs += len(aActs)
+        aClean = [_clean_act(pDb, pProject, a) for a in aActs]
+        if vPhase:
+            aAdd.append((vPhase["IPHASEID"], aClean))
+        elif any(v["VNAME"].casefold() == _name(p["name"]).casefold() for v in aNew):
+            raise AppError(409, "NODE_EXISTS", s=_name(p["name"]))
+        else:
+            aNew.append({**_new_phase(_name(p["name"]), *_dates(p["start"], p["end"])), "IPROGRESS": p["progress"], "IACTSEQ": len(aClean),
+                         "AACTS": [{"IACTID": n, **v, "IVER": 1} for n, v in enumerate(aClean, 1)]})
+    if len(vHave) + len(aNew) > nMAX_PHASES:
+        raise AppError(409, "PLAN_FULL", n=nMAX_PHASES)
+    if aNew:
+        _insert(pDb, pProject, aNew)
+    for iPhase, aClean in aAdd:
+        def work(v: dict, pActs=aClean) -> None:
+            for vAct in pActs:
+                v["IACTSEQ"] += 1
+                v["AACTS"].append({"IACTID": v["IACTSEQ"], **vAct, "IVER": 1})
+        if aClean:
+            _change(pDb, pProject, iPhase, work)
+    if aNew or nActs:
+        _log(pDb, pUser, pProject, [("Pasted from Excel", "", f"{len(aNew)} phases, {nActs} activities: {', '.join(p['name'] for p in pPhases)}"[:500])])
+    return {**get_plan(pDb, pProject), "Pasted": {"Phases": len(aNew), "Activities": nActs, "Skipped": nSkip}}

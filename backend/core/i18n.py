@@ -53,6 +53,8 @@ vTEXT = {
     "PROJECT_CODE": ("Kode project 2 sampai 5 huruf besar atau angka, diawali huruf",
                      "Project code must be 2 to 5 capital letters or numbers, starting with a letter"),
     "PROJECT_CODE_TAKEN": ("Kode project sudah dipakai", "This project code is already in use"),
+    "PROJECT_CODE_DELETED": ("Kode ini dipakai project yang sudah dihapus. Pulihkan project itu, atau pakai kode lain.", "This code belongs to a deleted project. Restore that project, or use another code."),
+    "PROJECT_CODE_WRONG": ("Kode project yang diketik tidak cocok", "The project code you typed does not match"),
     "VIEW_ONLY": ("Anda hanya bisa melihat project ini", "You can only view this project"),
     "MANAGE_ONLY": ("Hanya Admin atau user dengan akses Manage yang boleh melakukan ini",
                     "Only an Admin or a user with Manage access can do this"),

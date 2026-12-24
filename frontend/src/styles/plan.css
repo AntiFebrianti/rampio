@@ -89,3 +89,22 @@
 .plan-first > select { @apply max-md:order-4 max-md:col-span-3; }
 .plan-first > span { @apply text-[13px] max-md:order-5 max-md:col-span-3; }
 .plan-logs { @apply grid gap-x-3 sm:grid-cols-2; }
+.gantt-link { @apply inline! text-primary underline; }
+.gantt-marks { @apply mt-0.5 flex flex-wrap gap-1.5; }
+.gantt-marks .chip { @apply px-2 text-xs; }
+
+/* Tempel dari Excel */
+.paste-cols > summary { @apply cursor-pointer font-semibold; }
+.paste-grid { @apply mt-3 grid grid-cols-2 gap-3 md:grid-cols-4; }
+.paste-box { @apply max-h-[46dvh] overflow-auto rounded-xl border border-grid; }
+.paste-table { @apply w-full border-separate border-spacing-0 text-[13px]; }
+.paste-table th { @apply sticky top-0 z-1 border-b-2 border-b-(--p) bg-tint px-2 py-2 text-left whitespace-nowrap text-tint-ink; }
+.paste-table td { @apply border-b border-grid px-2 py-1.5 whitespace-nowrap; }
+.paste-table tr:last-child td { @apply border-b-0; }
+.paste-table td.is-name { @apply min-w-40 whitespace-normal; }
+.paste-table small { @apply block text-xs; }
+.paste-table select { @apply h-9 min-h-9 w-28 px-2 text-[13px]; }
+.paste-table input { @apply size-[17px] accent-primary; }
+.paste-table .is-PHASE td { @apply bg-hover font-bold; }
+.paste-table .is-ACT .is-name, .paste-table .is-MILE .is-name { @apply pl-6; }
+.paste-table .is-SKIP td:not(:first-child) { @apply text-muted line-through; }

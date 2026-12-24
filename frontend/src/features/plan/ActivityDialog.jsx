@@ -24,13 +24,20 @@ export default function ActivityDialog({ sPath, vCal, vPhase, vAct, bEdit, aPics
   const { bBusy, sError, run } = useAction()
   const [v, setV] = useState(() => {
     const sDay = firstDay(vCal, vPhase)
-    return vAct ?? { Name: '', Pic: '', Notes: '', Start: sDay, End: sDay, Milestone: false, Progress: 0, Ver: 0 }
+    return vAct ?? { Name: '', Pic: '', Notes: '', Start: sDay, End: sDay, Milestone: false, Doc: false, Sign: false, Progress: 0, Ver: 0 }
   })
+  const [bNone, setNone] = useState(Boolean(vAct && !vAct.Start)) // tanggalnya belum pasti
   const [bAsk, setAsk] = useState(false)
   const set = (vNew) => setV((x) => ({ ...x, ...vNew }))
   const sEnd = v.Milestone ? v.Start : v.End
-  const bOk = v.Name.trim() && isDate(v.Start) && isDate(sEnd) && sEnd >= v.Start
-  const bOutside = bOk && (v.Start < vPhase.Start || sEnd > vPhase.End)
+  const bOk = v.Name.trim() && (bNone || (isDate(v.Start) && isDate(sEnd) && sEnd >= v.Start))
+  const bOutside = bOk && !bNone && (v.Start < vPhase.Start || sEnd > vPhase.End)
+  function undated(bOn) {
+    setNone(bOn)
+    if (bOn || v.Start) return
+    const sDay = firstDay(vCal, vPhase)
+    set({ Start: sDay, End: sDay })
+  }
   const sActs = `${sPath}/phases/${vPhase.PhaseId}/activities`
 
   const send = (fnWork, sText) =>
@@ -40,7 +47,7 @@ export default function ActivityDialog({ sPath, vCal, vPhase, vAct, bEdit, aPics
       onClose()
     })
   function submit() {
-    const vBody = { name: v.Name, pic: v.Pic, notes: v.Notes, start: v.Start, end: sEnd, milestone: v.Milestone, progress: v.Progress, ver: v.Ver }
+    const vBody = { name: v.Name, pic: v.Pic, notes: v.Notes, start: bNone ? null : v.Start, end: bNone ? null : sEnd, milestone: v.Milestone, doc: v.Doc, sign: v.Sign, progress: v.Progress, ver: v.Ver }
     send(() => (vAct ? apiPut(`${sActs}/${vAct.ActId}`, vBody) : apiPost(sActs, vBody)), t('savedWhat', { what: v.Name.trim() }))
   }
 
@@ -76,7 +83,12 @@ export default function ActivityDialog({ sPath, vCal, vPhase, vAct, bEdit, aPics
             <span className="block text-muted">{t('milestoneHint')}</span>
           </span>
         </label>
-        {v.Milestone ? <Field sLabel={t('date')} type="date" value={v.Start} onChange={(e) => set({ Start: e.target.value })} /> : <DateSpan vCal={vCal} sStart={v.Start} sEnd={v.End} onChange={(Start, End) => set({ Start, End })} />}
+        {!bNone && (v.Milestone ? <Field sLabel={t('date')} type="date" value={v.Start} onChange={(e) => set({ Start: e.target.value })} /> : <DateSpan vCal={vCal} sStart={v.Start} sEnd={v.End} onChange={(Start, End) => set({ Start, End })} />)}
+        <label className="check">
+          <input type="checkbox" checked={bNone} onChange={(e) => undated(e.target.checked)} />
+          {t('undated')}
+        </label>
+        {!vAct && !v.Milestone && vPhase.Mode === 'LOG' && <Notice sType="warn">{t('actsOverLog', { phase: vPhase.Name })}</Notice>}
         {bOutside && <Notice sType="warn">{t('outside', { phase: vPhase.Name, a: vPhase.Start, b: vPhase.End })}</Notice>}
         <div className="field">
           <label htmlFor="act-pic">PIC</label>
@@ -93,6 +105,19 @@ export default function ActivityDialog({ sPath, vCal, vPhase, vAct, bEdit, aPics
             <ProgressSelect id="act-done" nValue={v.Progress} onChange={(Progress) => set({ Progress })} />
           </div>
         )}
+        <div className="field">
+          <span className="plan-label">{t('deliverable')}</span>
+          <div className="flex flex-wrap gap-x-4">
+            <label className="check">
+              <input type="checkbox" checked={v.Doc} onChange={(e) => set({ Doc: e.target.checked })} />
+              {t('isDoc')}
+            </label>
+            <label className="check">
+              <input type="checkbox" checked={v.Sign} onChange={(e) => set({ Sign: e.target.checked })} />
+              {t('isSign')}
+            </label>
+          </div>
+        </div>
         <div className="field">
           <label htmlFor="act-notes">{t('notes')}</label>
           <textarea id="act-notes" rows={3} maxLength={2000} className="field-input" value={v.Notes} onChange={(e) => set({ Notes: e.target.value })} />

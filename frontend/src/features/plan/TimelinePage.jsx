@@ -15,9 +15,11 @@ import { listValues } from '../master/tree.js'
 import ActivityDialog from './ActivityDialog.jsx'
 import ConfirmDialog from './ConfirmDialog.jsx'
 import Gantt from './Gantt.jsx'
+import PasteDialog from './PasteDialog.jsx'
 import PhaseDialog from './PhaseDialog.jsx'
 import PlanCards from './PlanCards.jsx'
 import PlanDialog from './PlanDialog.jsx'
+import ReopenDialog from './ReopenDialog.jsx'
 import { makeCalendar, rangeOf, shortDate, vZOOM } from './workdays.js'
 
 const sZOOM = 'DFM_PLAN_ZOOM'
@@ -40,7 +42,7 @@ export default function TimelinePage() {
   const [vPlan, setPlan] = useState(null)
   const [sPick, setPick] = useState(readLocal(sZOOM))
   const [bChart, setChart] = useState(false) // di HP: daftar dulu
-  const [vDialog, setDialog] = useState(bNew ? { sType: 'PLAN' } : null) // { sType: PLAN | PHASE | ACT | DONE | REOPEN, vPhase, vAct }
+  const [vDialog, setDialog] = useState(bNew ? { sType: 'PLAN' } : null) // { sType: PLAN | PHASE | ACT | PASTE | DONE | REOPEN, vPhase, vAct }
   const [bLater, setLater] = useState(false) // usulan menghubungkan log ditutup dulu
   const sPath = `/projects/${vProject.ProjectId}/plan`
   const bManage = vProject.Access === 'MANAGE'
@@ -73,13 +75,17 @@ export default function TimelinePage() {
   function changeProgress(vPhase, vAct, nValue) {
     const nLeft = vPhase.Logs.reduce((n, v) => n + (v.IsTest ? v.Open : 0), 0)
     if (!vAct && nValue >= 100 && vPhase.Logs.some((v) => v.IsTest) && (nLeft || vPhase.Mode === 'OWN')) return setDialog({ sType: 'DONE', vPhase, nLeft })
-    if (!vAct && nValue < 100 && vPhase.Locked) return setDialog({ sType: 'REOPEN', vPhase })
+    if (!vAct && nValue < 100 && (vPhase.Locked || (vPhase.Mode === 'LOG' && vPhase.Progress >= 100))) return setDialog({ sType: 'REOPEN', vPhase })
     return setProgress(vPhase, vAct, nValue)
   }
 
-  async function setProgress(vPhase, vAct, nValue, bReopen) {
+  async function setProgress(vPhase, vAct, nValue) {
+    return change(vPhase, vAct, () => apiPut(`${sPath}/progress`, { phaseId: vPhase.PhaseId, actId: vAct?.ActId ?? 0, progress: nValue }))
+  }
+
+  async function change(vPhase, vAct, fnWork) {
     try {
-      const vNew = await (bReopen ? apiPost(`${sPath}/phases/${vPhase.PhaseId}/reopen`) : apiPut(`${sPath}/progress`, { phaseId: vPhase.PhaseId, actId: vAct?.ActId ?? 0, progress: nValue }))
+      const vNew = await fnWork()
       const vNow = vNew.Phases.find((p) => p.PhaseId === vPhase.PhaseId)
       setPlan(vNew)
       loadLogs().catch(() => {})
@@ -89,6 +95,8 @@ export default function TimelinePage() {
       load()
     }
   }
+
+  const reopen = (vPhase, results) => change(vPhase, null, () => apiPost(`${sPath}/phases/${vPhase.PhaseId}/reopen`, { results }))
 
   // Rencana yang dibuat sebelum log bisa dihubungkan: diusulkan dari nama fasenya
   const aMatch = (vPlan?.LooseLogs ?? []).flatMap((l) => {
@@ -153,6 +161,10 @@ export default function TimelinePage() {
                   <Icon sName="gear" />
                   {t('planSettings')}
                 </Button>
+                <Button sKind="plain" onClick={() => setDialog({ sType: 'PASTE' })}>
+                  <Icon sName="copy" />
+                  {t('pasteExcel')}
+                </Button>
                 <Button onClick={() => setDialog({ sType: 'PHASE' })}>
                   <Icon sName="plus" />
                   {t('phase')}
@@ -190,7 +202,7 @@ export default function TimelinePage() {
             </div>
           )}
           {vPlan.Phases.length ? (
-            <Gantt sBase={`/p/${vProject.Code}`} vPlan={vPlan} vCal={vCal} sZoom={sZoom} bLanes={!bMobile || bChart} bEdit={bEdit} bManage={bManage} onPhase={(vPhase) => setDialog({ sType: 'PHASE', vPhase })} onAdd={(vPhase) => setDialog({ sType: 'ACT', vPhase })} onActivity={(vPhase, vAct) => setDialog({ sType: 'ACT', vPhase, vAct })} onProgress={changeProgress} />
+            <Gantt sBase={`/p/${vProject.Code}`} vPlan={vPlan} vCal={vCal} sZoom={sZoom} bLanes={!bMobile || bChart} bEdit={bEdit} bManage={bManage} onPhase={(vPhase) => setDialog({ sType: 'PHASE', vPhase })} onReopen={(vPhase) => reopen(vPhase, true)} onAdd={(vPhase) => setDialog({ sType: 'ACT', vPhase })} onActivity={(vPhase, vAct) => setDialog({ sType: 'ACT', vPhase, vAct })} onProgress={changeProgress} />
           ) : (
             <div className="card empty">
               <b>{t('noPhase')}</b>
@@ -198,7 +210,8 @@ export default function TimelinePage() {
           )}
         </>
       )}
-      {vDialog?.sType === 'PLAN' && vPlan && aLogs && <PlanDialog aLogs={aLogs} bSkip={bNew} sPath={sPath} vSettings={vSettings} sToday={vPlan.Today} onSaved={saved} onClose={close} />}
+      {vDialog?.sType === 'PLAN' && vPlan && aLogs && <PlanDialog aLogs={aLogs} bSkip={bNew} sPath={sPath} vSettings={vSettings} sToday={vPlan.Today} onPaste={() => setDialog({ sType: 'PASTE' })} onSaved={saved} onClose={close} />}
+      {vDialog?.sType === 'PASTE' && vSettings && <PasteDialog sPath={sPath} vPlan={vPlan} onSaved={saved} onClose={close} />}
       {vDialog?.sType === 'PHASE' && <PhaseDialog sPath={sPath} vPlan={vPlan} vCal={vCal} vPhase={vDialog.vPhase} aLogs={aLogs ?? []} onSaved={saved} onClose={close} />}
       {vDialog?.sType === 'DONE' && (
         <ConfirmDialog sTitle={t('doneTitle', { phase: vDialog.vPhase.Name })} sButton={t('doneYes')} onYes={() => setProgress(vDialog.vPhase, null, 100)} onClose={close}>
@@ -206,11 +219,7 @@ export default function TimelinePage() {
           <p className="text-muted">{t('doneHint')}</p>
         </ConfirmDialog>
       )}
-      {vDialog?.sType === 'REOPEN' && (
-        <ConfirmDialog sTitle={t('reopenTitle', { phase: vDialog.vPhase.Name })} sButton={t('reopenYes')} onYes={() => setProgress(vDialog.vPhase, null, 99, true)} onClose={close}>
-          <p>{t('reopenHint')}</p>
-        </ConfirmDialog>
-      )}
+      {vDialog?.sType === 'REOPEN' && <ReopenDialog vPhase={vDialog.vPhase} onYes={(b) => reopen(vDialog.vPhase, b)} onClose={close} />}
       {vDialog?.sType === 'ACT' && <ActivityDialog sPath={sPath} vCal={vCal} vPhase={vDialog.vPhase} vAct={vDialog.vAct} bEdit={bEdit} aPics={listValues(vMaster, 'PIC')} onSaved={saved} onClose={close} />}
     </main>
   )

@@ -89,8 +89,8 @@ def create_project(pDb, pUser: dict, pName: str, pCode: str, pMonths: int, pLogs
     _check_keep(pMonths)
     if not _reCODE.match(sCode):
         raise AppError(422, "PROJECT_CODE")
-    if pDb[sCOL_PROJECTS].find_one({"VPROJCD": sCode}):
-        raise AppError(409, "PROJECT_CODE_TAKEN")
+    if vSame := pDb[sCOL_PROJECTS].find_one({"VPROJCD": sCode}):
+        raise AppError(409, "PROJECT_CODE_TAKEN" if vSame["BACTIVE"] == "Y" else "PROJECT_CODE_DELETED")
     iProject = next_seq(pDb, "SE_MSTPROJECTS")
     dNow = now_utc()
     vProject = {
@@ -142,4 +142,32 @@ def update_project(pDb, pUser: dict, pProject: dict, pName: str, pMonths: int, p
     for sField, sKey in (("Project Name", "VPROJNM"), ("History (Months)", "IKEEPMON")):
         if pProject[sKey] != vProject[sKey]:
             edit_log.write_edit(pDb, iProject, pUser, pProject["VPROJCD"], sField, pProject[sKey], vProject[sKey])
+    return project_res(vProject)
+
+
+# =========================
+# HAPUS & PULIHKAN (Admin). Yang dihapus hanya disembunyikan: anggota, link client, dan sync Excel langsung tertutup, tetapi isinya tetap ada.
+# Menghapus permanen beserta gambarnya hanya lewat scripts/reset_data.py di laptop.
+# =========================
+def delete_project(pDb, pUser: dict, pProject: dict, pCode: str) -> None:
+    """pCode diketik ulang oleh Admin, supaya tidak salah project."""
+    if pCode.strip().upper() != pProject["VPROJCD"]:
+        raise AppError(422, "PROJECT_CODE_WRONG")
+    pDb[sCOL_PROJECTS].update_one({"IPROJID": pProject["IPROJID"]}, {"$set": {"BACTIVE": "N", "DDELETED": now_utc(), "VDELETER": pUser["VDISPNAME"]}})
+    edit_log.write_edit(pDb, pProject["IPROJID"], pUser, pProject["VPROJCD"], "Project", pProject["VPROJNM"], "Deleted")
+    write_audit(pDb, pUser["IUSERID"], "PROJECT_DELETED", "PROJECT", pProject["IPROJID"])
+
+
+def list_deleted(pDb) -> list[dict]:
+    return [{"ProjectId": v["IPROJID"], "Code": v["VPROJCD"], "Name": v["VPROJNM"], "DeletedAt": v.get("DDELETED"), "DeletedBy": v.get("VDELETER") or ""}
+            for v in pDb[sCOL_PROJECTS].find({"BACTIVE": "N"}).sort("DDELETED", -1)]
+
+
+def restore_project(pDb, pUser: dict, pProjectId: int) -> dict:
+    vProject = pDb[sCOL_PROJECTS].find_one({"IPROJID": pProjectId, "BACTIVE": "N"})
+    if not vProject:
+        raise AppError(404, "PROJECT_MISSING")
+    pDb[sCOL_PROJECTS].update_one({"IPROJID": pProjectId}, {"$set": {"BACTIVE": "Y", "DUPDATED": now_utc()}})
+    edit_log.write_edit(pDb, pProjectId, pUser, vProject["VPROJCD"], "Project", "Deleted", vProject["VPROJNM"])
+    write_audit(pDb, pUser["IUSERID"], "PROJECT_RESTORED", "PROJECT", pProjectId)
     return project_res(vProject)

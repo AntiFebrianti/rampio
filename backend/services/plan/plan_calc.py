@@ -12,16 +12,20 @@ vNO_LOGS = {"aLogs": [], "nAll": 0, "nOk": 0, "nNewAll": 0, "nNewOk": 0}
 _d = date.fromisoformat
 
 
-def _status(pProgress: int, pStart: date, pEnd: date, pToday: date) -> str:
+def _status(pProgress: int, pStart: str, pEnd: str, pToday: date) -> str:
     if pProgress >= 100:
         return "DONE"
-    if pEnd < pToday:
+    if not pStart:  # tanggalnya belum pasti
+        return "PROGRESS" if pProgress else "UPCOMING"
+    if _d(pEnd) < pToday:
         return "LATE"
-    return "PROGRESS" if pProgress > 0 or pStart <= pToday else "UPCOMING"
+    return "PROGRESS" if pProgress > 0 or _d(pStart) <= pToday else "UPCOMING"
 
 
 def _unit(pCal, pRow: dict, pToday: date) -> dict:
     """Satu bagian yang ikut dihitung. Rencana = hari kerja yang sudah lewat, hari ini belum dihitung."""
+    if not pRow["DSTART"]:
+        return {"nDays": 1, "nPlan": 0, "nDone": pRow["IPROGRESS"]}  # belum bertanggal: belum bisa disebut terlambat
     dFrom, dTo = _d(pRow["DSTART"]), _d(pRow["DEND"])
     nDays = max(1, pCal.count(dFrom, dTo))
     if pToday > dTo:
@@ -55,14 +59,14 @@ def phase_res(pCal, pPhase: dict, pMethod: str, pToday: date, pLogs: dict | None
 
 def _phase(pCal, pPhase: dict, pMethod: str, pToday: date, pLogs: dict) -> tuple[dict, list[dict]]:
     aActs, aUnits = [], []
-    for v in sorted(pPhase["AACTS"], key=lambda v: (v["DSTART"], v["DEND"], v["IACTID"])):
+    for v in sorted(pPhase["AACTS"], key=lambda v: (v["DSTART"] or "9", v["DEND"], v["IACTID"])):
         if not v["BMILE"]:
             aUnits.append(_unit(pCal, v, pToday))
         aActs.append({
             "ActId": v["IACTID"], "Name": v["VNAME"], "Pic": v["VPIC"], "Notes": v["VNOTES"], "Start": v["DSTART"], "End": v["DEND"],
-            "Days": pCal.count(_d(v["DSTART"]), _d(v["DEND"])), "Milestone": v["BMILE"], "Progress": v["IPROGRESS"], "Ver": v["IVER"],
-            "Status": _status(v["IPROGRESS"], _d(v["DSTART"]), _d(v["DEND"]), pToday),
-            "Outside": v["DSTART"] < pPhase["DSTART"] or v["DEND"] > pPhase["DEND"],
+            "Days": pCal.count(_d(v["DSTART"]), _d(v["DEND"])) if v["DSTART"] else 0, "Doc": v.get("BDOC", False), "Sign": v.get("BSIGN", False), "Milestone": v["BMILE"], "Progress": v["IPROGRESS"], "Ver": v["IVER"],
+            "Status": _status(v["IPROGRESS"], v["DSTART"], v["DEND"], pToday),
+            "Outside": bool(v["DSTART"]) and (v["DSTART"] < pPhase["DSTART"] or v["DEND"] > pPhase["DEND"]),
         })
     sMode = "ACTS" if aUnits else "LOG" if pLogs["nAll"] else "OWN"
     if not aUnits:
@@ -75,8 +79,8 @@ def _phase(pCal, pPhase: dict, pMethod: str, pToday: date, pLogs: dict) -> tuple
     return {
         "PhaseId": pPhase["IPHASEID"], "Name": pPhase["VNAME"], "Start": pPhase["DSTART"], "End": pPhase["DEND"],
         "Days": pCal.count(_d(pPhase["DSTART"]), _d(pPhase["DEND"])), "Weight": pPhase["IWEIGHT"], "Progress": nDone, "Planned": _mean(aWeighted, "nPlan"),
-        "Mode": sMode, "Logs": pLogs["aLogs"], "Reopened": bReopen, "Locked": nDone >= 100 and _d(pPhase["DEND"]) < pToday,
-        "Closed": {"By": vClose["VNAME"], "At": vClose["DAT"]} if vClose and nDone >= 100 and sMode != "ACTS" else None, "Ver": pPhase["IVER"], "Status": _status(nDone, _d(pPhase["DSTART"]), _d(pPhase["DEND"]), pToday), "Activities": aActs,
+        "Mode": sMode, "Logs": pLogs["aLogs"], "Reopened": bReopen, "Assumed": sMode == "LOG" and bool(vClose) and nDone < 100, "Locked": nDone >= 100 and _d(pPhase["DEND"]) < pToday,
+        "Closed": {"By": vClose["VNAME"], "At": vClose["DAT"]} if vClose and nDone >= 100 and sMode != "ACTS" else None, "Ver": pPhase["IVER"], "Status": _status(nDone, pPhase["DSTART"], pPhase["DEND"], pToday), "Activities": aActs,
     }, aUnits
 
 
@@ -91,7 +95,7 @@ def build(pCal, pPlan: dict, pPhases: list[dict], pToday: date, pLogs: dict[int,
         else:
             aAll += [(v["nDays"] if sMethod == "DAYS" else 1, v) for v in aUnits]
     aItems = [v for p in aOut for v in p["Activities"]] + [p for p in aOut if not p["Activities"]]
-    aNext = sorted((v for v in aItems if v.get("Milestone") and v["Progress"] < 100), key=lambda v: v["End"])
+    aNext = sorted((v for v in aItems if v.get("Milestone") and v["End"] and v["Progress"] < 100), key=lambda v: v["End"])
     dEnd, sLast = _d(pPlan["DEND"]), max((v["End"] for p in aOut for v in (p, *p["Activities"])), default="")
     return {
         "Phases": aOut,

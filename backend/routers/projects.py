@@ -30,6 +30,10 @@ class ProjectEditIn(BaseModel):
     confirm: bool = False
 
 
+class CodeIn(BaseModel):
+    code: str = Field(max_length=20)
+
+
 class ColorIn(BaseModel):
     color: str = Field("", max_length=7)  # #2563eb, atau kosong = warna awal
 
@@ -47,6 +51,22 @@ def set_color(vBody: ColorIn, vProject: dict = Depends(get_project_manage), vUse
 @router.post("")
 def create_project(vBody: ProjectIn, vAdmin: dict = Depends(get_admin)):
     return res(1, tr("OK"), svc.create_project(get_db(), vAdmin, vBody.name, vBody.code, vBody.keepMonths, vBody.logs))
+
+
+@router.get("/deleted/list")
+def list_deleted(vAdmin: dict = Depends(get_admin)):
+    return res(1, tr("OK"), svc.list_deleted(get_db()))
+
+
+@router.post("/deleted/{iDeleted}/restore")
+def restore_project(iDeleted: int, vAdmin: dict = Depends(get_admin)):
+    return res(1, tr("OK"), svc.restore_project(get_db(), vAdmin, iDeleted))
+
+
+@router.post("/{iProject}/delete")
+def delete_project(vBody: CodeIn, vProject: dict = Depends(get_project), vAdmin: dict = Depends(get_admin)):
+    svc.delete_project(get_db(), vAdmin, vProject, vBody.code)
+    return res(1, tr("OK"))
 
 
 @router.get("/{iProject}")
