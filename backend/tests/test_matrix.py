@@ -13,7 +13,7 @@ from tests.test_records import code, data, fnAdd  # noqa: F401
 
 # Boleh dibuka tanpa login. Yang memakai kunci (undangan, reset, link client, data sync) memeriksa kuncinya sendiri.
 aPUBLIC = {"/api/health", "/api/auth/status", "/api/auth/invite/check", "/api/auth/register", "/api/auth/login", "/api/auth/logout",
-           "/api/auth/reset/check", "/api/auth/reset", "/api/data/{sFile}", "/api/guest/{iLink}/open", "/api/guest/{iLink}/join", "/api/cron/trash", "/api/cron/daily"}
+           "/api/auth/reset/check", "/api/auth/forgot", "/api/auth/reset", "/api/data/{sFile}", "/api/guest/{iLink}/open", "/api/guest/{iLink}/join", "/api/cron/trash", "/api/cron/daily"}
 # Mengubah data, tetapi boleh untuk View: hanya membaca atau menandai diri sendiri
 aVIEW_POST = {"/records/{sLog}/sync", "/records/{sLog}/export"}
 # Khusus Manage / Admin
@@ -22,7 +22,7 @@ aMANAGE = {("POST", "/logs"), ("PUT", "/logs/{sLog}"), ("DELETE", "/logs/{sLog}"
            ("PUT", "/links/{iLinkId}"), ("DELETE", "/links/{iLinkId}"), ("POST", "/links/{iLinkId}/renew"), ("GET", "/files-backup"), ("POST", "/files-backup"),
            ("POST", "/files-purge"), ("GET", "/records/{sLog}/feed"), ("POST", "/records/{sLog}/feed"), ("DELETE", "/records/{sLog}/feed"), ("PUT", ""), ("PUT", "/color"),
            ("GET", "/files-usage"), ("PUT", "/plan/settings"), ("POST", "/plan/phases"), ("PUT", "/plan/phases/{iPhase}"), ("DELETE", "/plan/phases/{iPhase}"),
-           ("PUT", "/plan/logs"), ("POST", "/plan/paste"), ("GET", "/plan/templates"), ("POST", "/plan/templates"), ("DELETE", "/plan/templates/{sTemplate}"), ("POST", "/delete"),
+           ("PUT", "/plan/logs"), ("POST", "/plan/paste"), ("GET", "/plan/templates"), ("POST", "/plan/templates"), ("DELETE", "/plan/templates/{sTemplate}"), ("POST", "/delete"), ("POST", "/edits/clear"),
            ("PUT", "/reports/meeting"), ("POST", "/reports/images/{sUse}"), ("DELETE", "/reports/images/{sUse}")}
 
 
@@ -91,7 +91,7 @@ def test_view_and_edit_limits(vWorld, fnMember):
 def test_admin_only(vWorld, fnMember):
     _, vManage = fnMember("kelola", vWorld["iProject"], pAccess="MANAGE")
     for sMethod, sPath in routes():
-        if sPath.startswith("/api/users") or (sMethod, sPath) in (("POST", "/api/projects"), ("PUT", "/api/projects/{iProject}")):
+        if sPath.startswith(("/api/users", "/api/usage")) or sPath.endswith("/edits/clear") or (sMethod, sPath) in (("POST", "/api/projects"), ("PUT", "/api/projects/{iProject}")):
             assert code(vManage.request(sMethod, fill(sPath, **vWorld), json={})) == "ADMIN_ONLY", (sMethod, sPath)
 
 

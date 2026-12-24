@@ -56,7 +56,7 @@ export default function ReportSettings({ vProject }) {
         <div className={`report-thumb ${sUse.includes('_') ? 'is-photo' : ''}`}>
           {vPic && vPictures[vPic.ImageId] ? <img src={vPictures[vPic.ImageId]} alt={sName} /> : <span className="text-muted">{t('repNoImage')}</span>}
         </div>
-        <div className="min-w-0 flex-1 basis-52">
+        <div className="min-w-0">
           <b>{sName}</b>
           <p className="field-hint">{sHint}</p>
           {bMay && (
@@ -77,12 +77,13 @@ export default function ReportSettings({ vProject }) {
   }
 
   return (
-    <div className="grid gap-5">
-      <section className="card project-panel">
-        <div>
-          <h2 className="font-bold">{t('repThis', { name: vProject.Name })}</h2>
-          <p className="text-muted">{t('repThisHint')}</p>
+    <div className="report-set">
+      <section className="card report-box">
+        <div className="report-box-head">
+          <h2>{t('repThis', { name: vProject.Name })}</h2>
+          <p>{t('repThisHint')}</p>
         </div>
+        <div className="report-box-body">
         <Select sLabel={t('repMeeting')} sHint={t('repMeetingHint')} disabled={bBusy} value={vInfo.MeetingDay} onChange={(e) =>
             run(async () => {
               setInfo(await apiPut(`${sPath}/meeting`, { day: Number(e.target.value) }))
@@ -94,26 +95,42 @@ export default function ReportSettings({ vProject }) {
             </option>
           ))}
         </Select>
-        {picture('CLIENT', t('repUseCLIENT'), t('repUseCLIENTHint'), true)}
+          {picture('CLIENT', t('repUseCLIENT'), t('repUseCLIENTHint'), true)}
+        </div>
       </section>
 
-      <section className="card project-panel">
-        <div>
-          <h2 className="font-bold">{t('repAll')}</h2>
-          <p className="text-muted">{t(bAdmin ? 'repAllHint' : 'repAllView')}</p>
+      <section className="card report-box">
+        <div className="report-box-head">
+          <h2>{t('repAll')}</h2>
+          <p>{t(bAdmin ? 'repAllHint' : 'repAllView')}</p>
         </div>
-        <Notice sType="warn">{t('repAllWarn')}</Notice>
-        {picture('TEAM', t('repUseTEAM'), t('repUseTEAMHint'), bAdmin)}
-        {Object.entries(vTEMPLATES).map(([s, sTemplate]) => (
-          <div key={s} className="grid gap-4 border-t border-line pt-4">
-            <h3 className="font-bold">Template {sTemplate}</h3>
+        <div className="report-box-body">
+          <Notice sType="warn">{t('repAllWarn')}</Notice>
+          {picture('TEAM', t('repUseTEAM'), t('repUseTEAMHint'), bAdmin)}
+        </div>
+      </section>
+
+      <div className="report-wide">
+        <h2 className="text-lg font-bold">{t('repPerTemplate')}</h2>
+        <p className="text-muted">{t('repPerTemplateHint')}</p>
+      </div>
+      {Object.entries(vTEMPLATES).map(([s, sTemplate]) => (
+        <section key={s} className="card report-box">
+          <div className="report-box-head">
+            <h2>Template {sTemplate}</h2>
+          </div>
+          <div className="report-box-body">
             {picture(`COVER_${s}`, `${t('repUseCOVER')} ${sTemplate}`, t(`repCover${s}`), bAdmin)}
             {picture(`END_${s}`, `${t('repUseEND')} ${sTemplate}`, t('repEndHint'), bAdmin)}
             {picture(`PAGE_${s}`, `${t('repUsePAGE')} ${sTemplate}`, t('repUsePAGEHint'), bAdmin)}
           </div>
-        ))}
-      </section>
-      <Notice>{sError}</Notice>
+        </section>
+      ))}
+      {sError && (
+        <div className="report-wide">
+          <Notice>{sError}</Notice>
+        </div>
+      )}
 
       <input ref={vInput} type="file" accept="image/png,image/jpeg,image/webp" hidden aria-label={t('repUpload')} onChange={(e) => {
           const vFile = e.target.files[0]

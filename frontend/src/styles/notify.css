@@ -1,0 +1,19 @@
+/* =========================
+   LONCENG NOTIFIKASI. Di HP jendelanya selebar layar.
+   ========================= */
+.notify-badge { @apply pointer-events-none absolute -top-0.5 -right-0.5 min-w-[18px] rounded-full bg-(--c-s-full) px-1 text-center text-[11px] leading-[18px] font-bold text-white; }
+.notify { @apply fixed inset-x-2 top-[64px] z-30 flex max-h-[calc(100dvh-80px)] flex-col overflow-hidden rounded-2xl border border-line bg-card shadow-2xl sm:absolute sm:inset-x-auto sm:top-full sm:right-0 sm:mt-2 sm:w-[400px]; }
+.notify-head { @apply flex items-center gap-3 px-4 pt-4 pb-3; }
+.notify-list { @apply min-h-0 overflow-y-auto border-t border-line; }
+.notify-list li { @apply flex items-start border-b border-line last:border-b-0; }
+.notify-list li.is-new { @apply bg-primary-soft; }
+.notify-row { @apply flex min-w-0 flex-1 cursor-pointer items-start gap-3 py-3 pl-4 text-left; }
+.notify-row:hover .notify-text { @apply underline; }
+.notify-icon { @apply grid size-9 shrink-0 place-items-center rounded-full; }
+.notify-text { @apply block break-words; }
+.is-new .notify-text { @apply font-semibold; }
+.notify-sub { @apply block truncate text-[13px] text-muted; }
+.notify-dot { @apply grid size-11 shrink-0 cursor-pointer place-items-center; }
+.notify-dot i { @apply size-2.5 rounded-full border-2 border-muted; }
+.is-new .notify-dot i { @apply border-primary bg-primary; }
+.notify-foot { @apply flex items-center gap-1.5 border-t border-line px-3 py-2.5 whitespace-nowrap; }

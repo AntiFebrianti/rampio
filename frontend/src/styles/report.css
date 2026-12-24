@@ -24,10 +24,20 @@
 .report-row > .is-full { @apply col-span-full; }
 .report-row > .check { @apply items-start px-0; }
 .report-peek { @apply grid h-52 max-h-[42dvh] gap-3 overflow-y-auto sm:h-96; }
-.report-image { @apply flex flex-wrap items-start gap-4 border-t border-line pt-4; }
+.report-image { @apply grid content-start gap-3 border-t border-line pt-4 first:border-t-0 first:pt-0; }
+/* Properties > Report: dua kartu, lalu satu kartu untuk tiap template. Di HP semuanya ke bawah, dan pita judulnya menjadi pemisah */
+.report-set { @apply grid grid-cols-1 items-start gap-4 max-md:gap-6 lg:grid-cols-6; }
+.report-box { @apply overflow-hidden lg:col-span-3; }
+.report-wide ~ .report-box { @apply lg:col-span-2; }
+.report-wide { @apply lg:col-span-6; }
+.report-wide ~ .report-box .field-hint { @apply lg:min-h-[3lh]; } /* gambar di tiga kolom tetap sejajar */
+.report-box-head { @apply border-b border-tint-line bg-tint px-4 py-3; }
+.report-box-head h2 { @apply font-bold; }
+.report-box-head p { @apply text-[13px] text-muted; }
+.report-box-body { @apply grid gap-4 p-4; }
 .report-thumb { @apply grid h-20 w-36 shrink-0 place-items-center overflow-hidden rounded-xl border border-line bg-white p-2 text-[13px]; }
 .report-thumb img { @apply max-h-full max-w-full object-contain; }
-.report-thumb.is-photo { @apply h-auto aspect-video w-44 p-0; }
+.report-thumb.is-photo { @apply h-auto aspect-video w-full p-0; }
 .report-thumb.is-photo img { @apply size-full object-cover; }
 /* Mengatur gambar sebelum diunggah */
 .crop-frame { @apply block min-w-0 aspect-[8/3] w-full cursor-grab touch-none rounded-xl border border-line bg-white active:cursor-grabbing; }

@@ -70,11 +70,11 @@ export function autoRag(vData) {
 export const gapText = (n) => (n > 0 ? `${n}% behind plan` : n < 0 ? `${-n}% ahead of plan` : 'On plan')
 
 // =========================
-// RISK, ISSUE, OPEN ITEM. Yang ditutup sebelum periode ini hanya tampil di Detail.
+// RISK, ISSUE, OPEN ITEM. Yang ditutup hanya tampil di periode saat ditutup (disaring server).
 // =========================
 const vRANK = { Critical: 0, High: 1, Medium: 2, Low: 3 }
-export function riskRows(vData, bAll) {
-  const a = vData.Risks.filter((v) => bAll || v.Status !== 'CLOSED' || v.EndDate >= vData.From)
+export function riskRows(vData) {
+  const a = vData.Risks
   const sort = (x, y) => (x.Status === 'CLOSED') - (y.Status === 'CLOSED') || (x.TargetDate || '9').localeCompare(y.TargetDate || '9') || (vRANK[x.Priority] ?? 4) - (vRANK[y.Priority] ?? 4)
   return { aRisks: a.filter((v) => v.RiskType !== sOPEN_ITEM).sort(sort), aOpen: a.filter((v) => v.RiskType === sOPEN_ITEM).sort(sort) }
 }

@@ -11,7 +11,7 @@
 
 /* Properties: daftar bagian di kiri (di HP: di atas, dua kolom) */
 .props { @apply grid items-start gap-4 md:grid-cols-[200px_minmax(0,640px)] md:gap-6; }
-.props:has(.link-row) { @apply md:grid-cols-[200px_minmax(0,1fr)]; }
+.props:has(.link-row, .report-set) { @apply md:grid-cols-[200px_minmax(0,1fr)]; }
 .props-menu { @apply grid grid-cols-2 gap-1 md:grid-cols-1; }
 .props-menu a { @apply flex min-h-11 shrink-0 items-center gap-2.5 rounded-[9px] px-3 font-semibold whitespace-nowrap text-muted hover:bg-hover hover:text-ink md:min-h-[38px]; }
 .props-menu a.active { @apply bg-tint text-ink; }

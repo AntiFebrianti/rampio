@@ -13,7 +13,8 @@
 .avatar-button:hover .avatar { @apply bg-primary text-white; }
 @variant max-sm {
   .navbar-side .btn-icon { @apply w-9; }
-  .navbar-side .segmented button { @apply px-2; }
+  .navbar-side > .segmented button { @apply px-2; }
+  .navbar-side > .segmented button[aria-pressed="true"] { @apply hidden; } /* HP: cukup satu tombol untuk pindah ke bahasa lain */
 }
 
 .project-code { @apply rounded-[7px] bg-(--p) px-2.5 py-0.5 font-bold text-(--p-ink); }

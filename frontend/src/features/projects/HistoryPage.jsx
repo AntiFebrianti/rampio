@@ -3,11 +3,14 @@
 // =========================
 import { useState } from 'react'
 import { useOutletContext } from 'react-router-dom'
+import { useAuth } from '../../shared/AuthContext.jsx'
 import { formatDateTime } from '../../shared/format.js'
+import Icon from '../../shared/Icon.jsx'
 import { usePrefs } from '../../shared/PrefsContext.jsx'
 import DataTable from '../../shared/table/DataTable.jsx'
 import useServerTable from '../../shared/table/useServerTable.js'
-import { Notice } from '../../shared/ui.jsx'
+import { Button, Notice } from '../../shared/ui.jsx'
+import ClearHistory from './ClearHistory.jsx'
 
 // Tanggal menurut jam user. nAdd 1 = sampai akhir hari itu.
 function dayStart(sDay, nAdd) {
@@ -20,6 +23,8 @@ const clip = (s) => s && <span className="line-clamp-4">{s}</span>
 export default function HistoryPage() {
   const { t } = usePrefs()
   const { vProject } = useOutletContext()
+  const { bAdmin } = useAuth()
+  const [bClear, setClear] = useState(false)
   const [sFrom, setFrom] = useState('')
   const [sTo, setTo] = useState('')
   const vRange = new URLSearchParams()
@@ -37,9 +42,19 @@ export default function HistoryPage() {
 
   return (
     <main className="page">
-      <div>
-        <h1 className="page-title">History</h1>
-        <p className="text-muted">{t('historyHint')}</p>
+      <div className="page-head">
+        <div className="min-w-0 flex-1 basis-60">
+          <h1 className="page-title">History</h1>
+          <p className="text-muted">
+            {t('historyHint')} {t('hcAuto', { n: vProject.KeepMonths })}
+          </p>
+        </div>
+        {bAdmin && (
+          <Button sKind="plain" onClick={() => setClear(true)}>
+            <Icon sName="trash" />
+            {t('hcTitle')}
+          </Button>
+        )}
       </div>
       <Notice>{vTable.sError}</Notice>
       {!vTable.bReady && !vTable.sError && <p className="text-muted">{t('loading')}</p>}
@@ -51,6 +66,16 @@ export default function HistoryPage() {
             <input type="date" className="field-input" aria-label={t('dateTo')} title={t('dateTo')} min={sFrom || undefined} value={sTo} onChange={(e) => setTo(e.target.value)} />
           </span>
         </DataTable>
+      )}
+      {bClear && (
+        <ClearHistory
+          iProject={vProject.ProjectId}
+          onDone={() => {
+            setClear(false)
+            vTable.reload()
+          }}
+          onClose={() => setClear(false)}
+        />
       )}
     </main>
   )

@@ -7,6 +7,7 @@ from core.database import sCOL_MEMBERS, sCOL_PROJECTS, sCOL_USERS
 from core.errors import AppError
 from core.sequence import next_seq
 from core.timeutil import now_utc
+from services.notify import notify_service
 
 aORDER = ("PENDING", "ACTIVE", "REJECTED")
 sNONE = "NONE"
@@ -61,6 +62,7 @@ def set_access(pDb, pAdmin: dict, pUserId: int, pChanges: dict[int, str]) -> lis
     if vUser["VSTATUS"] != "ACTIVE":
         pDb[sCOL_USERS].update_one({"IUSERID": pUserId}, {"$set": {"VSTATUS": "ACTIVE", "DUPDATED": dNow}})
         write_audit(pDb, pAdmin["IUSERID"], "USER_APPROVED", "USER", pUserId)
+        notify_service.resolve(pDb, "REGISTER", pUserId)
     write_audit(pDb, pAdmin["IUSERID"], "ACCESS_CHANGED", "USER", pUserId, pChanges)
     return list_users(pDb)
 
@@ -93,4 +95,5 @@ def reject(pDb, pAdmin: dict, pUserId: int) -> list[dict]:
                                {"$set": {"VSTATUS": "REJECTED", "DUPDATED": dNow}, "$inc": {"ISESSVER": 1}})
     pDb[sCOL_MEMBERS].update_many({"IUSERID": pUserId}, {"$set": {"BACTIVE": "N", "DUPDATED": dNow}})
     write_audit(pDb, pAdmin["IUSERID"], "USER_REJECTED", "USER", pUserId)
+    notify_service.resolve(pDb, "REGISTER", pUserId)
     return list_users(pDb)

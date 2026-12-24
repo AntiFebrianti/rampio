@@ -33,6 +33,10 @@ class LoginIn(BaseModel):
     password: str = Field(min_length=1, max_length=128)
 
 
+class ForgotIn(BaseModel):
+    identity: str = Field(min_length=1, max_length=200)
+
+
 class PasswordIn(BaseModel):
     oldPassword: str = Field(min_length=1, max_length=128)
     newPassword: str = Field(max_length=128)
@@ -114,6 +118,12 @@ def get_alias(vUser: dict = Depends(get_user)):
 @router.put("/alias")
 def set_alias(vBody: AliasIn, vUser: dict = Depends(get_user)):
     pic_service.set_alias(get_db(), vUser, vUser["IUSERID"], vBody.text, vBody.fix)
+    return res(1, tr("OK"))
+
+
+@router.post("/forgot")
+def forgot(vBody: ForgotIn):
+    reset_service.ask_help(get_db(), vBody.identity)
     return res(1, tr("OK"))
 
 

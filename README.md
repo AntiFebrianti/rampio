@@ -129,6 +129,19 @@ Menu **Planning > Risk & Issue**, untuk risk, issue, dan open item yang masuk ke
 
 Setiap dini hari Vercel memanggil `/api/cron/daily` (jadwal di `backend/vercel.json`) untuk mencatat progress hari yang baru selesai ke `MYDFMESH_TXNDAILY`, sekitar 70 KB per project per tahun. Laporan bulan lalu memakai catatan ini.
 
+## Notifikasi
+
+Lonceng di sebelah tombol tema. Satu baris per penerima di `MYDFMESH_TXNNOTIFS`, dihapus setelah 30 hari. Client tidak mendapat notifikasi.
+
+- **Admin**: lupa password, pendaftaran baru, ruang simpan mulai penuh.
+- **Edit, Manage, Admin**: data baru di log issue dan Risk & Issue, yang dibuka lagi atau gagal lagi, yang melewati Due Date, dan fase tes yang lewat jadwal tetapi belum 100% dikonfirmasi. Skenario baru tidak dikabarkan. Kejadian yang sama digabung selama belum dibaca.
+- Due Date, jadwal, dan ruang simpan diperiksa sekali sehari oleh `/api/cron/daily`.
+
+## Usage dan History
+
+- **Usage** (Admin): MongoDB dari 512 MB (semua database di cluster) dan Cloudinary dari kredit bulanannya. Hijau di bawah 60%, kuning 60%, merah 80%. Pemakaian Vercel dilihat di vercel.com.
+- **History > Hapus riwayat lama** (Admin): semua riwayat sebelum satu tanggal. Penghapusannya sendiri tetap tercatat.
+
 ## Cadangan database
 
 Atlas gratis tidak punya cadangan otomatis. Dari folder backend, di laptop:

@@ -15,6 +15,7 @@ import ProjectPage from './features/projects/ProjectPage.jsx'
 import PropertiesPage from './features/projects/PropertiesPage.jsx'
 import ProjectsPage from './features/projects/ProjectsPage.jsx'
 import RecordPage from './features/records/RecordPage.jsx'
+import UsagePage from './features/usage/UsagePage.jsx'
 import UsersPage from './features/users/UsersPage.jsx'
 import AppLayout from './shared/AppLayout.jsx'
 import RequireAuth, { RequireAdmin } from './shared/RequireAuth.jsx'
@@ -48,6 +49,7 @@ export default function App() {
             </Route>
             <Route element={<RequireAdmin />}>
               <Route path="/users" element={<UsersPage />} />
+              <Route path="/usage" element={<UsagePage />} />
             </Route>
           </Route>
         </Route>

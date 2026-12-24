@@ -14,7 +14,8 @@ from core.errors import AppError
 from core.settings import get_settings
 from core.timeutil import now_utc
 from services.auth.auth_service import set_password
-from services.auth.user_common import require_strong_password
+from services.auth.user_common import find_by_identity, require_strong_password
+from services.notify import notify_service
 
 nHOURS = 24
 _reKEY = re.compile(r"^(\d{1,9})-(\d{10})-([\w-]{24})$")
@@ -44,8 +45,16 @@ def find_user(pDb, pKey: str) -> dict:
     return vUser
 
 
+def ask_help(pDb, pIdentity: str) -> None:
+    """Dari halaman masuk. Jawabannya selalu sama, supaya tidak bisa dipakai menebak akun mana yang ada. Diminta berkali-kali = tetap satu notifikasi."""
+    vUser = find_by_identity(pDb, pIdentity)
+    if vUser and vUser["VSTATUS"] == "ACTIVE" and vUser["BACTIVE"] == "Y":
+        notify_service.user_event(pDb, "RESET", vUser)
+
+
 def reset(pDb, pKey: str, pPassword: str) -> None:
     vUser = find_user(pDb, pKey)
     require_strong_password(pPassword, vUser["VUSERNAME"])
     set_password(pDb, vUser["IUSERID"], pPassword)
+    notify_service.resolve(pDb, "RESET", vUser["IUSERID"])
     write_audit(pDb, vUser["IUSERID"], "PASSWORD_RESET", "USER", vUser["IUSERID"])

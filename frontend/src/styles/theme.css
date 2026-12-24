@@ -42,7 +42,7 @@
   --c-purple-bg: #eee6fd; --c-purple-ink: #5b34ad;
   --c-gray-bg: #e8eaee; --c-gray-ink: #454d5a;
   /* Warna penuh untuk grafik ringkasan log */
-  --c-s-pass: #1c9a5b; --c-s-wait: #3b7bf0; --c-s-problem: #e0632a; --c-s-none: #a9b1be; --c-s-closed: #d3d8e0;
+  --c-s-pass: #1c9a5b; --c-s-wait: #3b7bf0; --c-s-problem: #e0632a; --c-s-none: #a9b1be; --c-s-closed: #d3d8e0; --c-s-warn: #e0a800; --c-s-full: #d13434;
 }
 
 :root[data-theme="dark"] {
@@ -64,5 +64,5 @@
   --c-blue-bg: #1b2f57; --c-blue-ink: #a9c6ff;
   --c-purple-bg: #33245a; --c-purple-ink: #ccb6ff;
   --c-gray-bg: #303641; --c-gray-ink: #c2c9d4;
-  --c-s-pass: #2fae6e; --c-s-wait: #5b8dff; --c-s-problem: #ec7a45; --c-s-none: #6d7788; --c-s-closed: #434b59;
+  --c-s-pass: #2fae6e; --c-s-wait: #5b8dff; --c-s-problem: #ec7a45; --c-s-none: #6d7788; --c-s-closed: #434b59; --c-s-warn: #e3b93a; --c-s-full: #d84a4a;
 }

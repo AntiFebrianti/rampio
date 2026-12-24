@@ -1,8 +1,9 @@
 # =========================
 # ENDPOINT PROJECT (/api/projects)
 # =========================
-from datetime import datetime
+from datetime import date, datetime, time
 from typing import Literal
+from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, Field
@@ -11,6 +12,7 @@ from core.auth_deps import get_admin, get_project, get_project_manage, get_user
 from core.database import get_db
 from core.i18n import tr
 from core.response import res
+from core.settings import get_settings
 from services.project import backup_status, edit_log, trash
 from services.project import project_service as svc
 
@@ -32,6 +34,11 @@ class ProjectEditIn(BaseModel):
 
 class CodeIn(BaseModel):
     code: str = Field(max_length=20)
+
+
+class ClearIn(BaseModel):
+    before: date  # riwayat sebelum tanggal ini. Tanggalnya sendiri tidak ikut
+    confirm: bool = False
 
 
 class ColorIn(BaseModel):
@@ -99,6 +106,12 @@ def backup_state(vAdmin: dict = Depends(get_admin)):
 def list_edits(sort: Literal["Time", "Id", "Field", "User"] = "Time", desc: bool = True, offset: int = Query(0, ge=0, le=10**9), limit: int = Query(50, ge=1, le=500),
                vFind: dict = Depends(_find), vProject: dict = Depends(get_project)):
     return res(1, tr("OK"), edit_log.list_edits(get_db(), vProject["IPROJID"], vFind, sort, desc, offset, limit))
+
+
+@router.post("/{iProject}/edits/clear")
+def clear_edits(vBody: ClearIn, vProject: dict = Depends(get_project), vAdmin: dict = Depends(get_admin)):
+    dUntil = datetime.combine(vBody.before, time(), ZoneInfo(get_settings().APP_TIMEZONE))
+    return res(1, tr("OK"), edit_log.clear_before(get_db(), vAdmin, vProject, dUntil, vBody.before.isoformat(), vBody.confirm))
 
 
 @router.get("/{iProject}/edits/choices")

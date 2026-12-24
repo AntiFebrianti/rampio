@@ -2,6 +2,7 @@
 // USER & AKSES (Admin). Dua sudut pandang: per user (project apa saja) dan per project (siapa saja).
 // =========================
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { apiFetch, apiPost, apiPut } from '../../shared/api.service.js'
 import { useAuth } from '../../shared/AuthContext.jsx'
 import Icon from '../../shared/Icon.jsx'
@@ -28,6 +29,7 @@ export default function UsersPage() {
   const [sTeam, setTeam] = useState('')
   const [vName, setName] = useState(null) // { vUser } alias yang diubah, atau {} untuk label tim
   const [vReset, setReset] = useState(null) // user yang dibuatkan link reset password
+  const [vParams, setParams] = useSearchParams()
   const [bInvite, setInvite] = useState(false)
   const [vAsk, setAsk] = useState(null) // tindakan yang menunggu persetujuan: { sKind, vUser }
   const { sError, runLoad } = useAction()
@@ -41,6 +43,18 @@ export default function UsersPage() {
       setUsers(aList)
     })
   }, [runLoad])
+
+  // Dari lonceng: ?reset=ID membuka link reset, ?approve=ID membuka persetujuan. Yang sudah ditangani cukup terlihat di daftarnya.
+  const iReset = Number(vParams.get('reset'))
+  const iApprove = Number(vParams.get('approve'))
+  useEffect(() => {
+    if (!aUsers || (!iReset && !iApprove)) return
+    const vFound = aUsers.find((v) => v.UserId === (iReset || iApprove))
+    if (vFound && iReset && vFound.Status === 'ACTIVE') setReset(vFound)
+    else if (vFound && iApprove && vFound.Status === 'PENDING') setEdit({ vUser: vFound })
+    else toast(t('ntHandled'), 'warn')
+    setParams({}, { replace: true })
+  }, [aUsers, iReset, iApprove, setParams, toast, t])
 
   function ask(sKind, vUser) {
     setError('')
@@ -148,7 +162,7 @@ export default function UsersPage() {
         />
       )}
       {vName && <NameDialog vUser={vName.vUser} vSample={aUsers.find((v) => v.UserId === vMe?.UserId) ?? aUsers[0]} sTeam={sTeam} onSave={saveName} onClose={() => setName(null)} />}
-      {vEdit?.vUser && (
+      {vEdit?.vUser && aProjects && (
         <AccessDialog
           sTitle={vEdit.vUser.DisplayName}
           sHint={vEdit.vUser.Status === 'ACTIVE' ? vEdit.vUser.Email : t('approveHint')}

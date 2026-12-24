@@ -22,3 +22,5 @@
 @import "./excel.css" layer(components);
 @import "./files.css" layer(components);
 @import "./guest.css" layer(components);
+@import "./notify.css" layer(components);
+@import "./usage.css" layer(components);

@@ -9,6 +9,7 @@ import { markActive } from '../../shared/idle.js'
 import { usePrefs } from '../../shared/PrefsContext.jsx'
 import { Button, Field, Notice } from '../../shared/ui.jsx'
 import useAction from '../../shared/useAction.js'
+import ForgotPassword from './ForgotPassword.jsx'
 
 export default function LoginPage() {
   const { t } = usePrefs()
@@ -16,6 +17,7 @@ export default function LoginPage() {
   const { bBusy, sError, run } = useAction(true)
   const [sIdentity, setIdentity] = useState('')
   const [sPassword, setPassword] = useState('')
+  const [bForgot, setForgot] = useState(false)
 
   function submit(e) {
     e.preventDefault()
@@ -27,6 +29,13 @@ export default function LoginPage() {
       () => setPassword(''),
     )
   }
+
+  if (bForgot)
+    return (
+      <AuthLayout sTitle={t('fgTitle')}>
+        <ForgotPassword sStart={sIdentity} onBack={() => setForgot(false)} />
+      </AuthLayout>
+    )
 
   return (
     <AuthLayout sTitle={t('signIn')}>
@@ -40,7 +49,9 @@ export default function LoginPage() {
         </Button>
       </form>
       <div className="auth-foot">
-        <span>{t('forgot')}</span>
+        <button type="button" className="link" onClick={() => setForgot(true)}>
+          {t('fgTitle')}?
+        </button>
       </div>
     </AuthLayout>
   )

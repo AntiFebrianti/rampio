@@ -2,7 +2,7 @@
 // HALAMAN SEBUAH LOG: SIT, UAT, List Issue, Training, dan lainnya. Bentuknya disusun kinds.js dari pengaturan log.
 // ?open=MYF-ISS-0001 di alamat membuka datanya langsung
 // =========================
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useOutletContext, useParams, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../../shared/AuthContext.jsx'
 import Icon from '../../shared/Icon.jsx'
@@ -123,7 +123,8 @@ function LogPage({ vLog }) {
     }
   }
 
-  const { setCell } = vData
+  const { setCell, load: reload } = vData
+  const vTried = useRef('')
   const open = useCallback(
     (pRow, pPreset) => {
       setDialog({ sType: 'FORM', vRow: pRow, vPreset: pPreset })
@@ -135,10 +136,15 @@ function LogPage({ vLog }) {
   useEffect(() => {
     if (!sOpenId || !vData.aRows) return
     const vFound = vData.aRows.find((v) => v.Id === sOpenId)
+    if (!vFound && vTried.current !== sOpenId) {
+      vTried.current = sOpenId // mungkin baru saja ditambahkan orang lain: ambil ulang sekali
+      reload()
+      return
+    }
     if (vFound) open(vFound)
     else toast(t('idMissing', { id: sOpenId }), 'warn')
     setParams({}, { replace: true })
-  }, [sOpenId, vData.aRows, open, setParams, toast, t])
+  }, [sOpenId, vData.aRows, open, reload, setParams, toast, t])
 
   async function saveForm(pBase, pValues, pPictures) {
     if (vOpen) return saved(await vData.update(pBase, pValues))

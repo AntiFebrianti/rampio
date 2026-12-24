@@ -2,8 +2,9 @@
 // KERANGKA SETELAH MASUK: navbar + isi halaman. Menu di dalam project ada di features/projects/ProjectMenu.jsx
 // =========================
 import { useState } from 'react'
-import { Link, NavLink, Outlet } from 'react-router-dom'
+import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
 import AccountDialog from '../features/auth/AccountDialog.jsx'
+import NotifyBell from '../features/notify/NotifyBell.jsx'
 import { initials } from '../features/users/access.js'
 import { useAuth } from './AuthContext.jsx'
 import { sNAME } from './brand.js'
@@ -13,10 +14,13 @@ import Menu from './Menu.jsx'
 import { usePrefs } from './PrefsContext.jsx'
 import { ProjectsProvider } from './ProjectsContext.jsx'
 import Toggles from './Toggles.jsx'
+import useMobile from './useMobile.js'
 
 export default function AppLayout() {
   const { t } = usePrefs()
   const { vUser, bAdmin, logout } = useAuth()
+  const navigate = useNavigate()
+  const bMobile = useMobile()
   const [sAccount, setAccount] = useState('') // PROFILE | PASSWORD
   return (
     <ProjectsProvider>
@@ -29,9 +33,11 @@ export default function AppLayout() {
             Projects
           </NavLink>
           {bAdmin && <NavLink to="/users">Users</NavLink>}
+          {bAdmin && !bMobile && <NavLink to="/usage">Usage</NavLink>}
         </nav>
         <div className="navbar-side">
           <Toggles />
+          <NotifyBell />
           <Menu
             sAvatar={initials(vUser)}
             sLabel={t('account')}
@@ -45,6 +51,7 @@ export default function AppLayout() {
             aItems={[
               { sIcon: 'user-check', sText: t('profile'), onClick: () => setAccount('PROFILE') },
               { sIcon: 'lock', sText: t('changePassword'), onClick: () => setAccount('PASSWORD') },
+              ...(bAdmin && bMobile ? [{ sIcon: 'disk', sText: 'Usage', onClick: () => navigate('/usage') }] : []), // di HP navbar tidak cukup lebar
               { sIcon: 'logout', sText: t('signOut'), onClick: () => logout().catch(() => {}) },
             ]}
           />

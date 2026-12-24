@@ -67,6 +67,16 @@ def write_edits(pDb, pProjectId: int, pUser: dict, pEdits: list[tuple], pVia: st
              lambda: pDb[sCOL_PROJECTS].update_one({"IPROJID": pProjectId}, {"$set": {"DLASTUSED": dNow}}))
 
 
+def clear_before(pDb, pUser: dict, pProject: dict, pUntil: datetime, pDay: str, pConfirm: bool) -> dict:
+    """Dihapus sendiri oleh Admin. Tanpa pConfirm hanya dihitung. Penghapusannya selalu tercatat, jadi tidak ada riwayat yang hilang diam-diam."""
+    vOld = {"IPROJID": pProject["IPROJID"], "DLOGDT": {"$lt": pUntil}}
+    if not pConfirm:
+        return {"Count": pDb[sCOL_EDITS].count_documents(vOld)}
+    nGone = pDb[sCOL_EDITS].delete_many(vOld).deleted_count
+    write_edit(pDb, pProject["IPROJID"], pUser, "History", "Deleted", f"{nGone} entries before {pDay}", "")
+    return {"Count": nGone}
+
+
 vCOLUMNS = {"Time": "DLOGDT", "Id": "VITEMID", "Field": "VFIELD", "User": "VACTORNM"}  # yang bisa disaring atau diurutkan
 nCHOICES = 1000
 

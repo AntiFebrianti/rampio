@@ -13,6 +13,7 @@ from core.timeutil import now_utc, today
 from services.auth.pic_service import pic_name
 from services.guest import guest_rules
 from services.master.value_service import learn
+from services.notify import notify_service
 from services.plan.plan_logs import check_open
 from services.project import edit_log
 from services.record import date_rules, link_service
@@ -139,6 +140,7 @@ def insert(pDb, pUser: dict, pProject: dict, pKind: Kind, pRows: list[tuple[dict
     aDocs = build_docs(pDb, pUser, pProject, pKind, pRows)
     pDb[pKind.sCol].insert_many(aDocs)
     edit_log.write_edits(pDb, pProject["IPROJID"], pUser, [(v[pKind.sCodeDb], "Created", "", v["VTITLE"]) for v in aDocs], pVia)
+    notify_service.rows_added(pDb, pUser, pProject, pKind, aDocs)
     return aDocs
 
 
@@ -194,6 +196,7 @@ def store(pDb, pUser: dict, pProject: dict, pKind: Kind, pRow: dict, pNow: dict,
     if not pDb[pKind.sCol].update_one({pKind.sIdDb: iRow, "BACTIVE": "Y", **vSeen}, vUpdate).matched_count:
         raise _conflict(pKind, find_row(pDb, pProject, pKind, iRow), list(vNew))
     edit_log.write_edits(pDb, pProject["IPROJID"], pUser, [(vRow[pKind.sCodeDb], vFields[s].sLabel, pNow[s], v) for s, v in vNew.items()], pVia)
+    notify_service.row_changed(pDb, pUser, pProject, pKind, vRow, pNow, pAll)
     aRounds = [*(vRow.get("AROUNDS") or []), *([pRound] if pRound else [])]
     return row_res(pKind, {**vRow, **vSet, "AROUNDS": aRounds})
 

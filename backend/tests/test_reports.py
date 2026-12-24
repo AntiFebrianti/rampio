@@ -3,7 +3,7 @@
 # =========================
 import pytest
 
-from core.database import sCOL_DAILY, sCOL_LOGS, sCOL_REPIMGS, sCOL_REPORTS
+from core.database import sCOL_DAILY, sCOL_ISSUES, sCOL_LOGS, sCOL_REPIMGS, sCOL_REPORTS
 from scripts import backup, restore
 from scripts.migrate_logs import migrate
 from services.plan import plan_service
@@ -51,13 +51,19 @@ def test_period_uses_the_record_of_that_night(vRep, vAdmin, vDb):
         assert code(vAdmin.get(f"{sUrl}/data?{s}")) == "REP_PERIOD"
 
 
-def test_risks_up_to_the_period(vRep, vAdmin):
+def test_risks_up_to_the_period(vRep, vAdmin, vDb):
     iOne, sUrl, *_ = vRep
     data(vAdmin.post(f"/api/projects/{iOne}/logs/risk"))
     data(risk(vAdmin, iOne, RaisedDate="2027-01-07", Impact="UAT mundur"))
     data(risk(vAdmin, iOne, RaisedDate="2027-01-13", RiskType="Open Item"))
     aRisks = data(vAdmin.get(sUrl + sGET))["Risks"]
     assert [(r["Title"], r["RiskType"], r["Impact"]) for r in aRisks] == [("Data harga 2027", "Issue", "UAT mundur")]
+    # Ditutup di periode ini: tampil sebagai Closed. Periode sebelumnya masih terbuka, periode sesudahnya tidak tampil lagi
+    vDb[sCOL_ISSUES].update_one({"IISSUEID": 1}, {"$set": {"VSTATUS": "CLOSED", "VENDDT": "2027-01-10"}})
+    fnShow = lambda a, b: [(r["Status"], r["EndDate"]) for r in data(vAdmin.get(f"{sUrl}/data?type=CUSTOM&from={a}&to={b}"))["Risks"]]
+    assert fnShow("2027-01-06", "2027-01-12") == [("CLOSED", "2027-01-10")] and fnShow("2027-01-06", "2027-01-09") == [("OPEN", "")]
+    assert [s for s, _ in fnShow("2027-01-13", "2027-01-19")] == ["OPEN"]  # tinggal open item
+    vDb[sCOL_ISSUES].update_one({"IISSUEID": 1}, {"$set": {"VSTATUS": "OPEN", "VENDDT": ""}})
     vLog = next(x for x in data(vAdmin.get(f"/api/projects/{iOne}/logs")) if x["Code"] == "RSK")
     data(vAdmin.put(f"/api/projects/{iOne}/logs/RSK/fields", json={"labels": {}, "hidden": [*vLog["Hidden"], "Impact"], "custom": []}))
     assert data(vAdmin.get(sUrl + sGET))["Risks"][0]["Impact"] == ""  # field yang disembunyikan tidak sampai ke laporan

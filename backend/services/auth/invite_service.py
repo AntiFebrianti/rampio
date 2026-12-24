@@ -12,6 +12,7 @@ from core.database import sCOL_CONFIGS
 from core.errors import AppError
 from core.timeutil import now_utc
 from services.auth import auth_service
+from services.notify import notify_service
 
 nDAYS = 3
 sPREFIX = "INVITE_"
@@ -45,7 +46,8 @@ def register(pDb, pKey: str, pUsername: str, pName: str, pEmail: str, pPassword:
     if not vInvite:
         raise AppError(400, "INVITE_INVALID")
     try:
-        auth_service.register(pDb, pUsername, pName, pEmail, pPassword, pLang)
+        vUser = auth_service.register(pDb, pUsername, pName, pEmail, pPassword, pLang)
     except Exception:
         pDb[sCOL_CONFIGS].insert_one(vInvite)
         raise
+    notify_service.user_event(pDb, "REGISTER", vUser)

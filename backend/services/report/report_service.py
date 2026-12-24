@@ -14,7 +14,7 @@ from pymongo.errors import DuplicateKeyError
 from core.database import sCOL_ISSUES, sCOL_LOGS, sCOL_PROJECTS, sCOL_REPORTS
 from core.errors import AppError
 from core.sequence import next_seq
-from core.timeutil import now_utc, today
+from core.timeutil import now_utc, to_wib, today
 from services.plan import plan_daily
 from services.plan.plan_service import get_plan
 from services.project import edit_log
@@ -82,17 +82,21 @@ def _past(pPlan: dict, pRecord: dict) -> None:
     pPlan["Summary"]["Current"] = [p["Name"] for p in pPlan["Phases"] if p["Status"] in ("PROGRESS", "LATE")]
 
 
-def _risks(pDb, pProject: dict, pTo: str) -> list[dict]:
-    """Semua risk, issue, dan open item yang sudah ada sampai akhir periode. Field yang disembunyikan di pengaturan log tidak ikut."""
+def _risks(pDb, pProject: dict, pFrom: str, pTo: str) -> list[dict]:
+    """Yang masih terbuka di periode ini, dan yang ditutup di periode ini. Yang ditutup sebelumnya tidak tampil lagi; yang baru ditutup sesudahnya masih terbuka saat itu.
+    Field yang disembunyikan di pengaturan log tidak ikut."""
     vLog = pDb[sCOL_LOGS].find_one({"IPROJID": pProject["IPROJID"], "VTYPE": sRISK})
     if not vLog:
         return []
     vKind, aOut = kind_of(vLog), []
     for v in pDb[sCOL_ISSUES].find({"IPROJID": pProject["IPROJID"], "VKIND": vLog["VLOGCD"], "BACTIVE": "Y"}).sort("INUMBER", 1):
         vRow = {s: "" if s in vKind.aHidden else x for s, x in values_of(vKind, v).items()}
-        if (vRow["RaisedDate"] or "0") <= pTo:
+        sEnd = v.get("VENDDT") or to_wib(v["DUPDATED"]).date().isoformat() if vRow["Status"] == "CLOSED" else ""
+        if sEnd > pTo:
+            vRow["Status"], sEnd = "OPEN", ""
+        if (vRow["RaisedDate"] or "0") <= pTo and (not sEnd or sEnd >= pFrom):
             aOut.append({"Id": v["VISSUECD"], **{s: vRow[s] for s in ("RiskType", "Title", "Description", "AssignedParty", "RaisedParty", "RaisedDate", "TargetDate", "Impact", "Solution",
-                                                                      "Priority", "Status", "PicSolving", "Remarks")}, "EndDate": v.get("VENDDT") or ""})
+                                                                      "Priority", "Status", "PicSolving", "Remarks")}, "EndDate": sEnd})
     return aOut
 
 
@@ -113,7 +117,7 @@ def build(pDb, pProject: dict, pType: str, pFrom: date, pTo: date) -> dict:
     vDraft = pDb[sCOL_REPORTS].find_one({**vWhere, "IREV": nDRAFT})
     aSent = list(pDb[sCOL_REPORTS].find({**vWhere, "IREV": {"$gt": nDRAFT}}, {"BSLIDES": 0, "OCONTENT": 0}).sort("IREV", 1))
     return {"Type": pType, "From": vKey["DFROM"], "To": vKey["DTO"], "Plan": vPlan, "Before": vBefore["Progress"] if vBefore else None, "BeforeDay": vBefore["Day"] if vBefore else "",
-            "RecordDay": vRecord["Day"] if vRecord else "", "NoRecord": bNone, "FirstRecord": plan_daily.first_day(pDb, pProject["IPROJID"]) if bNone else "", "Risks": _risks(pDb, pProject, vKey["DTO"]),
+            "RecordDay": vRecord["Day"] if vRecord else "", "NoRecord": bNone, "FirstRecord": plan_daily.first_day(pDb, pProject["IPROJID"]) if bNone else "", "Risks": _risks(pDb, pProject, vKey["DFROM"], vKey["DTO"]),
             "Content": vDraft["OCONTENT"] if vDraft else None, "Ver": vDraft["IVER"] if vDraft else 0, "DraftBy": vDraft["VEDITOR"] if vDraft else "", "Sent": [_res(v) for v in aSent]}
 
 

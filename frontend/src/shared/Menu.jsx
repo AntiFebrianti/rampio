@@ -1,23 +1,15 @@
 // Tombol dengan menu kecil di bawahnya. sAvatar = tombolnya inisial nama, dan vHead = isi di atas menunya. aItems = [{ sIcon, sText, onClick }]. Tertutup dengan memilih, klik di luar, atau Esc.
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import Icon from './Icon.jsx'
 import { Button } from './ui.jsx'
+import useOutside from './useOutside.js'
 
 export default function Menu({ sIcon, sLabel, sAvatar, vHead, aItems, bBusy }) {
   const vBox = useRef(null)
   const [bOpen, setOpen] = useState(false)
 
-  useEffect(() => {
-    if (!bOpen) return
-    const outside = (e) => !vBox.current?.contains(e.target) && setOpen(false)
-    const key = (e) => e.key === 'Escape' && setOpen(false)
-    document.addEventListener('pointerdown', outside)
-    document.addEventListener('keydown', key)
-    return () => {
-      document.removeEventListener('pointerdown', outside)
-      document.removeEventListener('keydown', key)
-    }
-  }, [bOpen])
+  const close = useCallback(() => setOpen(false), [])
+  useOutside(vBox, bOpen, close)
 
   return (
     <div ref={vBox} className="relative">

@@ -70,6 +70,11 @@ aSCHEMA = [
     ("TXNREPIMGS", "IIMGID", "XFMREPIMG_PK", True, [
         _ix("IX_TXNREPIMGS_FMESH_1", ["IPROJID"]),
     ]),
+    ("TXNNOTIFS", "INOTIFID", "XFMNOTIF_PK", True, [
+        _ix("IX_TXNNOTIFS_FMESH_1", ["IUSERID", "DCREATED"]),
+        _ix("IX_TXNNOTIFS_FMESH_2", ["VTYPE", "VKEY"]),
+        _ix("IX_TXNNOTIFS_FMESH_3", ["IPROJID"]),
+    ]),
     ("TXNEDITING", "VCLIENTID", "XFMEDITG_PK", False, [
         _ix("IX_TXNEDITING_FMESH_1", ["IPROJID", "DEXPIRES"]),
     ]),

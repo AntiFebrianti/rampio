@@ -1,0 +1,14 @@
+/* Usage: kartu MongoDB dan Cloudinary */
+.usage-card { @apply grid gap-4 p-5; }
+.usage-donut { @apply relative grid size-28 shrink-0 place-items-center; }
+.usage-donut svg { @apply absolute inset-0; }
+.usage-donut b { @apply text-lg; }
+.usage-donut circle { @apply fill-none stroke-(--c-gray-bg) stroke-[9]; }
+.usage-donut .is-used { @apply [stroke-linecap:round]; }
+.usage-donut.is-green .is-used { @apply stroke-(--c-s-pass); }
+.usage-donut.is-yellow .is-used { @apply stroke-(--c-s-warn); }
+.usage-donut.is-red .is-used { @apply stroke-(--c-s-full); }
+.usage-parts { @apply grid border-t border-line; }
+.usage-parts > div { @apply flex justify-between gap-4 border-b border-line py-2 last:border-b-0 last:pb-0; }
+.usage-parts dt { @apply min-w-0 text-muted; }
+.usage-parts dd { @apply shrink-0 text-right font-semibold; }

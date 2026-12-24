@@ -19,6 +19,7 @@ export default function useServerTable(sPath, sExtra = '') {
   const [nSize, setSizeValue] = usePageSize()
   const [nMore, setMore] = useState(0)
   const [vData, setData] = useState(null)
+  const [nTurn, setTurn] = useState(0)
   const [vChoices, setChoices] = useState({})
   const [sOldExtra, setOldExtra] = useState(sExtra)
 
@@ -53,13 +54,14 @@ export default function useServerTable(sPath, sExtra = '') {
     return () => {
       bOld = true
     }
-  }, [sPath, sFind, sPage, runLoad])
+  }, [sPath, sFind, sPage, nTurn, runLoad])
 
   const load = useCallback((sKey) => apiFetch(`${sPath}/choices?column=${sKey}&${sFind}`).then((a) => setChoices((v) => ({ ...v, [sKey]: a })), () => {}), [sPath, sFind])
 
   const nFound = vData?.Total ?? 0
   return {
     bReady: Boolean(vData), sError, sQuery, vFilters, vSort, nSize, nMore, iFrom, load, goTo, setMore, nFound,
+    reload: () => { setTurn((n) => n + 1); goTo(0) },
     iPage: nPage,
     nPages: Math.max(1, Math.ceil(nFound / nSize)),
     iTo: iFrom + (vData?.Rows.length ?? 0),

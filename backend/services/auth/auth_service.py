@@ -54,10 +54,10 @@ def create_user(pDb, pUsername: str, pName: str, pEmail: str, pPassword: str, pL
     return vUser
 
 
-def register(pDb, pUsername: str, pName: str, pEmail: str, pPassword: str, pLang: str) -> None:
+def register(pDb, pUsername: str, pName: str, pEmail: str, pPassword: str, pLang: str) -> dict:
     if pDb[sCOL_USERS].count_documents({"VSTATUS": "PENDING"}) >= nMAX_PENDING:
         raise AppError(429, "REG_FULL")
-    create_user(pDb, pUsername, pName, pEmail, pPassword, pLang)
+    return create_user(pDb, pUsername, pName, pEmail, pPassword, pLang)
 
 
 def login(pDb, pIdentity: str, pPassword: str) -> dict:

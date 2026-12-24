@@ -112,7 +112,7 @@ function summary(vCtx) {
   const aWhy = wrap(vContent.Rag && vContent.RagReason ? vContent.RagReason : `${gapText(gapOf(vData))} (plan ${Plan.Summary.Planned}%)`, 210, 10.5, false, 3)
   if (Before !== null && aWhy.length < 3) aWhy.push(`${Before}% on ${dayMonth(BeforeDay)}`)
   a.push(para(62, 308, 216, aWhy, { size: 10.5, lead: 14, color: vTheme.panelMuted }))
-  const { aRisks, aOpen } = riskRows(vData, false)
+  const { aRisks, aOpen } = riskRows(vData)
   const aStillOpen = aOpen.filter((v) => v.Status !== 'CLOSED')
   const nRisks = aRisks.filter((v) => v.Status !== 'CLOSED').length
   ;[[vRows.nLeft, vRows.nLeft === 1 ? 'task left' : 'tasks left', vTheme.panelInk], [aStillOpen.length, aStillOpen.length === 1 ? 'open item' : 'open items', aStillOpen.length ? vTheme.warn : vTheme.panelInk], [nRisks, nRisks === 1 ? 'risk or issue' : 'risks, issues', nRisks ? vTheme.bad : vTheme.panelInk]].forEach(([n, s, sColor], i) => {
@@ -332,7 +332,7 @@ export function periodSlides({ vData, vContent, vProject, vImages, nMeetingDay, 
   }
   const bDetail = Options.Size === 'DETAIL'
   const aPages = aPAGES.filter((s) => (Options.Pages ?? defaultPages(Type, Options.Size)).includes(s))
-  const { aRisks, aOpen } = riskRows(vData, bDetail)
+  const { aRisks, aOpen } = riskRows(vData)
   const vMake = {
     AGENDA: () => agenda(vCtx, aPages.filter((s) => s !== 'AGENDA').map((s) => vPAGE_NAMES[s])),
     SUMMARY: () => summary(vCtx),
