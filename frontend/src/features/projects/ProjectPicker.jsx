@@ -1,17 +1,19 @@
 // =========================
 // PINDAH PROJECT di sidebar: daftar yang bisa dicari dengan nama, kode project, atau ID kategori. Terpisah per kategori seperti halaman Projects.
-// Tiap kategori menampilkan dua dulu, project yang sedang dibuka selalu termasuk. Saat mencari, semua yang cocok tampil.
-// Daftarnya ditempel di luar sidebar, supaya boleh lebih lebar dan tidak terpotong.
+// Project yang sedang dibuka selalu paling atas, bersama kategorinya. Tiap kategori menampilkan dua dulu dan bisa ditutup.
+// Saat mencari, semua yang cocok tampil, jadi tombol buka tutup dan tampilkan lebih banyak disembunyikan.
+// Daftarnya ditempel di luar sidebar supaya tidak terpotong, dengan lebar yang sama dengan tombolnya.
 // =========================
 import { useCallback, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import Icon from '../../shared/Icon.jsx'
 import { usePrefs } from '../../shared/PrefsContext.jsx'
+import { readLocal, writeLocal } from '../../shared/storage.js'
 import useOutside from '../../shared/useOutside.js'
 import { colorStyle } from './color.js'
 import { groupProjects, sNONE } from './groups.js'
 
-const nWIDTH = 320
+const sCLOSED = 'DFM_PICK_CLOSED'
 const nFIRST = 2 // project per kategori sebelum dibuka, supaya semua kategori cepat terlihat
 const nSTEP = 10
 const nMAX = 100 // hasil pencarian terbanyak yang tampil
@@ -25,12 +27,15 @@ export default function ProjectPicker({ vProject, aProjects, onPick }) {
   const [sQuery, setQuery] = useState('')
   const [iActive, setActive] = useState(0)
   const [vMore, setMore] = useState({}) // kategori -> tambahan baris yang dibuka
+  const [aClosed, setClosed] = useState(() => (readLocal(sCLOSED) ?? '').split(',').filter(Boolean)) // kategori yang ditutup, diingat di browser ini
   const bSearch = Boolean(sQuery.trim())
   const aGroups = useMemo(() => {
     const now = (v) => Number(v.ProjectId === vProject.ProjectId)
-    return groupProjects(aProjects, sQuery, 'NAME').map((g) => ({ ...g, aRows: [...g.aRows].sort((a, b) => now(b) - now(a)) }))
+    const aAll = groupProjects(aProjects, sQuery, 'NAME').map((g) => ({ ...g, aRows: [...g.aRows].sort((a, b) => now(b) - now(a)) }))
+    return aAll.sort((a, b) => now(b.aRows[0]) - now(a.aRows[0]))
   }, [aProjects, sQuery, vProject.ProjectId])
-  const shown = (g) => (bSearch ? g.aRows : g.aRows.slice(0, nFIRST + (vMore[g.Id] ?? 0)))
+  const isOpen = (g) => bSearch || !aClosed.includes(g.Id)
+  const shown = (g) => (bSearch ? g.aRows : !isOpen(g) ? [] : g.aRows.slice(0, nFIRST + (vMore[g.Id] ?? 0)))
   const aFlat = aGroups.flatMap(shown).slice(0, bSearch ? nMAX : undefined)
   const close = useCallback(() => setPlace(null), [])
   useOutside(vBoth, Boolean(vPlace), close)
@@ -38,10 +43,15 @@ export default function ProjectPicker({ vProject, aProjects, onPick }) {
   function toggle() {
     if (vPlace) return close()
     const v = vButton.current.getBoundingClientRect()
-    const nWidth = Math.min(nWIDTH, innerWidth - 16)
-    setPlace({ top: v.bottom + 4, left: Math.min(v.left, innerWidth - nWidth - 8), width: nWidth, maxHeight: innerHeight - v.bottom - 16 })
+    setPlace({ top: v.bottom + 4, left: v.left, width: v.width, maxHeight: innerHeight - v.bottom - 16 })
     setQuery('')
     setMore({})
+    setActive(0)
+  }
+  function flip(sId) {
+    const a = aClosed.includes(sId) ? aClosed.filter((s) => s !== sId) : [...aClosed, sId]
+    setClosed(a)
+    writeLocal(sCLOSED, a.join(','))
     setActive(0)
   }
   function pick(v) {
@@ -69,24 +79,33 @@ export default function ProjectPicker({ vProject, aProjects, onPick }) {
       {vPlace &&
         createPortal(
           <div ref={vList} className="picker-list" style={vPlace}>
-            <input type="search" className="field-input" autoFocus placeholder={t('catFind')} aria-label={t('catFind')} value={sQuery} onKeyDown={key} onChange={(e) => {
+            <input type="search" className="field-input" autoFocus placeholder="Search" aria-label={t('catFind')} value={sQuery} onKeyDown={key} onChange={(e) => {
                 setQuery(e.target.value)
                 setActive(0)
               }} />
             <div role="listbox" aria-label={t('changeProject')} className="picker-rows">
               {aGroups.map((g) => {
                 const aRows = g.aRows.filter((v) => aFlat.includes(v))
-                const nLeft = bSearch ? 0 : g.aRows.length - aRows.length
-                const nMore = bSearch ? 0 : (vMore[g.Id] ?? 0)
+                const sName = g.Id === sNONE ? t('catNone') : g.Name
+                const nLeft = bSearch || !isOpen(g) ? 0 : g.aRows.length - aRows.length
+                const nMore = bSearch || !isOpen(g) ? 0 : (vMore[g.Id] ?? 0)
                 return (
-                  aRows.length > 0 && (
-                    <div key={g.Id} role="group" aria-label={g.Id === sNONE ? t('catNone') : g.Name}>
-                      <p className="picker-group">{g.Id === sNONE ? t('catNone') : g.Name}</p>
+                  (aRows.length > 0 || !isOpen(g)) && (
+                    <div key={g.Id} role="group" aria-label={sName}>
+                      {bSearch ? (
+                        <p className="picker-group">{sName}</p>
+                      ) : (
+                        <button type="button" className="picker-group" aria-expanded={isOpen(g)} onClick={() => flip(g.Id)}>
+                          <Icon sName="down" />
+                          <span className="min-w-0 flex-1 truncate">{sName}</span>
+                          {g.aRows.length}
+                        </button>
+                      )}
                       {aRows.map((v) => (
                         <button key={v.ProjectId} type="button" role="option" aria-selected={aFlat[iActive] === v} aria-current={v.ProjectId === vProject.ProjectId || undefined} onClick={() => pick(v)}>
                           <span className="project-code" style={colorStyle(v.Color)}>{v.Code}</span>
                           <span className="min-w-0 flex-1">
-                            <span className="block truncate font-semibold">{v.Name}</span>
+                            <span className="line-clamp-2 leading-snug font-semibold break-words" title={v.Name}>{v.Name}</span>
                             {v.CategoryId && <span className="block text-[13px] text-muted">{v.CategoryId}</span>}
                           </span>
                           {v.ProjectId === vProject.ProjectId && <Icon sName="check" />}
@@ -110,7 +129,7 @@ export default function ProjectPicker({ vProject, aProjects, onPick }) {
                   )
                 )
               })}
-              {!aFlat.length && <p className="p-3 text-muted">{t('catNoMatch')}</p>}
+              {!aGroups.length && <p className="p-3 text-muted">{t('catNoMatch')}</p>}
               {bSearch && aFlat.length === nMAX && <p className="p-3 text-[13px] text-muted">{t('catTypeMore')}</p>}
             </div>
           </div>,
