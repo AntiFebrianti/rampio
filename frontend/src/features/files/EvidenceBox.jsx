@@ -3,7 +3,7 @@
 // Data yang sudah ada: gambar langsung tersimpan. Data baru: gambar menunggu sampai datanya disimpan.
 // =========================
 import { useEffect, useRef, useState } from 'react'
-import { apiDelete, apiUpload, apiUrl } from '../../shared/api.service.js'
+import { apiDelete, apiUrl } from '../../shared/api.service.js'
 import { useAuth } from '../../shared/AuthContext.jsx'
 import Icon from '../../shared/Icon.jsx'
 import { usePrefs } from '../../shared/PrefsContext.jsx'
@@ -11,8 +11,10 @@ import { Notice } from '../../shared/ui.jsx'
 import useAction from '../../shared/useAction.js'
 import { isMine } from '../guest/rules.js'
 import Lightbox from './Lightbox.jsx'
-import { shrinkImage, uploadPath } from './shrink.js'
+import { sendPictures, useOutbox } from './outbox.js'
+import { shrinkImage } from './shrink.js'
 
+// Tanpa onRemove = sedang dikirim
 function PendingPicture({ vPic, onRemove }) {
   const { t } = usePrefs()
   const vImg = useRef(null)
@@ -22,33 +24,38 @@ function PendingPicture({ vPic, onRemove }) {
     return () => URL.revokeObjectURL(sUrl)
   }, [vPic])
   return (
-    <span className="pic">
+    <span className={`pic ${onRemove ? '' : 'is-sending'}`}>
       <img ref={vImg} alt={vPic.sName} />
-      <button type="button" className="pic-x" aria-label={`${t('delete')} ${vPic.sName}`} onClick={onRemove}>
-        <Icon sName="close" />
-      </button>
+      {onRemove && (
+        <button type="button" className="pic-x" aria-label={`${t('delete')} ${vPic.sName}`} onClick={onRemove}>
+          <Icon sName="close" />
+        </button>
+      )}
     </span>
   )
 }
 
-export default function EvidenceBox({ sGroup, sTitle, sPath, iRow, aFiles, setFiles, aPending, setPending, bEdit, bManage, bActive, onActive }) {
+export default function EvidenceBox({ sGroup, sTitle, sPath, iRow, sId, aFiles, setFiles, aPending, setPending, bEdit, bManage, bActive, onActive }) {
   const { t } = usePrefs()
   const { vUser } = useAuth()
   const { bBusy, sError, setError, run } = useAction()
   const [bOver, setOver] = useState(false)
   const [iOpen, setOpen] = useState(null) // gambar yang sedang dilihat besar
   const aMine = aFiles.filter((v) => v.Group === sGroup)
+  const aSending = useOutbox().filter((v) => iRow && v.iRow === iRow && v.sPath === sPath).flatMap((v) => v.aPics.filter((x) => x.sGroup === sGroup))
   const aWait = aPending.filter((v) => v.sGroup === sGroup)
 
   const add = (pFiles) =>
     run(async () => {
+      const aPics = []
       for (const vFile of pFiles) {
         const vPic = await shrinkImage(vFile)
         if (!vPic) throw new Error(t('picBad', { name: vFile.name }))
         vPic.sGroup = sGroup
-        if (iRow) setFiles(await apiUpload(uploadPath(sPath, iRow, vPic), vPic.vBody))
-        else setPending((a) => [...a, vPic])
+        aPics.push(vPic)
       }
+      if (!iRow) setPending((a) => [...a, ...aPics])
+      else if (aPics.length) sendPictures({ sPath, iRow, sId, aPics, onFiles: setFiles })
     })
 
   // Tempel (Ctrl+V) masuk ke kotak yang aktif. Bila ada teksnya, misalnya sel Excel, dibiarkan menjadi tempel biasa.
@@ -103,6 +110,9 @@ export default function EvidenceBox({ sGroup, sTitle, sPath, iRow, aFiles, setFi
         ))}
         {aWait.map((v) => (
           <PendingPicture key={v.sName + v.vBody.size} vPic={v} onRemove={() => setPending((a) => a.filter((x) => x !== v))} />
+        ))}
+        {aSending.map((v) => (
+          <PendingPicture key={v.sName + v.vBody.size} vPic={v} />
         ))}
         {bEdit && (
           <label className="pic pic-add">

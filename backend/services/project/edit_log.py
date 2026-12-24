@@ -7,6 +7,7 @@ import calendar
 from datetime import datetime, timedelta
 
 from core.database import sCOL_EDITS, sCOL_PROJECTS
+from core.parallel import together
 from core.sequence import next_seq
 from core.timeutil import now_utc
 
@@ -49,7 +50,7 @@ def write_edits(pDb, pProjectId: int, pUser: dict, pEdits: list[tuple], pVia: st
         return
     dNow = now_utc()
     iFirst = next_seq(pDb, "SE_LOGEDITS", len(pEdits))
-    pDb[sCOL_EDITS].insert_many([{
+    aDocs = [{
         "IEDITID": iFirst + n,
         "IPROJID": pProjectId,
         "DLOGDT": dNow,
@@ -60,8 +61,9 @@ def write_edits(pDb, pProjectId: int, pUser: dict, pEdits: list[tuple], pVia: st
         "VFIELD": sField,
         "VOLDVAL": "" if vOld is None else str(vOld),
         "VNEWVAL": "" if vNew is None else str(vNew),
-    } for n, (sItem, sField, vOld, vNew) in enumerate(pEdits)])
-    pDb[sCOL_PROJECTS].update_one({"IPROJID": pProjectId}, {"$set": {"DLASTUSED": dNow}})
+    } for n, (sItem, sField, vOld, vNew) in enumerate(pEdits)]
+    together(lambda: pDb[sCOL_EDITS].insert_many(aDocs),
+             lambda: pDb[sCOL_PROJECTS].update_one({"IPROJID": pProjectId}, {"$set": {"DLASTUSED": dNow}}))
 
 
 def list_edits(pDb, pProjectId: int, pItem: str | None = None, pOffset: int = 0, pLimit: int = 50) -> dict:

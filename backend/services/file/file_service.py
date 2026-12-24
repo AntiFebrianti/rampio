@@ -10,6 +10,7 @@ from core.audit import write_audit
 from core.database import sCOL_BLOBS, sCOL_FILES, sCOL_ISSUES, sCOL_LOGS, sCOL_PROJECTS, sCOL_SCENARIOS
 from core.errors import AppError
 from core.guest import owns
+from core.parallel import together
 from core.sequence import next_seq
 from core.settings import get_settings, sNAME
 from core.timeutil import now_utc
@@ -55,11 +56,13 @@ def _count(pDb, pProject: dict, pKind: Kind, pRowId: int) -> None:
         "IFILES": pDb[sCOL_FILES].count_documents(_where(pProject, pKind, pRowId)), "DFILED": now_utc()}})
 
 
-def to_cloud(pDb, pProjectId: int, pLogCode: str, pCode: str, pGroup: str, pFileId: int, pImage: bytes) -> str:
+def _log_name(pDb, pProjectId: int, pLogCode: str) -> str:
+    return pDb[sCOL_LOGS].find_one({"IPROJID": pProjectId, "VLOGCD": pLogCode})["VLOGNM"]
+
+
+def _to_cloud(pProject: str, pLog: str, pCode: str, pGroup: str, pFileId: int, pImage: bytes) -> str:
     """Folder: nama aplikasi / nama project / nama log. Nama gambar diawali ID data, jadi mudah dicari."""
-    sProject = pDb[sCOL_PROJECTS].find_one({"IPROJID": pProjectId})["VPROJNM"]
-    sLog = pDb[sCOL_LOGS].find_one({"IPROJID": pProjectId, "VLOGCD": pLogCode})["VLOGNM"]
-    return cloud.upload(f"{pCode} {vLABELS[pGroup]} {pFileId}", [sNAME, sProject, sLog], pImage)
+    return cloud.upload(f"{pCode} {vLABELS[pGroup]} {pFileId}", [sNAME, pProject, pLog], pImage)
 
 
 def move_to_cloud(pDb) -> tuple[int, int]:
@@ -72,7 +75,8 @@ def move_to_cloud(pDb) -> tuple[int, int]:
             nFailed += 1
             continue
         try:
-            sRef = to_cloud(pDb, v["IPROJID"], v["VKIND"], sCode, v["VGROUP"], v["IFILEID"], bytes(vBlob["BDATA"]))
+            sProject = pDb[sCOL_PROJECTS].find_one({"IPROJID": v["IPROJID"]})["VPROJNM"]
+            sRef = _to_cloud(sProject, _log_name(pDb, v["IPROJID"], v["VKIND"]), sCode, v["VGROUP"], v["IFILEID"], bytes(vBlob["BDATA"]))
         except AppError:
             nFailed += 1
             continue
@@ -142,23 +146,37 @@ def add_file(pDb, pUser: dict, pProject: dict, pKind: Kind, pRowId: int, pGroup:
         raise AppError(422, "FILE_TYPE")
     if len(aImage) > nMAX_BYTES or nThumb > nMAX_THUMB:
         raise AppError(422, "FILE_BIG", n=nMAX_BYTES // 1024 // 1024)
-    if pDb[sCOL_FILES].count_documents(_where(pProject, pKind, pRowId)) >= nMAX_PER_ROW:
+    bCloud = cloud.is_on()
+    nHave, _, vUsage, iFile, sLog = together(
+        lambda: pDb[sCOL_FILES].count_documents(_where(pProject, pKind, pRowId)), lambda: check_quota(pDb, pUser, sCOL_FILES),
+        lambda: usage(pDb, pProject), lambda: next_seq(pDb, "SE_TXNFILES"),
+        lambda: _log_name(pDb, pProject["IPROJID"], pKind.sKind))
+    if nHave >= nMAX_PER_ROW:
         raise AppError(422, "FILE_MANY", n=nMAX_PER_ROW)
-    check_quota(pDb, pUser, sCOL_FILES)
-    bCloud, vUsage = cloud.is_on(), usage(pDb, pProject)
     nDb = nThumb if bCloud else nThumb + len(aImage)
     if vUsage["Total"] + nDb > vUsage["Max"]:
         raise AppError(409, "FILE_FULL", n=get_settings().FILES_MAX_MB)
 
-    iFile, sName = next_seq(pDb, "SE_TXNFILES"), " ".join(pName.split())[:120] or "image"
-    sCloud = to_cloud(pDb, pProject["IPROJID"], pKind.sKind, vRow[pKind.sCodeDb], pGroup, iFile, aImage) if bCloud else ""
-    pDb[sCOL_BLOBS].insert_one({"IFILEID": iFile, "BTHUMB": Binary(aThumb), **({} if sCloud else {"BDATA": Binary(aImage)})})
-    pDb[sCOL_FILES].insert_one({
+    sName = " ".join(pName.split())[:120] or "image"
+    sCloud, vBlob = "", {"IFILEID": iFile, "BTHUMB": Binary(aThumb)}
+    if bCloud:  # gambar kecilnya disimpan selagi gambar aslinya dikirim
+        try:
+            sCloud, _ = together(lambda: _to_cloud(pProject["VPROJNM"], sLog, vRow[pKind.sCodeDb], pGroup, iFile, aImage),
+                                 lambda: pDb[sCOL_BLOBS].insert_one(vBlob))
+        except Exception:
+            pDb[sCOL_BLOBS].delete_one({"IFILEID": iFile})
+            raise
+    else:
+        pDb[sCOL_BLOBS].insert_one({**vBlob, "BDATA": Binary(aImage)})
+    vFile = {
         "IFILEID": iFile, **_where(pProject, pKind, pRowId), "VGROUP": pGroup, "IROUND": len(vRow.get("AROUNDS") or []) + 1, "VNAME": sName,
-        "ISIZE": len(aImage), "IDBSIZE": nDb, "VCLOUDID": sCloud, "ICREATOR": pUser["IUSERID"], "VCREATOR": pUser["VDISPNAME"], "DCREATED": now_utc()})
-    _count(pDb, pProject, pKind, pRowId)
+        "ISIZE": len(aImage), "IDBSIZE": nDb, "VCLOUDID": sCloud, "ICREATOR": pUser["IUSERID"], "VCREATOR": pUser["VDISPNAME"], "DCREATED": now_utc()}
+    pDb[sCOL_FILES].insert_one(vFile)  # terakhir: gambar baru terlihat setelah isinya lengkap
+    # $inc, bukan hitung ulang: beberapa gambar bisa datang bersamaan ke baris yang sama
+    _, aAll = together(lambda: pDb[pKind.sCol].update_one({pKind.sIdDb: pRowId}, {"$inc": {"IFILES": 1}, "$set": {"DFILED": now_utc()}}),
+                       lambda: [_res(v) for v in pDb[sCOL_FILES].find(_where(pProject, pKind, pRowId)).sort("IFILEID", 1)])
     edit_log.write_edit(pDb, pProject["IPROJID"], pUser, vRow[pKind.sCodeDb], vLABELS[pGroup], "", sName)
-    return list_files(pDb, pProject, pKind, pRowId)
+    return aAll
 
 
 def _find(pDb, pProject: dict, pKind: Kind, pFileId: int) -> dict:

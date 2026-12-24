@@ -6,6 +6,7 @@ import re
 from datetime import date
 
 from core.errors import AppError
+from core.parallel import together
 from core.sequence import next_seq
 from core.timeutil import now_utc, today
 from services.auth.pic_service import pic_name
@@ -103,8 +104,8 @@ def list_rows(pDb, pProject: dict, pKind: Kind, pAfter: int) -> dict:
 def build_docs(pDb, pUser: dict, pProject: dict, pKind: Kind, pRows: list[tuple[dict, dict]]) -> list[dict]:
     """pRows = [(isian, field tambahan)]. Nomor diambil sekaligus dan tidak pernah dipakai ulang."""
     iProject, dNow = pProject["IPROJID"], now_utc()
-    iFirst = next_seq(pDb, pKind.sSeq, len(pRows))
-    nFirst = next_seq(pDb, f"SE_{pKind.sKind}_{iProject}", len(pRows))
+    iFirst, nFirst = together(lambda: next_seq(pDb, pKind.sSeq, len(pRows)),
+                              lambda: next_seq(pDb, f"SE_{pKind.sKind}_{iProject}", len(pRows)))
     return [{
         pKind.sIdDb: iFirst + n,
         "IPROJID": iProject,

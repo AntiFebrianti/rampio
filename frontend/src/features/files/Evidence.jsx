@@ -24,7 +24,7 @@ export default function Evidence({ sPath, vRow, bFix, bFixed, bEdit, bManage, aP
     onCount(iRow, pFiles.length)
   }
 
-  const vProps = { sPath, iRow, aFiles, setFiles: changed, aPending, setPending, bEdit, bManage }
+  const vProps = { sPath, iRow, sId: vRow?.Id, aFiles, setFiles: changed, aPending, setPending, bEdit, bManage }
   return (
     <>
       <Notice>{sError}</Notice>

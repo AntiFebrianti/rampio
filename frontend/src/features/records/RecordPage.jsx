@@ -4,7 +4,6 @@
 // =========================
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useOutletContext, useParams, useSearchParams } from 'react-router-dom'
-import { apiUpload } from '../../shared/api.service.js'
 import { useAuth } from '../../shared/AuthContext.jsx'
 import Icon from '../../shared/Icon.jsx'
 import { usePrefs } from '../../shared/PrefsContext.jsx'
@@ -18,7 +17,7 @@ import { Button, Notice } from '../../shared/ui.jsx'
 import useMobile from '../../shared/useMobile.js'
 import ExcelMenu from '../excel/ExcelMenu.jsx'
 import Gallery from '../files/Gallery.jsx'
-import { uploadPath } from '../files/shrink.js'
+import { sendPictures } from '../files/outbox.js'
 import { guestCan, guestField } from '../guest/rules.js'
 import LogSettings from '../logs/LogSettings.jsx'
 import { aLEVEL_NAMES, childNames, listValues } from '../master/tree.js'
@@ -136,18 +135,10 @@ function LogPage({ vLog }) {
   async function saveForm(pBase, pValues, pPictures) {
     if (vOpen) return saved(await vData.update(pBase, pValues))
     const vNew = await vData.create(pValues)
-    let nSent = 0
-    try {
-      for (const v of pPictures) {
-        await apiUpload(uploadPath(`/projects/${vProject.ProjectId}/records/${vLog.Code}`, vNew.Row.RowId, v), v.vBody)
-        nSent += 1
-      }
-    } catch (vErr) {
-      vData.setFiles(vNew.Row.RowId, nSent)
-      return toast(t('picFailed', { id: vNew.Row.Id, n: pPictures.length - nSent, error: vErr.message })) // datanya sendiri sudah tersimpan
-    }
-    if (nSent) vData.setFiles(vNew.Row.RowId, nSent)
     saved(vNew)
+    // Datanya sudah tersimpan: form langsung ditutup, gambarnya menyusul di belakang layar
+    const iRow = vNew.Row.RowId
+    if (pPictures.length) sendPictures({ sPath: `/projects/${vProject.ProjectId}/records/${vLog.Code}`, iRow, sId: vNew.Row.Id, aPics: pPictures, onFiles: (a) => vData.setFiles(iRow, a.length) })
   }
 
   function closeForm() {

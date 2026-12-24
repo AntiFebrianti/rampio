@@ -9,6 +9,7 @@ from pymongo.errors import BulkWriteError, DuplicateKeyError
 
 from core.database import sCOL_NODES, sCOL_PROJECTS, sCOL_VALUES
 from core.errors import AppError
+from core.parallel import together
 from core.sequence import next_seq
 from core.timeutil import now_utc
 from services.master.node_service import clean_name, ensure_node, key_of
@@ -81,16 +82,30 @@ def seed_defaults(pDb, pProject: dict) -> None:
             pass  # sebagian baru saja ditambahkan user lain
 
 
+def _known(pDb, pProjectId: int, pValues: dict, pKind: Kind) -> tuple[dict, dict]:
+    """Isi Master yang cocok dengan isian, diambil sekaligus. Yang tidak ditemukan baru ditambahkan satu per satu."""
+    aNodes = [key_of(pValues[s]) for s in aLEVELS if pValues.get(s)]
+    aLists = {sList for s, sList in pKind.vLists.items() if pValues.get(s)}
+    aKeys = {key_of(sName[:80]) for s in pKind.vLists for sName in (*split_names(pValues.get(s) or ""), pValues.get(s) or "") if sName}
+    aFound = together(
+        lambda: list(pDb[sCOL_NODES].find({"IPROJID": pProjectId, "VKEY": {"$in": aNodes}})) if aNodes else [],
+        lambda: list(pDb[sCOL_VALUES].find({"IPROJID": pProjectId, "VLIST": {"$in": list(aLists)}, "VKEY": {"$in": list(aKeys)}})) if aLists else [])
+    return {(v["IPARENTID"], v["ILEVEL"], v["VKEY"]): v for v in aFound[0]}, {(v["VLIST"], v["VKEY"]): v for v in aFound[1]}
+
+
 def learn(pDb, pProjectId: int, pValues: dict, pKind: Kind) -> list[dict]:
     """Mencocokkan isian dengan Master dan menambahkan yang baru. pValues diubah ke ejaan yang sudah ada.
     Hasil: [{Label, Value, Near}] nilai baru."""
     aAdded = []
+    vNodes, vValues = _known(pDb, pProjectId, pValues, pKind)
     iParent = 0
     for nLevel, sLevel in enumerate(aLEVELS):
         sName = pValues.get(sLevel) or ""
         if not sName:
             continue
-        vNode, bNew = ensure_node(pDb, pProjectId, iParent, nLevel, sName)
+        vNode, bNew = vNodes.get((iParent, nLevel, key_of(sName))), False
+        if not vNode:
+            vNode, bNew = ensure_node(pDb, pProjectId, iParent, nLevel, sName)
         if bNew:
             aOthers = [v["VNAME"] for v in pDb[sCOL_NODES].find(
                 {"IPROJID": pProjectId, "IPARENTID": iParent, "ILEVEL": nLevel, "INODEID": {"$ne": vNode["INODEID"]}})]
@@ -103,7 +118,9 @@ def learn(pDb, pProjectId: int, pValues: dict, pKind: Kind) -> list[dict]:
         bMulti = pKind.vFields[sKey].sType == "MULTI"
         aNames = []
         for sName in split_names(pValues[sKey]) if bMulti else [pValues[sKey]]:
-            vRow, bNew = ensure_value(pDb, pProjectId, sList, sName[:80])
+            vRow, bNew = vValues.get((sList, key_of(sName[:80]))), False
+            if not vRow:
+                vRow, bNew = ensure_value(pDb, pProjectId, sList, sName[:80])
             if bNew:
                 aOthers = [v["VVALUE"] for v in pDb[sCOL_VALUES].find(
                     {"IPROJID": pProjectId, "VLIST": sList, "IVALUEID": {"$ne": vRow["IVALUEID"]}})]

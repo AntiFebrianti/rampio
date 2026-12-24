@@ -144,3 +144,13 @@ def test_purge(vDb, vAdmin, vCloud, fnProject, fnAdd, fnMember):  # noqa: F811
     assert len(vCloud.vItems) == 4 == vDb["MYDFMESH_TXNBLOBS"].count_documents({})
     assert data(vAdmin.get(f"/api/projects/{iOne}/records/SIT"))["Rows"][0]["Files"] == 1
     assert all(v["OldValue"] and not v["NewValue"] for v in data(vAdmin.get(f"/api/projects/{iOne}/edits"))["Rows"][:2])
+
+
+def test_failed_upload_leaves_nothing(vDb, vAdmin, vCloud, fnProject, fnAdd):  # noqa: F811
+    iOne = fnProject("ONE")
+    sUrl = f"/api/projects/{iOne}/records/SIT/{fnAdd(iOne)['Row']['RowId']}/files?group=PROBLEM"
+    vCloud.bDown = True
+    assert vAdmin.post(sUrl, content=pack()).status_code == 503
+    assert not vDb["MYDFMESH_TXNBLOBS"].count_documents({}) and not vDb["MYDFMESH_TXNFILES"].count_documents({})
+    vCloud.bDown = False
+    assert len(data(vAdmin.post(sUrl, content=pack()))) == 1 == vDb["MYDFMESH_TXNBLOBS"].count_documents({})

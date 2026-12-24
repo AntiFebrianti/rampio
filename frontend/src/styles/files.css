@@ -24,3 +24,7 @@
 
 .backup { @apply mt-4 flex flex-wrap items-center gap-3 p-4; }
 .backup > div { @apply min-w-0 flex-1 basis-52; }
+
+/* Pengiriman gambar di belakang layar. Di tengah atas, supaya tidak menutupi tombol dialog */
+.outbox { @apply fixed top-2 left-1/2 z-50 -translate-x-1/2 grid w-[min(340px,calc(100vw-32px))] gap-3 rounded-xl border border-line bg-card px-4 py-3 shadow-xl; }
+.pic.is-sending { @apply opacity-50; }
