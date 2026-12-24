@@ -1,21 +1,24 @@
 # =========================
-# DATA DUMMY untuk mencoba SIT, UAT, List Issue, dan Master. Hanya untuk database percobaan (DVMYDFM).
+# DATA DUMMY: log (SIT, UAT, List Issue, Training, Hypercare), Master, dan Timeline yang tanggal serta persennya cocok dengan log.
 # Dari folder backend:  python -m scripts.dummy_data            mengisi project yang belum punya data dummy
 #                       python -m scripts.dummy_data --baru     mengganti data dummy lama dengan versi terbaru
 #                       python -m scripts.dummy_data --hapus    menghapus data dummy saja; data buatan Anda tetap ada
-# Project dikenali dari KODE-nya (ANT, ASE, MYF, MYV, WED) dan tidak dibuat otomatis.
+# Tambahkan --online untuk website yang sudah live: dicadangkan dulu, lalu ditanya per project.
+# Project dikenali dari KODE-nya (ANT, ASE, MYF, MYV, WED, MSC) dan tidak dibuat otomatis. ANT tanpa Timeline.
 # =========================
 import sys
 from datetime import timedelta
+from pathlib import Path
 
 from pymongo.errors import PyMongoError
 
-from core.database import (get_db, sCOL_EDITS, sCOL_ISSUES, sCOL_LOGS, sCOL_NODES, sCOL_PROJECTS, sCOL_SCENARIOS, sCOL_SEQS, sCOL_USERS,
+from core.database import (get_db, sCOL_LINKS, sCOL_EDITS, sCOL_ISSUES, sCOL_LOGS, sCOL_NODES, sCOL_PROJECTS, sCOL_SCENARIOS, sCOL_SEQS, sCOL_USERS,
                            sCOL_VALUES)
 from core.sequence import next_seq
 from core.settings import get_settings, pick_database
 from core.timeutil import now_utc, to_wib
 from scripts.dummy_content import vLOGS, vPROJECTS
+from scripts.dummy_plan import drop_plan, make_plan, Plan, vSTAGES
 from services.file.file_service import drop_files
 from services.log.log_service import add_log
 from services.master.node_service import rows_under
@@ -33,7 +36,7 @@ def _day(pDate) -> str:
     return to_wib(pDate).date().isoformat()
 
 
-def _retest(pTurn: int, pContent: dict, pTested) -> tuple[dict, dict]:
+def _retest(pTurn: int, pContent: dict, pTested, pNow) -> tuple[dict, dict]:
     """Contoh perbaikan untuk tes yang FAILED, bergantian: dikerjakan, menunggu retest, di-reopen, lulus setelah dua putaran."""
     sTester, sDeveloper, _ = pContent["People"]
     def day(n: int) -> str:
@@ -43,7 +46,7 @@ def _retest(pTurn: int, pContent: dict, pTested) -> tuple[dict, dict]:
     vBase = {"PicSolving": sDeveloper, "RootCause": "One condition was not checked"}
     vDone = {**vBase, "Solution": "Added the missing check"}
     return [
-        ({**vBase, "RetestStatus": "IN PROGRESS", "TargetDate": day(5)}, {}),
+        ({**vBase, "RetestStatus": "IN PROGRESS", "TargetDate": _day(pNow + timedelta(days=3))}, {}),
         ({**vDone, "RetestStatus": "DONE", "FixedDate": day(1)}, {}),
         ({**vDone, "RetestStatus": "REOPENED", **{s: vFirst[s] for s in ("FixedDate", "RetestBy", "RetestDate", "RetestNote")}}, {}),
         ({**vDone, "RetestStatus": "PASSED", "PicSolving": f"{sDeveloper}, {sTester}", "FixedDate": day(2), "RetestBy": sTester,
@@ -51,11 +54,22 @@ def _retest(pTurn: int, pContent: dict, pTested) -> tuple[dict, dict]:
     ][pTurn % 4]
 
 
-def _sit_rows(pContent: dict, pNow) -> list[tuple[dict, dict]]:
-    aRows, nFailed = [], 0
+def _at(pNow, pDay):
+    """Jam sekarang pada hari itu"""
+    return pNow - timedelta(days=(to_wib(pNow).date() - pDay).days)
+
+
+def _sit_rows(pContent: dict, pNow, pPlan: Plan | None) -> list[tuple[dict, dict]]:
+    aRows, nFailed, sState = [], 0, pPlan.state("SIT") if pPlan else "RUN"
     for n, aItem in enumerate(pContent["Sit"], 1):
         sApp, sSection, sModule, sTab, sTitle, sType, sPriority, sSteps, sExpected, sResult, sActual = (*aItem, "")[:11]
-        bRun, dTested = sResult in "PF", pNow - timedelta(days=3 + n * 5 % 9, minutes=n)
+        bLeft = bool(pPlan) and n in pPlan.vStage["left"]
+        if sState == "NEXT" and sResult != "C":
+            sResult, sActual = "O", ""  # belum masa SIT
+        elif sState == "DONE" and sResult == "O":
+            sResult = "P"
+        dTested = _at(pNow, pPlan.pick("SIT", n * 5, 2)) - timedelta(minutes=n) if pPlan else pNow - timedelta(days=3 + n * 5 % 9, minutes=n)
+        bRun = sResult in "PF"
         vValues = {
             "Title": sTitle, "Steps": "\n".join(f"{i}. {s}" for i, s in enumerate(sSteps.split("|"), 1)),
             "Application": sApp, "Section": sSection, "Module": sModule, "Tab": sTab,
@@ -63,9 +77,9 @@ def _sit_rows(pContent: dict, pNow) -> list[tuple[dict, dict]]:
             "Actual": sActual or ("As expected" if bRun else ""), "Pic": pContent["People"][0] if bRun else "",
             "TestDate": _day(dTested) if bRun else "", "Remarks": "Moved to the next release" if sResult == "C" else "",
         }
-        vExtra = {"DCREATED": pNow - timedelta(days=21, minutes=-n), "VENDDT": _day(dTested) if sResult == "P" else ""}
+        vExtra = {"DCREATED": (min(_at(pNow, pPlan.start("SIT")), pNow) if pPlan else pNow - timedelta(days=17)) - timedelta(days=4, minutes=-n), "VENDDT": _day(dTested) if sResult == "P" else ""}
         if sResult == "F":
-            vFix, vMore = _retest(nFailed, pContent, dTested)
+            vFix, vMore = _retest(3 if sState == "DONE" and not bLeft else 0 if bLeft else nFailed, pContent, dTested, pNow)
             vValues.update(vFix)
             vExtra.update(vMore)
             nFailed += 1
@@ -73,14 +87,16 @@ def _sit_rows(pContent: dict, pNow) -> list[tuple[dict, dict]]:
     return aRows
 
 
-def _issue_rows(pContent: dict, pKind, pSitKind, pSit: list[dict], pNow) -> list[tuple[dict, dict]]:
+def _issue_rows(pContent: dict, pKind, pSitKind, pSit: list[dict], pNow, pPlan: Plan | None) -> list[tuple[dict, dict]]:
     sTester, sDeveloper, sClient = pContent["People"]
     aRows = []
     for n, aItem in enumerate(pContent["Issues"], 1):
         iSit, sTitle, sCategory, sSeverity, sPriority, sOld, sCause, sRoot, sSolution, sRemarks = (*aItem, *[""] * 4)[:10]
         sStatus = vISSUE_STATUS.get(sOld, sOld)
+        if iSit and values_of(pSitKind, pSit[iSit - 1])["RetestStatus"] == "PASSED":  # sudah lulus di SIT, jadi issue-nya juga selesai
+            sStatus, sCause, sRoot, sSolution = "PASSED", sCause or "Code / Logic Defect", sRoot or "One condition was not checked", sSolution or "Added the missing check"
         vSit = values_of(pSitKind, pSit[(iSit - 1) if iSit else n * 3 % len(pSit)])
-        dRaised = pNow - timedelta(days=9 - n % 5, minutes=n)
+        dRaised = _at(pNow, pPlan.pick("SIT" if iSit or pPlan.state("UAT") == "NEXT" else "UAT", n, 2)) - timedelta(minutes=n) if pPlan else pNow - timedelta(days=9 - n % 5, minutes=n)
         bFixed, bTested = sStatus in ("DONE", "PASSED", "REOPENED"), sStatus in ("PASSED", "REOPENED")
         sEnd = _day(dRaised + timedelta(days=2))
         aRows.append(({
@@ -89,7 +105,7 @@ def _issue_rows(pContent: dict, pKind, pSitKind, pSit: list[dict], pNow) -> list
             "Description": vSit["Actual"] if iSit else f"{sTitle}.", "Severity": sSeverity, "Priority": sPriority, "Status": sStatus,
             "RaisedBy": sTester if iSit else sClient, "RaisedParty": "Internal" if iSit else "Client", "RaisedDate": _day(dRaised),
             "AssignedParty": "Internal", "PicSolving": sDeveloper if sStatus not in ("OPEN", "CLOSED") else "",
-            "TargetDate": _day(dRaised + timedelta(days=5)) if sStatus == "IN PROGRESS" else "",
+            "TargetDate": _day(pNow + timedelta(days=3)) if sStatus == "IN PROGRESS" else "",
             "RootCauseCategory": sCause, "RootCause": sRoot, "Solution": sSolution,
             "FixedDate": _day(dRaised + timedelta(days=1)) if bFixed else "",
             "RetestBy": (sTester if iSit else sClient) if bTested else "", "RetestDate": sEnd if bTested else "",
@@ -100,27 +116,31 @@ def _issue_rows(pContent: dict, pKind, pSitKind, pSit: list[dict], pNow) -> list
     return aRows
 
 
-def _uat_rows(pContent: dict, pSitKind, pSit: list[dict], pNow) -> list[tuple[dict, dict]]:
-    aRows, sClient = [], pContent["People"][2]
+def _uat_rows(pContent: dict, pSitKind, pSit: list[dict], pNow, pPlan: Plan | None) -> list[tuple[dict, dict]]:
+    aRows, sClient, sState = [], pContent["People"][2], pPlan.state("UAT") if pPlan else "RUN"
+    nPass = {"NEXT": 0, "DONE": len(pContent["Uat"])}.get(sState, len(pContent["Uat"]) // 2 if pPlan else 1)
+    nRun = nPass + (sState == "RUN")  # selama UAT: satu gagal dan menunggu retest client
+    dMade = min(_at(pNow, pPlan.start("UAT")), pNow) - timedelta(days=1) if pPlan else pNow - timedelta(days=6)
     for n, iSit in enumerate(pContent["Uat"]):
         vValues = {**values_of(pSitKind, pSit[iSit - 1]), "Status": "OPEN", **dict.fromkeys(aRESULT, "")}
-        vExtra = {"VSRCCD": pSit[iSit - 1]["VSCENCD"], "DCREATED": pNow - timedelta(days=6, minutes=-n)}
-        if n < 2:  # satu lulus, satu gagal lalu menunggu retest client
-            dTested = pNow - timedelta(days=4)
-            vValues.update({"Status": ("PASSED", "FAILED")[n], "Actual": ("As expected", "The result does not match")[n], "Pic": sClient,
+        vExtra = {"VSRCCD": pSit[iSit - 1]["VSCENCD"], "DCREATED": dMade + timedelta(minutes=n)}
+        if n < nRun:
+            bFail = n >= nPass
+            dTested = _at(pNow, pPlan.pick("UAT", n, 2)) if pPlan else pNow - timedelta(days=4)
+            vValues.update({"Status": ("PASSED", "FAILED")[bFail], "Actual": ("As expected", "The result does not match")[bFail], "Pic": sClient,
                             "Party": "Client", "TestDate": _day(dTested)})
-            if n:
-                vValues.update(_retest(1, pContent, dTested)[0])
-            vExtra["VENDDT"] = "" if n else _day(dTested)
+            if bFail:
+                vValues.update(_retest(1, pContent, dTested, pNow)[0])
+            vExtra["VENDDT"] = "" if bFail else _day(dTested)
         aRows.append((vValues, vExtra))
     return aRows
 
 
-def _extra_rows(pContent: dict, pRows: list[tuple], pNow) -> list[tuple[dict, dict]]:
+def _extra_rows(pContent: dict, pRows: list[tuple], pNow, pPlan: Plan | None, pType: str) -> list[tuple[dict, dict]]:
     aRows = []
     for n, aItem in enumerate(pRows):
         sTitle, sText, sModule, sStatus, sSolution, sChannel, sActivity, sHours = (*aItem, *[""] * 4)[:8]
-        dRaised = pNow - timedelta(days=3 - n % 3, minutes=n)
+        dRaised = _at(pNow, pPlan.pick("Support" if pType == "SUPPORT" else "Knowledge Transfer", n)) - timedelta(minutes=n) if pPlan else pNow - timedelta(days=3 - n % 3, minutes=n)
         bFixed, bDone = sStatus in ("DONE", "PASSED"), sStatus == "PASSED"
         aRows.append(({
             "Title": sTitle, "Description": sText, "Application": pContent["Sit"][0][0], "Module": sModule, "Status": sStatus, "Source": "Other",
@@ -153,6 +173,7 @@ def _kind(pDb, pProjectId: int, pCode: str, pName: str, pType: str):
 
 def fill(pDb, pUser: dict, pProject: dict, pContent: dict) -> str:
     iProject, dNow = pProject["IPROJID"], now_utc()
+    vPlan = Plan(vSTAGES[pProject["VPROJCD"]]) if pProject["VPROJCD"] in vSTAGES else None
     seed_defaults(pDb, pProject)
     aNodesBefore = {v["INODEID"] for v in pDb[sCOL_NODES].find({"IPROJID": iProject})}
     aValuesBefore = {v["IVALUEID"] for v in pDb[sCOL_VALUES].find({"IPROJID": iProject})}
@@ -161,14 +182,14 @@ def fill(pDb, pUser: dict, pProject: dict, pContent: dict) -> str:
     vIss = _kind(pDb, iProject, "ISS", "List Issue", "UAT_EXT")
 
     def build(pKind, pRows):
-        return build_docs(pDb, pUser, pProject, pKind, pRows)
+        return build_docs(pDb, pUser, pProject, pKind, pRows) if pRows else []
 
-    aSit = build(vSit, _sit_rows(pContent, dNow))
-    aIssues = build(vIss, _issue_rows(pContent, vIss, vSit, aSit, dNow))
-    aDocs = [(vSit, aSit), (vUat, build(vUat, _uat_rows(pContent, vSit, aSit, dNow))), (vIss, aIssues)]
+    aSit = build(vSit, _sit_rows(pContent, dNow, vPlan))
+    aIssues = build(vIss, _issue_rows(pContent, vIss, vSit, aSit, dNow, vPlan))
+    aDocs = [(vSit, aSit), (vUat, build(vUat, _uat_rows(pContent, vSit, aSit, dNow, vPlan))), (vIss, aIssues)]
     for sName, sCode, sType, aRows in vLOGS.get(pProject["VPROJCD"], []):
         vKind = _kind(pDb, iProject, sCode, sName, sType)
-        aDocs.append((vKind, build(vKind, _extra_rows(pContent, aRows, dNow))))
+        aDocs.append((vKind, build(vKind, _extra_rows(pContent, aRows, dNow, vPlan, sType))))
 
     # Master diisi dari data di atas; kombinasi yang sama cukup sekali
     vSeen = {}
@@ -182,14 +203,18 @@ def fill(pDb, pUser: dict, pProject: dict, pContent: dict) -> str:
                 vSeen[tKey] = vValues
             for sKey, sValue in vSeen[tKey].items():  # ejaan disamakan dengan Master yang sudah ada
                 vDoc[vKind.vFields[sKey].sDb] = sValue
-        pDb[vKind.sCol].insert_many([{**v, "BDEMO": "Y"} for v in aRows])
+        if aRows:
+            pDb[vKind.sCol].insert_many([{**v, "BDEMO": "Y"} for v in aRows])
     pDb[sCOL_NODES].update_many({"IPROJID": iProject, "INODEID": {"$nin": list(aNodesBefore)}}, {"$set": {"BDEMO": "Y"}})
     pDb[sCOL_VALUES].update_many({"IPROJID": iProject, "IVALUEID": {"$nin": list(aValuesBefore)}}, {"$set": {"BDEMO": "Y"}})
 
+    aPhases = make_plan(pDb, pProject, pContent, vPlan) if vPlan else []
     aEdits = _edits(iProject, pUser, aDocs)
+    aEdits += [{"IPROJID": iProject, "DLOGDT": dNow, "IACTORID": pUser["IUSERID"], "VACTORNM": pUser["VDISPNAME"], "VVIA": "DEMO", "VITEMID": "Timeline", "VFIELD": "Phase",
+                "VOLDVAL": "", "VNEWVAL": f"{v['VNAME']}: {v['DSTART']} - {v['DEND']}"} for v in aPhases]
     iFirst = next_seq(pDb, "SE_LOGEDITS", len(aEdits))
     pDb[sCOL_EDITS].insert_many([{"IEDITID": iFirst + n, **v} for n, v in enumerate(aEdits)])
-    return ", ".join(f"{len(aRows)} {vKind.sKind}" for vKind, aRows in aDocs)
+    return ", ".join(f"{len(aRows)} {vKind.sKind}" for vKind, aRows in aDocs) + (f", Timeline {len(aPhases)} fase" if aPhases else "")
 
 
 def has_demo(pDb, pProjectId: int) -> bool:
@@ -199,6 +224,7 @@ def has_demo(pDb, pProjectId: int) -> bool:
 def clear(pDb, pProject: dict) -> str:
     iProject, nGone, aCodes = pProject["IPROJID"], 0, []
     vFilter = {"IPROJID": iProject, "BDEMO": "Y"}
+    drop_plan(pDb, pProject, pOnlyDemo=True)
     for sCol, sCodeDb, sIdDb in zip(aCOLS, ("VSCENCD", "VISSUECD"), ("ISCENID", "IISSUEID")):
         aOld = list(pDb[sCol].find(vFilter))
         aCodes += [v[sCodeDb] for v in aOld]
@@ -224,34 +250,76 @@ def clear(pDb, pProject: dict) -> str:
     return f"{nGone} data dihapus"
 
 
+def own_rows(pDb, pProjectId: int) -> int:
+    return sum(pDb[s].count_documents({"IPROJID": pProjectId, "BDEMO": {"$ne": "Y"}, "BACTIVE": "Y"}) for s in aCOLS)
+
+
+def take_over(pDb, pProjectId: int) -> None:
+    """Data buatan sendiri dianggap data dummy, jadi ikut dibuang oleh clear()."""
+    for sCol in (*aCOLS, sCOL_NODES, sCOL_VALUES):
+        pDb[sCol].update_many({"IPROJID": pProjectId}, {"$set": {"BDEMO": "Y"}})
+
+
+def _backup() -> bool:
+    from scripts.backup import run_backup  # hanya dipakai untuk online
+    vFolder = Path(get_settings().BACKUP_DIR or Path.home() / "Downloads" / "Rampio-Backup")
+    print(f"Mencadangkan isi online dulu ke {vFolder} ...")
+    try:
+        print(run_backup(vFolder))
+        return True
+    except (OSError, ValueError) as vError:
+        print(f"GAGAL  {vError}\nTidak ada yang diubah.")
+        return False
+
+
+def _ask(pDb, pProject: dict) -> str:
+    """Untuk online. Hasil: y = isi, data sendiri tetap; g = ganti semuanya; selain itu dilewati."""
+    iProject = pProject["IPROJID"]
+    nOwn = own_rows(pDb, iProject)
+    nLinks = pDb[sCOL_LINKS].count_documents({"IPROJID": iProject, "BACTIVE": "Y", "DEXPIRES": {"$gt": now_utc()}})
+    print(f"\n{pProject['VPROJCD']} {pProject['VPROJNM']}: {nOwn} data buatan sendiri{', Timeline akan diganti' if pProject.get('OPLAN') and pProject['VPROJCD'] in vSTAGES else ''}")
+    if nLinks:
+        print(f"  PERHATIAN: ada {nLinks} link client yang masih aktif. Client akan melihat data dummy ini.")
+    return input("  y = isi dan data sendiri tetap ada, g = ganti SEMUA data log-nya, n = lewati: ").strip().lower()
+
+
 def main() -> int:
+    bOnline = "--online" in sys.argv
     pick_database()
     vCfg, vDb, bClear, bNew = get_settings(), get_db(), "--hapus" in sys.argv, "--baru" in sys.argv
     print(f"Database tujuan: {vCfg.MONGODB_DB}\n")
-    if vCfg.MONGODB_DB != "DVMYDFM" or vCfg.APP_ENV != "development":
-        print("DITOLAK: data dummy hanya boleh untuk database percobaan DVMYDFM.")
+    if not bOnline and (vCfg.MONGODB_DB != "DVMYDFM" or vCfg.APP_ENV != "development"):
+        print("DITOLAK: untuk database online, tambahkan --online.")
         return 1
     try:
         vUser = vDb[sCOL_USERS].find_one({"VROLE": "ADMIN", "VSTATUS": "ACTIVE", "BACTIVE": "Y"}, sort=[("IUSERID", 1)])
         if not vUser:
             print("Belum ada Admin. Jalankan dulu: python -m scripts.create_admin")
             return 1
+        if bOnline and not _backup():
+            return 1
         for sCode, vContent in vPROJECTS.items():
             vProject = vDb[sCOL_PROJECTS].find_one({"VPROJCD": sCode, "BACTIVE": "Y"})
             if not vProject:
                 print(f"  - {sCode}: project belum ada, dilewati")
-            elif bClear:
+                continue
+            sWay = _ask(vDb, vProject) if bOnline and not bClear else "y"
+            if bClear:
                 print(f"  ~ {sCode} {vProject['VPROJNM']}: {clear(vDb, vProject)}")
-            elif has_demo(vDb, vProject["IPROJID"]) and not bNew:
+            elif sWay not in ("y", "g"):
+                print(f"  - {sCode}: dilewati")
+            elif has_demo(vDb, vProject["IPROJID"]) and not bNew and not bOnline:
                 print(f"  = {sCode} {vProject['VPROJNM']}: sudah ada data dummy, dilewati")
             else:
-                if bNew:
+                if sWay == "g":
+                    take_over(vDb, vProject["IPROJID"])
+                if bNew or bOnline:
                     clear(vDb, vProject)
                 print(f"  + {sCode} {vProject['VPROJNM']}: {fill(vDb, vUser, vProject, vContent)}")
     except PyMongoError as vError:
         print(f"\nGAGAL: {vError}")
         return 1
-    print("\nSelesai." if bClear else "\nSelesai. Untuk menghapusnya lagi: python -m scripts.dummy_data --hapus")
+    print("\nSelesai." if bClear else f"\nSelesai. Untuk menghapusnya lagi: python -m scripts.dummy_data --hapus{' --online' if bOnline else ''}")
     return 0
 
 

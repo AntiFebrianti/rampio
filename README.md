@@ -39,7 +39,7 @@ Buka http://localhost:5200
 |---|---|
 | `.venv\Scripts\python -m pytest` | Menjalankan semua tes |
 | `.venv\Scripts\python -m scripts.create_admin --reset` | Mengganti password Admin yang lupa. User lain: halaman Users > **Reset password** |
-| `.venv\Scripts\python -m scripts.dummy_data` | Mengisi data dummy. `--baru` mengganti dengan versi terbaru, `--hapus` menghapusnya. Data buatan sendiri tetap ada |
+| `.venv\Scripts\python -m scripts.dummy_data` | Mengisi data dummy: log, Master, dan Timeline yang cocok dengan log-nya. `--baru` mengganti dengan versi terbaru, `--hapus` menghapusnya. `--online`: dicadangkan dulu, lalu ditanya per project |
 | tambahkan `--online` | Menjalankan script ke database asli `DBMYDFM` |
 
 ## Cloudinary untuk gambar bukti

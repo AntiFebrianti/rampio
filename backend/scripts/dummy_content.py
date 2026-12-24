@@ -135,6 +135,23 @@ vPROJECTS = {
     },
 }
 
+# Project contoh yang belum masuk testing: skenarionya sudah ditulis, belum ada yang dites
+vPROJECTS['MSC'] = {
+    'People': ('QA Sample', 'Developer Sample', 'Key User'),
+    'Sit': [
+        ('Sample Web', 'Account', 'Login', '', 'Sign in with a valid account', 'P', 'Critical', 'Open the login page|Enter a valid account|Click Login', 'The home page opens', 'O'),
+        ('Sample Web', 'Account', 'Login', '', 'Refuse a wrong password', 'N', 'High', 'Open the login page|Enter a wrong password|Click Login', 'A clear message appears and the user stays signed out', 'O'),
+        ('Sample Web', 'Data', 'Data Upload', '', 'Upload a valid file', 'P', 'Critical', 'Open Data Upload|Choose a valid file|Click Upload', 'All rows are saved and the total is correct', 'O'),
+        ('Sample Web', 'Data', 'Data Upload', '', 'Refuse a file with a missing column', 'N', 'High', 'Remove one column from the file|Upload it', 'Nothing is saved and the missing column is named', 'O'),
+        ('Sample Web', 'Planning', 'Plan Input', '', 'Change a monthly number', 'P', 'High', 'Open Plan Input|Change one month|Save', 'The yearly total follows the change', 'O'),
+        ('Sample Web', 'Planning', 'Plan Input', '', 'Block changes after the plan is approved', 'N', 'High', 'Approve a plan|Try to change a number', 'The change is refused', 'O'),
+        ('Sample Web', 'Report', 'Summary Report', '', 'Compare the report with the input', 'P', 'Critical', 'Open the report|Compare it with Plan Input', 'Both totals are the same', 'O'),
+        ('Sample Web', 'Report', 'Summary Report', 'Export', 'Export the report to Excel', 'P', 'Medium', 'Open the report|Click Export', 'The file opens and the totals match', 'O'),
+    ],
+    'Issues': [],
+    'Uat': [],
+}
+
 vLOGS = {
     'MYF': [
         ('Log Training', 'TRN', 'OTHER', [
