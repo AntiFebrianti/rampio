@@ -44,7 +44,7 @@ export default function LogSettings({ vLog, onClose }) {
           custom: aCustom.map((v) => ({ Key: v.Key, Label: v.Label, Type: v.Type, Options: v.sOptions.split('\n').filter((s) => s.trim()), Hidden: v.Hidden })),
         }),
       )
-      toast(t('saved'))
+      toast(t('savedWhat', { what: t('logSettings') }))
       onClose()
     })
 

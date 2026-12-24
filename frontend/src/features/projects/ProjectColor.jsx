@@ -23,7 +23,7 @@ export default function ProjectColor({ vProject }) {
   const save = () =>
     run(async () => {
       put(await apiPut(`/projects/${vProject.ProjectId}/color`, { color: sColor === vProject.DefaultColor ? '' : sColor }))
-      toast(t('saved'))
+      toast(t('savedWhat', { what: t('projectColor') }))
     })
 
   return (

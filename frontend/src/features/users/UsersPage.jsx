@@ -60,7 +60,7 @@ export default function UsersPage() {
   async function saveName(text, fix) {
     if (vName.vUser) setUsers(await apiPut(`/users/${vName.vUser.UserId}/alias`, { text, fix }))
     else setTeam((await apiPut('/users/team', { text, fix })).Label)
-    toast(t('saved'))
+    toast(t('savedWhat', { what: t(vName.vUser ? 'alias' : 'teamLabel') }))
   }
 
   async function saveUser(pChanges) {

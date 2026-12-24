@@ -9,6 +9,8 @@
 .navbar-menu a { @apply flex min-h-11 items-center whitespace-nowrap rounded-[9px] px-3.5 font-semibold text-muted hover:bg-hover max-sm:px-2 md:min-h-[38px]; }
 .navbar-menu a.active { @apply bg-primary-soft text-primary; }
 .navbar-side { @apply ml-auto flex items-center gap-2 max-sm:gap-1 md:ml-0; }
+.avatar-button { @apply grid size-11 cursor-pointer place-items-center rounded-full md:size-10; }
+.avatar-button:hover .avatar { @apply bg-primary text-white; }
 @variant max-sm {
   .navbar-side .btn-icon { @apply w-9; }
   .navbar-side .segmented button { @apply px-2; }

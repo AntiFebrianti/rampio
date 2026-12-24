@@ -22,7 +22,7 @@ export default function ExcelMenu({ iProject, vLog, vKind, aRows, vTable, bEdit,
       await apiDownload(pPath, pBody)
       toast(t('downloaded'))
     } catch (vErr) {
-      toast(vErr.message, true)
+      toast(vErr.message, 'error')
     } finally {
       setBusy(false)
     }

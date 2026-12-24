@@ -13,7 +13,7 @@ import useAction from '../../shared/useAction.js'
 export default function LoginPage() {
   const { t } = usePrefs()
   const { apply, vAuth } = useAuth()
-  const { bBusy, sError, run } = useAction()
+  const { bBusy, sError, run } = useAction(true)
   const [sIdentity, setIdentity] = useState('')
   const [sPassword, setPassword] = useState('')
 

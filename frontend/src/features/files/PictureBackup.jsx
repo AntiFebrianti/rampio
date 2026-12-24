@@ -91,7 +91,7 @@ export default function PictureBackup({ vProject, aLogs }) {
       save(true)
       if (bCovers) setList(await apiPost(`${sPath}/files-backup`, { lastId: Math.max(...aPick.map((v) => v.FileId)) }))
       setOpen(false)
-      toast(t(nMissing ? 'zipMissing' : 'zipDone', { n: aPick.length - nMissing, x: nMissing }), nMissing > 0)
+      toast(t(nMissing ? 'zipMissing' : 'zipDone', { n: aPick.length - nMissing, x: nMissing }), nMissing ? 'warn' : 'ok')
     })
 
   return (

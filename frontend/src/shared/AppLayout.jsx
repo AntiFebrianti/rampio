@@ -4,19 +4,20 @@
 import { useState } from 'react'
 import { Link, NavLink, Outlet } from 'react-router-dom'
 import AccountDialog from '../features/auth/AccountDialog.jsx'
+import { initials } from '../features/users/access.js'
 import { useAuth } from './AuthContext.jsx'
 import { sNAME } from './brand.js'
 import IdleGuard from './IdleGuard.jsx'
 import Logo from './Logo.jsx'
+import Menu from './Menu.jsx'
 import { usePrefs } from './PrefsContext.jsx'
 import { ProjectsProvider } from './ProjectsContext.jsx'
 import Toggles from './Toggles.jsx'
-import { IconButton } from './ui.jsx'
 
 export default function AppLayout() {
   const { t } = usePrefs()
-  const { bAdmin, logout } = useAuth()
-  const [bAccount, setAccount] = useState(false)
+  const { vUser, bAdmin, logout } = useAuth()
+  const [sAccount, setAccount] = useState('') // PROFILE | PASSWORD
   return (
     <ProjectsProvider>
       <header className="navbar">
@@ -31,13 +32,27 @@ export default function AppLayout() {
         </nav>
         <div className="navbar-side">
           <Toggles />
-          <IconButton sIcon="gear" sLabel={t('account')} onClick={() => setAccount(true)} />
-          <IconButton sIcon="logout" sLabel={t('signOut')} onClick={() => logout().catch(() => {})} />
+          <Menu
+            sAvatar={initials(vUser.DisplayName)}
+            sLabel={t('account')}
+            vHead={
+              <>
+                <b>{vUser.DisplayName}</b>
+                <br />
+                <span className="text-muted">{vUser.Email}</span>
+              </>
+            }
+            aItems={[
+              { sIcon: 'user-check', sText: t('profile'), onClick: () => setAccount('PROFILE') },
+              { sIcon: 'lock', sText: t('changePassword'), onClick: () => setAccount('PASSWORD') },
+              { sIcon: 'logout', sText: t('signOut'), onClick: () => logout().catch(() => {}) },
+            ]}
+          />
         </div>
       </header>
       <Outlet />
       <IdleGuard />
-      {bAccount && <AccountDialog onClose={() => setAccount(false)} />}
+      {sAccount && <AccountDialog sStart={sAccount} onClose={() => setAccount('')} />}
     </ProjectsProvider>
   )
 }

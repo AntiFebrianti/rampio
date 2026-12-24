@@ -1,12 +1,15 @@
 // =========================
 // PROSES KE SERVER: status sibuk + pesan error dalam satu tempat
 // - run     : tindakan pengguna (simpan, hapus). Klik kedua diabaikan selama yang pertama belum selesai.
+//             Yang gagal juga tampil sebagai notifikasi merah, kecuali bQuiet (halaman masuk) atau pOnError mengembalikan true.
 // - runLoad : memuat data. TIDAK pernah diabaikan; hanya error dari pemuatan terakhir yang ditampilkan.
 //             Dipakai di useEffect, karena React bisa menjalankan effect dua kali atau memuat ulang di tengah jalan.
 // =========================
 import { useCallback, useRef, useState } from 'react'
+import { useToast } from './ToastContext.jsx'
 
-export default function useAction() {
+export default function useAction(bQuiet = false) {
+  const toast = useToast()
   const [bBusy, setBusy] = useState(false)
   const [sError, setError] = useState('')
   const bLock = useRef(false)
@@ -21,12 +24,12 @@ export default function useAction() {
       await pWork()
     } catch (vErr) {
       setError(vErr.message)
-      pOnError?.(vErr)
+      if (pOnError?.(vErr) !== true && !bQuiet) toast(vErr.message, 'error')
     } finally {
       bLock.current = false
       setBusy(false)
     }
-  }, [])
+  }, [bQuiet, toast])
 
   const runLoad = useCallback(async (pWork) => {
     const n = ++nLoad.current

@@ -24,7 +24,7 @@ export default function LinkDialog({ sPath, vLink, aLogs, onSaved, onClose }) {
     run(async () => {
       const vBody = { label: sLabel, access: sAccess, logs: aPick, days: sDays ? Number(sDays) : null }
       onSaved(await (vLink ? apiPut(`${sPath}/${vLink.LinkId}`, vBody) : apiPost(sPath, vBody)), !vLink)
-      if (vLink) toast(t('saved'))
+      if (vLink) toast(t('savedWhat', { what: `Link ${sLabel}` }))
     })
   const danger = (pAction) =>
     sAsk !== pAction

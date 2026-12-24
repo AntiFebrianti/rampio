@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 import './styles/index.css'
 import App from './App.jsx'
+import Outbox from './features/files/Outbox.jsx'
 import { AuthProvider } from './shared/AuthContext.jsx'
 import ErrorBoundary from './shared/ErrorBoundary.jsx'
 import { PrefsProvider } from './shared/PrefsContext.jsx'
@@ -20,7 +21,7 @@ createRoot(document.getElementById('root')).render(
       <BrowserRouter>
         <PrefsProvider>
           <AuthProvider>
-            <ToastProvider>
+            <ToastProvider vExtra={<Outbox />}>
               <App />
             </ToastProvider>
           </AuthProvider>

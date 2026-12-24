@@ -5,7 +5,6 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import RegisterPage from './features/auth/RegisterPage.jsx'
 import ResetPage from './features/auth/ResetPage.jsx'
-import Outbox from './features/files/Outbox.jsx'
 import GuestLayout, { GuestHome } from './features/guest/GuestLayout.jsx'
 import MasterPage from './features/master/MasterPage.jsx'
 import HistoryPage from './features/projects/HistoryPage.jsx'
@@ -45,7 +44,6 @@ export default function App() {
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
-      <Outbox />
     </>
   )
 }

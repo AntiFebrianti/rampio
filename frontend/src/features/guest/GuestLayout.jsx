@@ -22,7 +22,7 @@ const sNAME = 'DFM_GUEST_NAME'
 
 function NameForm({ vLink, sPath, sKey, onJoined }) {
   const { t } = usePrefs()
-  const { bBusy, sError, run } = useAction()
+  const { bBusy, sError, run } = useAction(true)
   const [sName, setName] = useState(() => vLink.Name ?? readLocal(sNAME) ?? '')
   function submit(e) {
     e.preventDefault()

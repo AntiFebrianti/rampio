@@ -3,6 +3,8 @@
    ========================= */
 .menu { @apply absolute left-0 z-20 mt-1.5 grid w-max min-w-56 max-w-[85vw] rounded-xl border border-line bg-card p-1 shadow-xl md:right-0 md:left-auto; }
 .menu button { @apply flex min-h-11 cursor-pointer items-center gap-2.5 rounded-lg px-3 text-left font-semibold hover:bg-hover md:min-h-9; }
+.menu.is-right { @apply right-0 left-auto; }
+.menu-head { @apply mb-1 border-b border-line px-3 py-2.5 break-words; }
 .menu .icon { @apply text-muted; }
 
 .drop { @apply grid cursor-pointer justify-items-center gap-1 rounded-2xl border-2 border-dashed border-line px-5 py-12 text-center hover:border-primary hover:bg-hover; }

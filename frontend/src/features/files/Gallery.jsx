@@ -14,7 +14,7 @@ export default function Gallery({ sPath, vRow, onClose }) {
       (a) => bLive && (a.length ? setFiles(a) : onClose()),
       (e) => {
         if (!bLive) return
-        toast(e.message, true)
+        toast(e.message, 'error')
         onClose()
       },
     )

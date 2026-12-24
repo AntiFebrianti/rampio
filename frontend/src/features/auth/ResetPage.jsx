@@ -11,7 +11,7 @@ import useAction from '../../shared/useAction.js'
 export default function ResetPage() {
   const { t } = usePrefs()
   const { sKey } = useParams()
-  const { bBusy, sError, run } = useAction()
+  const { bBusy, sError, run } = useAction(true)
   const { sError: sBad, runLoad } = useAction()
   const [sUser, setUser] = useState('')
   const [sPassword, setPassword] = useState('')

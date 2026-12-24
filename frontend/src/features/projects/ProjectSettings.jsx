@@ -38,12 +38,13 @@ export default function ProjectSettings({ vProject }) {
         put(vNew)
         setName(vNew.Name)
         setDelete(0)
-        toast(t('saved'))
+        toast(t('savedWhat', { what: t('projectSettings') }))
       },
       (vErr) => {
-        if (vErr.sCode !== 'KEEP_SHORTER') return setDelete(0)
-        setError('')
-        return setDelete(vErr.aData.Count)
+        const bAsk = vErr.sCode === 'KEEP_SHORTER' // bukan gagal, melainkan perlu konfirmasi
+        if (bAsk) setError('')
+        setDelete(bAsk ? vErr.aData.Count : 0)
+        return bAsk
       },
     )
 

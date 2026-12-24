@@ -1,4 +1,4 @@
-// Kotak kecil di pojok bawah: gambar yang sedang dikirim, dan yang gagal beserta tombol coba lagi
+// Kotak di tempat notifikasi: gambar yang sedang dikirim, dan yang gagal beserta tombol coba lagi
 import { usePrefs } from '../../shared/PrefsContext.jsx'
 import { Button } from '../../shared/ui.jsx'
 import { dropJob, retryJob, useOutbox } from './outbox.js'

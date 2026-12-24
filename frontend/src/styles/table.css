@@ -21,6 +21,17 @@
 .grid-table th.pin-0 { @apply px-3; }
 .grid-table th.pin-0, .grid-table th.pin-1, .grid-table th.pin-2 { @apply z-3; }
 
+/* Berdampingan: nama field beku di kiri, ID beku di atas. Isinya tampil penuh, tidak dipotong */
+.is-side { @apply w-fit max-w-full; }
+.is-side .grid-table { @apply min-w-0; }
+.is-side th:first-child { @apply sticky left-0 z-1 w-[190px] min-w-[190px] border-r-2 align-top; }
+.is-side tbody th { @apply border-b border-b-(--g-head-line); top: auto; }
+.is-side thead th:first-child { @apply z-3; }
+.is-side thead th:not(:first-child) { @apply px-3 py-2.5; }
+.is-side td { @apply w-[300px] max-w-[300px] min-w-[300px]; }
+.is-side .grid-text { @apply line-clamp-none; }
+.is-side .grid-sort { @apply whitespace-normal; }
+
 /* Di HP hanya ID yang beku: tiga kolom beku lebih lebar dari layarnya */
 @media (max-width: 767px) {
   .grid-box { @apply max-h-[calc(100dvh-120px)]; }
@@ -28,6 +39,8 @@
   .grid-table th.pin-0, .grid-table th.pin-2 { @apply sticky z-2; left: auto; }
   .grid-table .pin-1 { @apply left-0 w-[132px] max-w-[132px] min-w-[132px] whitespace-normal border-r-2; }
   .grid-table .pin-2 { @apply w-[220px] max-w-[220px] min-w-[220px] border-r; }
+  .is-side th:first-child { @apply w-[128px] min-w-[128px]; }
+  .is-side td { @apply w-[200px] max-w-[200px] min-w-[200px]; }
 }
 
 .grid-head { @apply flex items-center justify-between gap-1 pr-1.5; }

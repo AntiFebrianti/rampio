@@ -52,8 +52,10 @@ function LogPage({ vLog }) {
   const { vProject, vMaster, loadMaster, aLogs, loadLogs } = useOutletContext()
   const toast = useToast()
   const bMobile = useMobile()
-  const [bPhoneTable, setPhoneTable] = useState(readLocal('DFM_VIEW') === 'TABLE') // pilihan tampilan di HP
-  const bCards = bMobile && !bPhoneTable
+  const aViews = bMobile ? ['CARDS', 'TABLE', 'SIDE'] : ['TABLE', 'SIDE'] // SIDE = field ke bawah, data ke samping
+  const [sPick, setPick] = useState(readLocal('DFM_VIEW'))
+  const sView = aViews.includes(sPick) ? sPick : aViews[0]
+  const bCards = sView === 'CARDS'
   const vData = useRecords(vProject.ProjectId, vLog.Code)
   const aRows = vData.aRows ?? aNONE
   const vKind = useMemo(() => buildKind(vLog), [vLog])
@@ -75,9 +77,9 @@ function LogPage({ vLog }) {
   const closePictures = useCallback(() => setDialog(null), [])
   const closeFilter = useCallback(() => setFilter(null), [])
 
-  function pickView(pTable) {
-    setPhoneTable(pTable)
-    writeLocal('DFM_VIEW', pTable ? 'TABLE' : 'CARDS')
+  function pickView(pView) {
+    setPick(pView)
+    writeLocal('DFM_VIEW', pView)
   }
 
   // UAT ditawarkan sebagai Source hanya bila project ini punya isi di UAT Internal
@@ -92,12 +94,13 @@ function LogPage({ vLog }) {
   }, [loadLogs])
 
   // Memberi tahu nilai baru yang masuk Master, terutama bila mirip dengan yang sudah ada
-  function saved(pData) {
+  // sWhat = isi yang diubah langsung di sel, misalnya "Status: DONE"
+  function saved(pData, sWhat) {
     const vNear = pData.Added.find((v) => v.Near)
     if (pData.Added.length) loadMaster()
-    if (vNear) toast(t('savedNear', { value: vNear.Value, near: vNear.Near }), true)
+    if (vNear) toast(t('savedNear', { value: vNear.Value, near: vNear.Near }), 'warn')
     else if (pData.Added.length) toast(t('savedNew', { values: pData.Added.map((v) => v.Value).join(', ') }))
-    else toast(t('savedId', { id: pData.Row.Id }))
+    else toast(sWhat ? `${pData.Row.Id}  ${sWhat}` : t('savedId', { id: pData.Row.Id }))
   }
 
   async function saveCell(pRow, pChanges) {
@@ -108,10 +111,12 @@ function LogPage({ vLog }) {
       return ''
     }
     try {
-      saved(await vData.update(pRow, pChanges))
+      const [[sKey, sValue]] = Object.entries(pChanges)
+      saved(await vData.update(pRow, pChanges), `${aFields.find((f) => f.sKey === sKey).sLabel}: ${sValue ? sValue.slice(0, 80) : '–'}`)
       return ''
     } catch (vErr) {
-      return vErr.message // ditampilkan di selnya, teks yang diketik tetap ada
+      toast(`${pRow.Id}: ${vErr.message}`, 'error')
+      return vErr.message // juga ditampilkan di selnya, teks yang diketik tetap ada
     }
   }
 
@@ -128,7 +133,7 @@ function LogPage({ vLog }) {
     if (!sOpenId || !vData.aRows) return
     const vFound = vData.aRows.find((v) => v.Id === sOpenId)
     if (vFound) open(vFound)
-    else toast(t('idMissing', { id: sOpenId }), true)
+    else toast(t('idMissing', { id: sOpenId }), 'warn')
     setParams({}, { replace: true })
   }, [sOpenId, vData.aRows, open, setParams, toast, t])
 
@@ -210,27 +215,25 @@ function LogPage({ vLog }) {
 
       <div className="flex flex-wrap items-center gap-2.5">
         <input type="search" className="field-input md:w-72" placeholder={t('searchAll')} aria-label={t('searchAll')} value={vTable.sQuery} onChange={(e) => vTable.setQuery(e.target.value)} />
-        {bMobile && (
-          <div className="segmented" role="group" aria-label={t('viewAs')}>
-            {[false, true].map((b) => (
-              <button key={String(b)} type="button" aria-pressed={bPhoneTable === b} onClick={() => pickView(b)}>
-                {t(b ? 'viewTable' : 'viewCards')}
-              </button>
-            ))}
-          </div>
-        )}
+        <div className="segmented" role="group" aria-label={t('viewAs')}>
+          {aViews.map((s) => (
+            <button key={s} type="button" aria-pressed={sView === s} onClick={() => pickView(s)}>
+              {t(`view${s}`)}
+            </button>
+          ))}
+        </div>
         {bMobile && (
           <Button sKind="plain" onClick={() => setFilter({ sKey: 'Status', vRect: null })}>
             <Icon sName="filter" />
             {t('filterSort')}
           </Button>
         )}
-        {!bCards && (
+        {sView === 'TABLE' && (
           <Button sKind="plain" onClick={() => setAll((b) => !b)}>
             {t(bAll ? 'mainColumns' : 'allColumns')}
           </Button>
         )}
-        <span className="text-muted">{t(!bEdit ? 'viewOnly' : bGuest ? 'guestHint' : bCards ? 'hintTap' : bMobile ? 'hintRow' : 'hintCell')}</span>
+        <span className="text-muted">{t(!bEdit ? 'viewOnly' : bGuest ? 'guestHint' : bCards ? 'hintTap' : sView === 'SIDE' ? (bMobile ? 'hintSideTap' : 'hintSide') : bMobile ? 'hintRow' : 'hintCell')}</span>
       </div>
       <FilterChips aColumns={aFields} vTable={vTable} />
 
@@ -255,7 +258,8 @@ function LogPage({ vLog }) {
             <RecordCards vKind={vKind} vTable={vTable} aEditing={vData.aEditing} onOpen={(v) => open(v)} />
           ) : (
             <RecordTable
-              aFields={bAll ? aColumns : aColumns.filter((f) => f.bMain)}
+              bSide={sView === 'SIDE'}
+              aFields={bAll || sView === 'SIDE' ? aColumns : aColumns.filter((f) => f.bMain)}
               vTable={vTable}
               bTap={bMobile}
               canWrite={canWrite}

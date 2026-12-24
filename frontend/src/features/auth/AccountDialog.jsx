@@ -1,5 +1,6 @@
 // =========================
-// AKUN SAYA (ikon pengaturan, semua user): alias di field PIC, dan ganti password
+// AKUN SAYA (inisial nama di kanan atas, semua user). Dua bagian: Profile (alias di field PIC) dan Password.
+// Berlaku di semua project, karena itu tidak berada di Properties sebuah project.
 // =========================
 import { useEffect, useState } from 'react'
 import { apiFetch, apiPut } from '../../shared/api.service.js'
@@ -36,10 +37,10 @@ function MyAlias({ vUser }) {
     run(async () => {
       await apiPut('/auth/alias', { text: sText.trim(), fix: bFix })
       setNow({ ...vNow, Alias: sText.trim() })
-      toast(t('saved'))
+      toast(t('savedWhat', { what: `Alias ${sText.trim()}`.trim() }))
     })
   return (
-    <section className="grid gap-3 border-b border-line pb-5">
+    <section className="grid gap-3">
       <AliasForm {...{ sText, setText, bFix, setFix, sBefore, sAfter }} />
       <Notice>{sError}</Notice>
       <Button className="justify-self-start" bBusy={bBusy} disabled={sBefore === sAfter} onClick={save}>
@@ -49,11 +50,13 @@ function MyAlias({ vUser }) {
   )
 }
 
-export default function AccountDialog({ onClose }) {
+export default function AccountDialog({ sStart, onClose }) {
   const { t } = usePrefs()
   const { vUser, apply } = useAuth()
   const toast = useToast()
   const { bBusy, sError, run } = useAction()
+  const [sTab, setTab] = useState(sStart)
+  const bPassword = sTab === 'PASSWORD'
   const [sOld, setOld] = useState('')
   const [sNew, setNew] = useState('')
 
@@ -68,18 +71,29 @@ export default function AccountDialog({ onClose }) {
     <Modal
       sTitle={t('account')}
       onClose={onClose}
-      onSubmit={submit}
+      onSubmit={bPassword ? submit : undefined}
       vFoot={
         <>
           <Button sKind="plain" onClick={onClose}>
-            {t('cancel')}
+            {t(bPassword ? 'cancel' : 'close')}
           </Button>
-          <Button type="submit" bBusy={bBusy} disabled={!sOld || !isPasswordValid(sNew)}>
-            {t('changePassword')}
-          </Button>
+          {bPassword && (
+            <Button type="submit" bBusy={bBusy} disabled={!sOld || !isPasswordValid(sNew)}>
+              {t('changePassword')}
+            </Button>
+          )}
         </>
       }
     >
+      <div>
+        <div className="segmented" role="group" aria-label={t('account')}>
+          {['PROFILE', 'PASSWORD'].map((s) => (
+            <button key={s} type="button" aria-pressed={sTab === s} onClick={() => setTab(s)}>
+              {t(s === 'PROFILE' ? 'profile' : 'password')}
+            </button>
+          ))}
+        </div>
+      </div>
       <p>
         <b>{vUser?.DisplayName}</b>
         <br />
@@ -87,11 +101,16 @@ export default function AccountDialog({ onClose }) {
           {vUser?.Username}, {vUser?.Email}
         </span>
       </p>
-      <MyAlias vUser={vUser} />
-      <Field sLabel={t('oldPassword')} type="password" autoComplete="current-password" value={sOld} onChange={(e) => setOld(e.target.value)} />
-      <Field sLabel={t('newPassword')} sHint={t('changePasswordHint')} type="password" autoComplete="new-password" maxLength={64} value={sNew} onChange={(e) => setNew(e.target.value)} />
-      <PasswordRules sPassword={sNew} />
-      <Notice>{sError}</Notice>
+      {bPassword ? (
+        <>
+          <Field sLabel={t('oldPassword')} type="password" autoComplete="current-password" value={sOld} onChange={(e) => setOld(e.target.value)} />
+          <Field sLabel={t('newPassword')} sHint={t('changePasswordHint')} type="password" autoComplete="new-password" maxLength={64} value={sNew} onChange={(e) => setNew(e.target.value)} />
+          <PasswordRules sPassword={sNew} />
+          <Notice>{sError}</Notice>
+        </>
+      ) : (
+        <MyAlias vUser={vUser} />
+      )}
     </Modal>
   )
 }
