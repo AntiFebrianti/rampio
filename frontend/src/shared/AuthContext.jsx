@@ -3,6 +3,7 @@
 // =========================
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { apiFetch, apiPost, onUnauthorized } from './api.service.js'
+import { idleFor, nIDLE, nWARN } from './idle.js'
 import { usePrefs } from './PrefsContext.jsx'
 
 const AuthContext = createContext(null)
@@ -29,7 +30,7 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     refresh()
-    onUnauthorized(() => setAuth({ State: 'OUT' })) // sesi habis atau akses dicabut
+    onUnauthorized(() => setAuth((v) => (v?.State === 'OUT' ? v : { State: 'OUT', Idle: idleFor() > nIDLE - nWARN }))) // sesi habis atau akses dicabut
     return () => onUnauthorized(null)
   }, [refresh])
 
@@ -38,9 +39,15 @@ export function AuthProvider({ children }) {
     setAuth({ State: 'OUT' })
   }, [])
 
+  // Tidak dipakai terlalu lama: keluar, dan halaman masuk menjelaskan sebabnya
+  const expire = useCallback(() => {
+    setAuth({ State: 'OUT', Idle: true })
+    apiPost('/auth/logout').catch(() => {})
+  }, [])
+
   const vValue = useMemo(
-    () => ({ vAuth, vUser: vAuth?.User, bAdmin: vAuth?.User?.Role === 'ADMIN', apply, refresh, logout }),
-    [vAuth, apply, refresh, logout],
+    () => ({ vAuth, vUser: vAuth?.User, bAdmin: vAuth?.User?.Role === 'ADMIN', apply, refresh, logout, expire }),
+    [vAuth, apply, refresh, logout, expire],
   )
   return <AuthContext.Provider value={vValue}>{children}</AuthContext.Provider>
 }

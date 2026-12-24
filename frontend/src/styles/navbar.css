@@ -32,6 +32,7 @@
 .side-short { @apply text-xs; }
 .side-badge { @apply rounded-full bg-(--c-orange-bg) px-2 text-xs leading-5 text-(--c-orange-ink); }
 .side-section { @apply mt-2 flex min-h-9 cursor-pointer items-center gap-1.5 rounded-[9px] px-2 text-left text-[13px] font-bold text-muted hover:bg-hover; }
+.side-title { @apply mt-3 border-t border-line px-2 pt-3 pb-1 text-[13px] font-bold text-muted; }
 .side-section .icon { @apply size-4 transition-transform; }
 .side-section[aria-expanded="false"] .icon { @apply -rotate-90; }
 .side-section span:last-child { @apply ml-auto font-normal; }

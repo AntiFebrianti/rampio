@@ -8,8 +8,10 @@ import ResetPage from './features/auth/ResetPage.jsx'
 import Outbox from './features/files/Outbox.jsx'
 import GuestLayout, { GuestHome } from './features/guest/GuestLayout.jsx'
 import MasterPage from './features/master/MasterPage.jsx'
+import HistoryPage from './features/projects/HistoryPage.jsx'
 import ProjectLayout from './features/projects/ProjectLayout.jsx'
 import ProjectPage from './features/projects/ProjectPage.jsx'
+import PropertiesPage from './features/projects/PropertiesPage.jsx'
 import ProjectsPage from './features/projects/ProjectsPage.jsx'
 import RecordPage from './features/records/RecordPage.jsx'
 import UsersPage from './features/users/UsersPage.jsx'
@@ -33,6 +35,8 @@ export default function App() {
               <Route index element={<ProjectPage />} />
               <Route path="log/:sLog" element={<RecordPage />} />
               <Route path="master" element={<MasterPage />} />
+              <Route path="history" element={<HistoryPage />} />
+              <Route path="properties/:sTab?" element={<PropertiesPage />} />
             </Route>
             <Route element={<RequireAdmin />}>
               <Route path="/users" element={<UsersPage />} />

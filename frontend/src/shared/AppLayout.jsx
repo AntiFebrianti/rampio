@@ -6,6 +6,7 @@ import { Link, NavLink, Outlet } from 'react-router-dom'
 import AccountDialog from '../features/auth/AccountDialog.jsx'
 import { useAuth } from './AuthContext.jsx'
 import { sNAME } from './brand.js'
+import IdleGuard from './IdleGuard.jsx'
 import Logo from './Logo.jsx'
 import { usePrefs } from './PrefsContext.jsx'
 import { ProjectsProvider } from './ProjectsContext.jsx'
@@ -35,6 +36,7 @@ export default function AppLayout() {
         </div>
       </header>
       <Outlet />
+      <IdleGuard />
       {bAccount && <AccountDialog onClose={() => setAccount(false)} />}
     </ProjectsProvider>
   )

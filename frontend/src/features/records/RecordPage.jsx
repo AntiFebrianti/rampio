@@ -95,7 +95,7 @@ function LogPage({ vLog }) {
   function saved(pData) {
     const vNear = pData.Added.find((v) => v.Near)
     if (pData.Added.length) loadMaster()
-    if (vNear) toast(t('savedNear', { value: vNear.Value, near: vNear.Near }))
+    if (vNear) toast(t('savedNear', { value: vNear.Value, near: vNear.Near }), true)
     else if (pData.Added.length) toast(t('savedNew', { values: pData.Added.map((v) => v.Value).join(', ') }))
     else toast(t('savedId', { id: pData.Row.Id }))
   }
@@ -128,7 +128,7 @@ function LogPage({ vLog }) {
     if (!sOpenId || !vData.aRows) return
     const vFound = vData.aRows.find((v) => v.Id === sOpenId)
     if (vFound) open(vFound)
-    else toast(t('idMissing', { id: sOpenId }))
+    else toast(t('idMissing', { id: sOpenId }), true)
     setParams({}, { replace: true })
   }, [sOpenId, vData.aRows, open, setParams, toast, t])
 

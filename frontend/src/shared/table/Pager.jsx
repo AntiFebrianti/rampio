@@ -1,4 +1,5 @@
 // Jumlah baris, tampilkan lebih banyak / sedikit, sebelumnya / berikutnya
+import Icon from '../Icon.jsx'
 import { usePrefs } from '../PrefsContext.jsx'
 import { Button } from '../ui.jsx'
 
@@ -21,22 +22,26 @@ export default function Pager({ vTable, aSizes = [10, 25, 50, 100] }) {
           )}
         </div>
       )}
-      <label className="flex items-center gap-2">
-        {t('perPage')}
-        <select className="field-input w-auto" value={vTable.nSize} onChange={(e) => vTable.setSize(Number(e.target.value))}>
-          {aSizes.map((n) => (
-            <option key={n}>{n}</option>
-          ))}
-        </select>
-      </label>
-      <span className="text-muted">{t('rowsOf', { a: vTable.nFound ? vTable.iFrom + 1 : 0, b: vTable.iTo, n: vTable.nFound })}</span>
-      <span className="ml-auto flex items-center gap-2">
-        <Button bSmall sKind="plain" disabled={!vTable.iPage} onClick={() => vTable.goTo(vTable.iPage - 1)}>
-          {t('previous')}
+      <div className="pager-rows">
+        <label className="flex items-center gap-2">
+          {t('perPage')}
+          <select className="field-input w-auto" value={vTable.nSize} onChange={(e) => vTable.setSize(Number(e.target.value))}>
+            {aSizes.map((n) => (
+              <option key={n}>{n}</option>
+            ))}
+          </select>
+        </label>
+        <span className="text-muted">{t('rowsOf', { a: vTable.nFound ? vTable.iFrom + 1 : 0, b: vTable.iTo, n: vTable.nFound })}</span>
+      </div>
+      <span className="pager-move">
+        <Button sKind="plain" aria-label={t('previous')} disabled={!vTable.iPage} onClick={() => vTable.goTo(vTable.iPage - 1)}>
+          <Icon sName="down" className="icon rotate-90" />
+          <span>{t('previous')}</span>
         </Button>
         {vTable.iPage + 1} / {vTable.nPages}
-        <Button bSmall sKind="plain" disabled={vTable.iPage + 1 >= vTable.nPages} onClick={() => vTable.goTo(vTable.iPage + 1)}>
-          {t('next')}
+        <Button sKind="plain" aria-label={t('next')} disabled={vTable.iPage + 1 >= vTable.nPages} onClick={() => vTable.goTo(vTable.iPage + 1)}>
+          <span>{t('next')}</span>
+          <Icon sName="down" className="icon -rotate-90" />
         </Button>
       </span>
     </div>

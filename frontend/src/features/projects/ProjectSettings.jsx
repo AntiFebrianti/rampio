@@ -15,7 +15,7 @@ import KeepSelect from './KeepSelect.jsx'
 
 const toMb = (n) => (n / 1024 / 1024).toFixed(n && n < 1048576 ? 1 : 0)
 
-export default function ProjectSettings({ vProject, onSaved }) {
+export default function ProjectSettings({ vProject }) {
   const { t } = usePrefs()
   const { bAdmin } = useAuth()
   const { put } = useProjects()
@@ -39,7 +39,6 @@ export default function ProjectSettings({ vProject, onSaved }) {
         setName(vNew.Name)
         setDelete(0)
         toast(t('saved'))
-        onSaved()
       },
       (vErr) => {
         if (vErr.sCode !== 'KEEP_SHORTER') return setDelete(0)
@@ -68,7 +67,7 @@ export default function ProjectSettings({ vProject, onSaved }) {
       )}
       <Notice>{sError}</Notice>
       {bAdmin && (
-        <Button type="submit" bBusy={bBusy} disabled={!bChanged || !sName.trim()}>
+        <Button type="submit" className="justify-self-start" bBusy={bBusy} disabled={!bChanged || !sName.trim()}>
           {t('save')}
         </Button>
       )}

@@ -1,0 +1,44 @@
+// =========================
+// PROPERTIES: semua pengaturan satu project (Admin & Manage), satu halaman per bagian
+// =========================
+import { Navigate, NavLink, useOutletContext, useParams } from 'react-router-dom'
+import Icon from '../../shared/Icon.jsx'
+import { usePrefs } from '../../shared/PrefsContext.jsx'
+import PictureBackup from '../files/PictureBackup.jsx'
+import ClientLinks from '../guest/ClientLinks.jsx'
+import ProjectColor from './ProjectColor.jsx'
+import ProjectSettings from './ProjectSettings.jsx'
+
+const vTABS = {
+  general: { sName: 'General', sIcon: 'gear', View: ({ vProject }) => <ProjectSettings vProject={vProject} /> },
+  appearance: { sName: 'Appearance', sIcon: 'palette', View: ({ vProject }) => <ProjectColor key={vProject.Color} vProject={vProject} /> },
+  links: { sName: 'Client links', sIcon: 'link', View: ClientLinks },
+  backup: { sName: 'Picture backup', sIcon: 'image', View: PictureBackup },
+}
+
+export default function PropertiesPage() {
+  const { t } = usePrefs()
+  const { sTab = 'general' } = useParams()
+  const { vProject, aLogs } = useOutletContext()
+  const vTab = vTABS[sTab]
+  if (vProject.Access !== 'MANAGE' || !vTab) return <Navigate to={`/p/${vProject.Code}`} replace />
+  return (
+    <main className="page">
+      <div>
+        <h1 className="page-title">Properties</h1>
+        <p className="text-muted">{t('propertiesHint', { name: vProject.Name })}</p>
+      </div>
+      <div className="props">
+        <nav className="props-menu" aria-label="Properties">
+          {Object.entries(vTABS).map(([s, v]) => (
+            <NavLink key={s} to={`/p/${vProject.Code}/properties/${s}`} className={s === sTab ? 'active' : undefined}>
+              <Icon sName={v.sIcon} />
+              {v.sName}
+            </NavLink>
+          ))}
+        </nav>
+        <div className="min-w-0">{aLogs ? <vTab.View vProject={vProject} aLogs={aLogs} /> : <p className="text-muted">{t('loading')}</p>}</div>
+      </div>
+    </main>
+  )
+}

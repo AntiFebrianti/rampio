@@ -7,13 +7,12 @@
   --g-head: color-mix(in srgb, var(--p) 15%, var(--c-card));
   --g-head-ink: color-mix(in srgb, var(--p) 45%, var(--c-ink));
   --g-head-line: color-mix(in srgb, var(--p) 40%, var(--c-card));
-  @apply max-h-[calc(100dvh-225px)] min-h-72 overflow-auto rounded-2xl border border-(--g-line) bg-card;
+  @apply max-h-[calc(100dvh-225px)] overflow-auto rounded-2xl border border-(--g-line) bg-card;
 }
 .grid-table { @apply w-max min-w-full border-separate border-spacing-0; }
 .grid-table th { @apply sticky top-0 z-2 border-r border-b-2 border-r-(--g-head-line) border-b-(--p) bg-(--g-head) p-0 text-left text-[13px] font-bold text-(--g-head-ink); }
 .grid-table td { @apply max-w-80 border-r border-b border-(--g-line) bg-card px-3 py-2 align-top; }
 .grid-table th:last-child, .grid-table td:last-child { @apply border-r-0; }
-.grid-table tbody tr:last-child td { @apply border-b-0; }
 .grid-table tbody tr:hover td { @apply bg-hover; }
 .grid-table .pin-0, .grid-table .pin-1, .grid-table .pin-2 { @apply sticky z-1; }
 .grid-table .pin-0 { @apply left-0 w-[52px] max-w-[52px] min-w-[52px]; }
@@ -54,7 +53,12 @@
 .filter-chip { @apply inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-primary-soft px-3 py-1.5 text-[13px] font-semibold text-primary; }
 .filter-chip .icon { @apply size-3.5; }
 
-.pager { @apply flex flex-wrap items-center gap-x-4 gap-y-2.5; }
+.pager { @apply flex flex-wrap items-start justify-between gap-x-4 gap-y-2.5 md:items-center; }
+.pager-rows { @apply flex flex-col gap-1.5 md:flex-row md:items-center md:gap-4; }
+.pager-move { @apply flex min-h-11 items-center gap-2.5 whitespace-nowrap; }
+/* Di HP cukup tanda < dan > */
+.pager-move .btn { @apply gap-1 max-md:w-11 max-md:px-0; }
+.pager-move .btn > span:not(.icon) { @apply max-md:hidden; }
 .pager-more { @apply flex w-full justify-center gap-2; }
 
 .combo { @apply relative; }

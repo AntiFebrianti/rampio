@@ -22,8 +22,9 @@ def find_user(pRequest: Request) -> dict | None:
     if not vUser:
         pRequest.state.bClearCookie = True
         return None
-    # Sesi diperpanjang selama dipakai: cookie baru dipasang oleh middleware di app.py
-    if int(now_utc().timestamp()) - int(vPayload["iat"]) > nRENEW_AFTER_SECONDS:
+    # Diperpanjang hanya bila usernya benar-benar aktif (header ini dari shared/idle.js), bukan oleh pengambilan data berkala tiap 15 detik.
+    # Cookie barunya dipasang oleh middleware di app.py
+    if pRequest.headers.get("X-DFM-Active") == "1" and int(now_utc().timestamp()) - int(vPayload["iat"]) > nRENEW_AFTER_SECONDS:
         pRequest.state.sNewToken = create_session_token(vUser)
     return vUser
 

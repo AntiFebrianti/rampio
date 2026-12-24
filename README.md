@@ -60,7 +60,7 @@ Di Vercel, salin baris `CLOUDINARY_URL` dari `.env` ke Environment Variables.
 
 - Gambar diunggah sebagai *authenticated*: link tanpa tanda tangan ditolak, dan website selalu memeriksa hak akses sebelum menampilkannya.
 - Jangan menghapus atau mengganti nama gambar langsung di Cloudinary, karena di website akan tampil sebagai tidak ditemukan.
-- Cadangan: Overview project > **Unduh ZIP** (Admin dan Manage).
+- Cadangan: **Properties > Picture backup > Unduh ZIP** (Admin dan Manage).
 
 ## Online (Vercel)
 
@@ -86,7 +86,7 @@ Halaman log > **Excel > Sync otomatis** (Admin dan Manage). Satu arah: website k
 
 ## Link client
 
-Overview project > **Link client > Buat link** (Admin dan Manage). Client membuka link, mengetik nama, lalu hanya melihat log yang dipilih.
+**Properties > Client links > Buat link** (Admin dan Manage). Client membuka link, mengetik nama, lalu hanya melihat log yang dipilih.
 
 - **View** hanya melihat. **Edit** bisa mengisi hasil tes dan retest, menambah issue, dan mengunggah gambar. Aturannya di `backend/services/guest/guest_rules.py`, dan harus sama dengan `frontend/src/features/guest/rules.js`.
 - Client hanya bisa memakai alamat yang tertulis di `aOPEN` (`backend/routers/guest.py`). Fitur baru otomatis tertutup untuk client.

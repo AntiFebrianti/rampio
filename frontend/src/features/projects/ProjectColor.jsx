@@ -11,7 +11,7 @@ import useAction from '../../shared/useAction.js'
 import { colorStyle, isSeen, isSimilar } from './color.js'
 import ColorPicker from './ColorPicker.jsx'
 
-export default function ProjectColor({ vProject, onSaved }) {
+export default function ProjectColor({ vProject }) {
   const { t } = usePrefs()
   const { aProjects, put } = useProjects()
   const toast = useToast()
@@ -24,7 +24,6 @@ export default function ProjectColor({ vProject, onSaved }) {
     run(async () => {
       put(await apiPut(`/projects/${vProject.ProjectId}/color`, { color: sColor === vProject.DefaultColor ? '' : sColor }))
       toast(t('saved'))
-      onSaved()
     })
 
   return (

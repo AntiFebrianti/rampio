@@ -97,7 +97,7 @@ def create_app() -> FastAPI:
         allow_origins=[vCfg.FRONTEND_ORIGIN],
         allow_credentials=True,
         allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
-        allow_headers=["Content-Type", "X-DFM-Client", "X-DFM-Lang"],
+        allow_headers=["Content-Type", "X-DFM-Client", "X-DFM-Lang", "X-DFM-Active"],
     )
 
     # feed sebelum records: DELETE .../feed jangan terbaca sebagai menghapus data bernomor "feed"

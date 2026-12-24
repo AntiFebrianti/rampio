@@ -20,7 +20,7 @@ const nPARALLEL = 5
 export default function PictureBackup({ vProject, aLogs }) {
   const { t } = usePrefs()
   const toast = useToast()
-  const { bBusy, sError, run } = useAction()
+  const { bBusy, sError, run, runLoad } = useAction()
   const [vList, setList] = useState(null)
   const [bOpen, setOpen] = useState(false)
   const [bPurge, setPurge] = useState(false)
@@ -31,13 +31,15 @@ export default function PictureBackup({ vProject, aLogs }) {
   const sPath = `/projects/${vProject.ProjectId}`
 
   useEffect(() => {
-    apiFetch(`${sPath}/files-backup`).then(setList, () => {})
+    runLoad(async () => setList(await apiFetch(`${sPath}/files-backup`)))
     return () => {
       vStop.current = true
     }
-  }, [sPath])
+  }, [sPath, runLoad])
 
-  if (!vList?.Files.length) return null
+  if (!vList && sError) return <Notice>{sError}</Notice>
+  if (!vList) return <p className="text-muted">{t('loading')}</p>
+  if (!vList.Files.length) return <p className="card p-5 text-muted">{t('zipNone')}</p>
   const aNew = vList.Files.filter((v) => v.FileId > vList.LastId)
   const aPick = (bAll || !aNew.length ? vList.Files : aNew).filter((v) => !sLog || v.Log === sLog)
   const logName = (pCode) => aLogs.find((v) => v.Code === pCode)?.Name ?? pCode
@@ -89,7 +91,7 @@ export default function PictureBackup({ vProject, aLogs }) {
       save(true)
       if (bCovers) setList(await apiPost(`${sPath}/files-backup`, { lastId: Math.max(...aPick.map((v) => v.FileId)) }))
       setOpen(false)
-      toast(t(nMissing ? 'zipMissing' : 'zipDone', { n: aPick.length - nMissing, x: nMissing }))
+      toast(t(nMissing ? 'zipMissing' : 'zipDone', { n: aPick.length - nMissing, x: nMissing }), nMissing > 0)
     })
 
   return (

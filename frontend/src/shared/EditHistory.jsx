@@ -1,5 +1,5 @@
 // =========================
-// RIWAYAT EDIT, 3 baris dulu. Diambil per halaman dari server.
+// RIWAYAT EDIT, nStart baris dulu. Diambil per halaman dari server.
 // sItem = ID skenario (kosong = seluruh project).
 // =========================
 import { useEffect, useState } from 'react'
@@ -13,12 +13,12 @@ import useAction from './useAction.js'
 const aSIZES = [3, 10, 25, 50]
 const nMAX = 500 // batas server untuk satu pengambilan
 
-export default function EditHistory({ iProject, sItem = '' }) {
+export default function EditHistory({ iProject, sItem = '', nStart = 3 }) {
   const { t } = usePrefs()
   const { sError, runLoad } = useAction()
   const [vData, setData] = useState(null)
   const [iPage, setPage] = useState(0)
-  const [nSize, setSize] = useState(aSIZES[0])
+  const [nSize, setSize] = useState(nStart)
   const [nMore, setMore] = useState(0)
   const iFrom = iPage * nSize
   const nLimit = Math.min(nMAX, nSize + nMore)

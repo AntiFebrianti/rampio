@@ -85,7 +85,16 @@ def test_logout_and_csrf(vAdmin):
 def test_session_is_renewed_while_used(vAdmin, monkeypatch):
     from core import auth_deps
     monkeypatch.setattr(auth_deps, "nRENEW_AFTER_SECONDS", -1)
-    assert "DFM_SESSION" in vAdmin.get("/api/auth/status").headers.get("set-cookie", "")
+    assert "DFM_SESSION" in vAdmin.get("/api/auth/status", headers={"X-DFM-Active": "1"}).headers.get("set-cookie", "")
+    assert "set-cookie" not in vAdmin.get("/api/auth/status").headers  # pengambilan data berkala tidak memperpanjang
+
+
+def test_idle_session_ends(vAdmin, monkeypatch):
+    from core import security
+    fnNow = security.now_utc
+    for nMinutes, nCode in ((59, 200), (60, 401)):
+        monkeypatch.setattr(security, "now_utc", lambda n=nMinutes: fnNow() + timedelta(minutes=n))
+        assert vAdmin.get("/api/projects").status_code == nCode
 
 
 def test_prefs_and_language(vAdmin):

@@ -5,6 +5,8 @@
 // - Vercel : diteruskan ke backend lewat rewrite
 // Cookie sesi (httpOnly) ikut terkirim otomatis.
 // =========================
+import { isActive } from './idle.js'
+
 export class ApiError extends Error {
   constructor(pMessage, pHttp, pData) {
     super(pMessage)
@@ -37,6 +39,7 @@ export function apiUrl(pPath) {
 // vRaw = isi file mentah (bukan JSON). bFile = jawabannya berupa file.
 export async function apiFetch(pPath, { sMethod = 'GET', vBody, vRaw, bFile } = {}) {
   const vHeaders = { 'X-DFM-Client': 'web', 'X-DFM-Lang': vState.sLang }
+  if (isActive()) vHeaders['X-DFM-Active'] = '1'
   if (vBody !== undefined || vRaw) vHeaders['Content-Type'] = vRaw ? 'application/octet-stream' : 'application/json'
 
   let vResponse

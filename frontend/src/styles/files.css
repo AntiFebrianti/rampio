@@ -22,7 +22,7 @@
 .lightbox-body { @apply grid min-h-0 cursor-zoom-in place-items-center overflow-hidden px-4 pb-4; }
 .lightbox-body img { @apply max-h-full max-w-full rounded-lg object-contain; }
 
-.backup { @apply mt-4 flex flex-wrap items-center gap-3 p-4; }
+.backup { @apply flex flex-wrap items-center gap-3 p-4; }
 .backup > div { @apply min-w-0 flex-1 basis-52; }
 
 /* Pengiriman gambar di belakang layar. Di tengah atas, supaya tidak menutupi tombol dialog */

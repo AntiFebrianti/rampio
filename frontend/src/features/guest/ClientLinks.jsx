@@ -1,5 +1,5 @@
 // =========================
-// LINK CLIENT di Overview (Admin & Manage): daftar link, siapa yang memakainya, salin, ubah, dan matikan
+// LINK CLIENT di Properties (Admin & Manage): daftar link, siapa yang memakainya, salin, ubah, dan matikan
 // =========================
 import { useEffect, useState } from 'react'
 import { apiFetch } from '../../shared/api.service.js'

@@ -18,7 +18,7 @@ export default function OneTimeLink({ sTitle, sHint, sSend, sCreate, onCreate, o
       await navigator.clipboard.writeText(sUrl)
       toast(t('oneCopied'))
     } catch {
-      toast(t('oneCopySelf')) // browser menolak menyalin; alamatnya terlihat dan bisa disalin sendiri
+      toast(t('oneCopySelf'), true) // browser menolak menyalin; alamatnya terlihat dan bisa disalin sendiri
     }
   }
 

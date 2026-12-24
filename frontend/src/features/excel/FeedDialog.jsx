@@ -44,7 +44,7 @@ export default function FeedDialog({ sPath, sLogName, onClose }) {
       await navigator.clipboard.writeText(sCode)
       toast(t('feedCopied'))
     } catch {
-      toast(t('feedCopySelf'))
+      toast(t('feedCopySelf'), true)
     }
   }
 

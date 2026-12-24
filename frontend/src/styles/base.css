@@ -29,7 +29,11 @@ body { @apply m-0 bg-bg font-sans text-sm text-ink antialiased; }
 .notice-ok { @apply bg-(--c-green-bg) text-(--c-green-ink); }
 .notice-info { @apply bg-primary-soft text-ink; }
 
-.toast { @apply fixed bottom-5 left-1/2 z-50 w-max max-w-[calc(100vw-32px)] -translate-x-1/2 rounded-xl bg-ink px-4 py-3 text-card shadow-xl; }
+/* Tidak bisa diklik dan tidak menghalangi yang di bawahnya */
+.toast { @apply pointer-events-none fixed top-[68px] right-4 z-50 flex w-max max-w-[min(420px,calc(100vw-32px))] items-start gap-2.5 rounded-xl border border-l-4 border-line border-l-(--c-yellow-ink) bg-card px-4 py-3 shadow-xl; }
+.toast .icon { @apply mt-px text-(--c-yellow-ink); }
+.toast.is-ok { @apply border-l-(--c-s-pass); }
+.toast.is-ok .icon { @apply text-(--c-s-pass); }
 
 .table { @apply w-full border-collapse; }
 .table th { @apply border-b border-line bg-(--c-gray-bg) px-4 py-2.5 text-left text-[13px] font-semibold text-(--c-gray-ink); }

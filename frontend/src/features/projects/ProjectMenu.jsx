@@ -1,5 +1,5 @@
 // =========================
-// SIDEBAR PROJECT: pilihan project, Overview, bagian Log (bisa dilipat), dan Master.
+// SIDEBAR PROJECT: pilihan project, Overview, lalu menu per kelompok: Testing (bisa dilipat) dan Project.
 // Desktop: bisa diciutkan menjadi kolom sempit berisi kode, supaya tabel lebih lebar. HP: laci dari kiri.
 // Warna project selalu terlihat, jadi data tidak salah masuk ke project lain.
 // =========================
@@ -17,6 +17,8 @@ import NewLogDialog from '../logs/NewLogDialog.jsx'
 
 const sSLIM = 'DFM_SIDE_SLIM'
 const sFOLD = 'DFM_SIDE_FOLD'
+
+const vPAGES = { master: 'Master', history: 'History', properties: 'Properties' }
 
 // Saklar yang diingat di browser ini
 function useSwitch(pKey) {
@@ -41,7 +43,7 @@ export default function ProjectMenu({ vProject, aLogs, setLogs }) {
   const sBase = `/p/${vProject.Code}`
   const bSlim = bSlimSaved && !bMobile
   const vNow = aLogs?.find((v) => pathname === `${sBase}/log/${v.Code}`)
-  const sPage = vNow?.Name ?? (pathname.endsWith('/master') ? 'Master' : 'Overview')
+  const sPage = vNow?.Name ?? vPAGES[pathname.slice(sBase.length + 1).split('/')[0]] ?? 'Overview'
 
   // Laci HP: tertutup setelah memilih menu atau menekan Esc
   useEffect(() => {
@@ -101,7 +103,7 @@ export default function ProjectMenu({ vProject, aLogs, setLogs }) {
           ) : (
             <button type="button" className="side-section" aria-expanded={!bFold} onClick={toggleFold}>
               <Icon sName="down" />
-              Log
+              Testing
               <span>{aLogs?.length ?? ''}</span>
             </button>
           )}
@@ -118,8 +120,10 @@ export default function ProjectMenu({ vProject, aLogs, setLogs }) {
               {!bSlim && t('newLog')}
             </button>
           )}
-          <hr />
+          {bSlim ? <hr /> : <p className="side-title">Project</p>}
           {item(`${sBase}/master`, 'layers', 'Master')}
+          {item(`${sBase}/history`, 'clock', 'History')}
+          {vProject.Access === 'MANAGE' && item(`${sBase}/properties`, 'gear', 'Properties')}
         </nav>
       </aside>
       {bNew && <NewLogDialog vProject={vProject} aLogs={aLogs} onSaved={setLogs} onClose={() => setNew(false)} />}

@@ -11,8 +11,8 @@ from core.settings import get_settings
 from core.timeutil import now_utc
 
 sCOOKIE_SESSION = "DFM_SESSION"
-nSESSION_HOURS = 8              # tidak dipakai 8 jam -> masuk lagi
-nRENEW_AFTER_SECONDS = 15 * 60  # selama dipakai, sesi diperpanjang tiap 15 menit
+nIDLE_MINUTES = 60         # tidak dipakai selama ini -> keluar sendiri. Harus sama dengan nIDLE di frontend (shared/idle.js)
+nRENEW_AFTER_SECONDS = 60  # selama dipakai, sesi diperpanjang paling sering tiap menit
 
 # =========================
 # PASSWORD: 8-64 karakter, wajib huruf + angka + simbol @ _ - ! . $ # &
@@ -72,16 +72,18 @@ def create_session_token(pUser: dict) -> str:
         "sub": str(pUser["IUSERID"]),
         "ver": pUser["ISESSVER"],
         "iat": int(dNow.timestamp()),
-        "exp": int((dNow + timedelta(hours=nSESSION_HOURS)).timestamp()),
+        "exp": int((dNow + timedelta(minutes=nIDLE_MINUTES)).timestamp()),
     }, get_settings().JWT_SECRET_KEY, algorithm="HS256")
 
 
 def decode_session_token(pToken: str) -> dict | None:
     try:
-        return jwt.decode(pToken, get_settings().JWT_SECRET_KEY, algorithms=["HS256"],
-                          options={"require": ["exp", "iat", "sub", "ver"]})
+        vPayload = jwt.decode(pToken, get_settings().JWT_SECRET_KEY, algorithms=["HS256"],
+                              options={"require": ["exp", "iat", "sub", "ver"]})
     except jwt.InvalidTokenError:
         return None
+    # Umurnya ikut dihitung dari iat, supaya sesi lama yang dibuat dengan batas lebih panjang juga mengikuti batas ini
+    return vPayload if now_utc().timestamp() - vPayload["iat"] < nIDLE_MINUTES * 60 else None
 
 
 # =========================
@@ -94,5 +96,5 @@ def session_cookie() -> dict:
         "secure": get_settings().APP_ENV == "production",
         "samesite": "lax",  # link dari email / chat tetap dikenali sebagai sudah masuk
         "path": "/",
-        "max_age": nSESSION_HOURS * 3600,
+        "max_age": nIDLE_MINUTES * 60,
     }
