@@ -27,6 +27,7 @@ import { buildKind, canEdit, columnsFor, isNeeded, missingFields, summarize } fr
 import RecordCards from './RecordCards.jsx'
 import RecordForm from './RecordForm.jsx'
 import RecordTable from './RecordTable.jsx'
+import { vRISK_TYPES } from './riskFields.js'
 import useRecords from './useRecords.js'
 import Value from './Value.jsx'
 
@@ -75,6 +76,8 @@ function LogPage({ vLog }) {
   const fieldFor = (f, pRow) => (bGuest ? guestField(vKind, f, pRow) : f)
   const vSum = useMemo(() => summarize(vLog, aRows), [vLog, aRows])
   const closePictures = useCallback(() => setDialog(null), [])
+  const aType = vTable.vFilters.RiskType ?? aNONE
+  const sType = aType.length === 1 ? aType[0] : ''
   const closeFilter = useCallback(() => setFilter(null), [])
 
   function pickView(pView) {
@@ -213,6 +216,15 @@ function LogPage({ vLog }) {
         </div>
       </div>
 
+      {vKind.bRisk && (
+        <div className="segmented justify-self-start" role="group" aria-label="Type">
+          {['', ...Object.keys(vRISK_TYPES)].map((s) => (
+            <button key={s} type="button" aria-pressed={sType === s && (s !== '' || !aType.length)} onClick={() => vTable.setFilter('RiskType', s ? [s] : [])}>
+              {s || t('all')}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="flex flex-wrap items-center gap-2.5">
         <input type="search" className="field-input md:w-72" placeholder={t('searchAll')} aria-label={t('searchAll')} value={vTable.sQuery} onChange={(e) => vTable.setQuery(e.target.value)} />
         <div className="segmented" role="group" aria-label={t('viewAs')}>
@@ -303,7 +315,7 @@ function LogPage({ vLog }) {
           key={vOpen?.RowId ?? 'new'}
           vRow={vOpen}
           vProject={vProject}
-          vKind={{ ...vKind, aFields }}
+          vKind={{ ...vKind, aFields, vNew: sType ? { ...vKind.vNew, RiskType: sType } : vKind.vNew }}
           vPreset={vDialog.vPreset}
           bEdit={bEdit}
           bDelete={vProject.Access === 'MANAGE' || (bEdit && !bGuest && vOpen?.CreatedById === vUser.UserId)}

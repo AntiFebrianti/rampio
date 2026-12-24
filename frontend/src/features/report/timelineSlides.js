@@ -7,10 +7,7 @@ import { shortDate, toDay, toIso, weekday } from '../plan/workdays.js'
 import { sREPORT_LANG as sLang, te as t } from './english.js'
 import { diamond, line, nW, rect, text, tint, vINK, vSTATUS, widthOf } from './canvas.js'
 
-const nPAD = 36
-const nTOP = 132 // atas tabel
 const nHEAD = 40
-const nBOTTOM = 492
 const nMAX_ROW = 30
 const nROWS = 16 // baris per halaman
 
@@ -39,10 +36,15 @@ export function pagesOf(aRows) {
   return aOut
 }
 
-export function timelineSlides({ vPlan, vProject, bPercent, bDays, bDetail, bPic }) {
+// vFrame = bingkai halaman laporan berkala: { page(judul, keterangan) -> halaman baru, sColor }. Kosong = halaman sendiri dengan ringkasan di atasnya.
+export function timelineSlides({ vPlan, vProject, bPercent, bDays, bDetail, bPic, vFrame }) {
+  const nPAD = vFrame ? 40 : 36
+  const nTOP = vFrame ? 92 : 132 // atas tabel
+  const nBOTTOM = vFrame ? 438 : 492
+  const nLEGEND = vFrame ? 479 : 513
   const { Settings, Summary, Today } = vPlan
   const aPages = pagesOf(rowsOf(vPlan, bDetail, bPic))
-  const sColor = vProject.Color
+  const sColor = vFrame?.sColor ?? vProject.Color
   const sOnColor = contrast(sColor, '#ffffff') >= contrast(sColor, '#000000') ? '#ffffff' : '#000000'
   const day = (s, bYear = true) => shortDate(s, sLang, bYear).replace('Sept', 'Sep')
 
@@ -74,19 +76,19 @@ export function timelineSlides({ vPlan, vProject, bPercent, bDays, bDetail, bPic
   }
 
   return aPages.map((aRows, iPage) => {
-    const a = [rect(0, 0, nW, 6, sColor)]
+    const a = vFrame ? vFrame.page('Project timeline', `As of ${day(Today)}`, iPage) : [rect(0, 0, nW, 6, sColor)]
     const nRow = Math.min(nMAX_ROW, (nBOTTOM - nTOP - nHEAD) / (aPages.length > 1 ? nROWS : aRows.length)) // ukuran huruf sama di semua halaman
     const nEnd = nTOP + nHEAD + nRow * aRows.length
     const nSize = Math.min(12, nRow * 0.5)
 
     // Judul
-    a.push(text(nPAD, 20, 560, 30, 'Project Timeline', { size: 24, bold: true }))
-    a.push(text(nPAD, 50, 560, 18, [vProject.Name, Settings.Client].filter(Boolean).join('  -  '), { size: 13, color: vINK.muted }))
-    a.push(text(nRight - 300, 22, 300, 16, t('asOf', { date: day(Today) }), { size: 11, color: vINK.muted, align: 'right' }))
-    if (aPages.length > 1) a.push(text(nRight - 300, 38, 300, 16, `${iPage + 1} / ${aPages.length}`, { size: 11, color: vINK.muted, align: 'right' }))
+    if (!vFrame) a.push(text(nPAD, 20, 560, 30, 'Project Timeline', { size: 24, bold: true }))
+    if (!vFrame) a.push(text(nPAD, 50, 560, 18, [vProject.Name, Settings.Client].filter(Boolean).join('  -  '), { size: 13, color: vINK.muted }))
+    if (!vFrame) a.push(text(nRight - 300, 22, 300, 16, t('asOf', { date: day(Today) }), { size: 11, color: vINK.muted, align: 'right' }))
+    if (!vFrame && aPages.length > 1) a.push(text(nRight - 300, 38, 300, 16, `${iPage + 1} / ${aPages.length}`, { size: 11, color: vINK.muted, align: 'right' }))
 
     // Ringkasan
-    const aFacts = [
+    const aFacts = vFrame ? [] : [
       [t('duration'), `${day(Settings.Start)} - ${day(Settings.End)}`],
       [t('currentPhase'), Summary.Current.join(', ') || (Summary.Progress >= 100 ? t('allDone') : '-')],
       ...(bPercent ? [['Progress', `${Summary.Progress}%`]] : []),
@@ -160,7 +162,7 @@ export function timelineSlides({ vPlan, vProject, bPercent, bDays, bDetail, bPic
     for (const s of Object.keys(vSTATUS).filter((k) => aPages.flat().some((v) => v.Status === k))) {
       const sText = t(`plan${s}`)
       const w = widthOf(sText, 10, false)
-      a.push(rect(x, 517, 12, 8, vSTATUS[s], 2), text(x + 17, 513, w + 4, 16, sText, { size: 10, color: vINK.muted }))
+      a.push(rect(x, nLEGEND + 4, 12, 8, vSTATUS[s], 2), text(x + 17, nLEGEND, w + 4, 16, sText, { size: 10, color: vINK.muted }))
       x += w + 38
     }
     return a

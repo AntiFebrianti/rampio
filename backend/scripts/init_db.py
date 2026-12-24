@@ -64,6 +64,12 @@ aSCHEMA = [
     ("TXNDAILY", "VDAYCD", "XFMDAILY_PK", False, [
         _ix("IX_TXNDAILY_FMESH_1", ["IPROJID", "DDAY"]),
     ]),
+    ("TXNREPORTS", "IREPID", "XFMREPORT_PK", True, [
+        _ix("XFMREPORT_UK_1", ["IPROJID", "VTYPE", "DFROM", "DTO", "IREV"], unique=True),
+    ]),
+    ("TXNREPIMGS", "IIMGID", "XFMREPIMG_PK", True, [
+        _ix("IX_TXNREPIMGS_FMESH_1", ["IPROJID"]),
+    ]),
     ("TXNEDITING", "VCLIENTID", "XFMEDITG_PK", False, [
         _ix("IX_TXNEDITING_FMESH_1", ["IPROJID", "DEXPIRES"]),
     ]),

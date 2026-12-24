@@ -29,14 +29,15 @@ _d = date.fromisoformat
 # =========================
 # MEMBACA
 # =========================
-def get_plan(pDb, pProject: dict) -> dict:
+def get_plan(pDb, pProject: dict, pDay: str = "") -> dict:
+    """pDay: dihitung seolah-olah hari itu (untuk laporan). Kosong = hari ini."""
     vPlan = (pDb[sCOL_PROJECTS].find_one({"IPROJID": pProject["IPROJID"]}, {"OPLAN": 1}) or {}).get("OPLAN")
     if not vPlan:
         return {"Settings": None, "Today": today(), "Phases": [], "Groups": [], "Summary": None, "Team": "", "LooseLogs": []}
     aPhases = list(pDb[sCOL_PHASES].find({"IPROJID": pProject["IPROJID"]}))
     vLinks = plan_logs.linked_logs(pDb, pProject["IPROJID"])
     vStats = {v["IPHASEID"]: plan_logs.phase_logs(pDb, v, vLinks[v["IPHASEID"]]) for v in aPhases if v["IPHASEID"] in vLinks}
-    return {"Settings": _settings_res(vPlan), "Today": today(), **plan_calc.build(Calendar(vPlan), vPlan, aPhases, _d(today()), vStats),
+    return {"Settings": _settings_res(vPlan), "Today": today(), **plan_calc.build(Calendar(vPlan), vPlan, aPhases, _d(pDay or today()), vStats),
             "Team": team_label(pDb), "LooseLogs": [{"Code": v["VLOGCD"], "Name": v["VLOGNM"], "Type": v["VTYPE"]} for v in vLinks.get(0, []) if v["VTYPE"] != sRISK]}
 
 

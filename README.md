@@ -105,9 +105,18 @@ Menu **Planning > Report**: Timeline per fase dalam bentuk slide 16:9 untuk shar
 - Nama client dan label untuk nama file diambil dari Timeline > Pengaturan.
 - Pustaka `jspdf` dan `pptxgenjs` dimuat saat tombolnya ditekan saja.
 
+### Laporan berkala (Daily, Weekly, Monthly, Yearly, Custom)
+
+- Weekly selalu 7 hari sebelum hari meeting (Pengaturan report). Minggu yang meetingnya batal bisa digabung.
+- Isinya otomatis dari Timeline dan Risk & Issue (`reportRows.js`). Tulisan tim (ringkasan, Remarks, Next action, lampu status) tersimpan sendiri sebagai konsep.
+- Persen periode yang sudah lewat memakai catatan harian. Bila tidak ada catatannya, dipakai angka hari ini dan ada pemberitahuannya.
+- **Tandai terkirim** menyimpan slide persis seperti yang terlihat. Tidak bisa diubah lagi; mengirim ulang periode yang sama menjadi Rev 1, 2, dan seterusnya.
+- Tiga template di `themes.js`: Modern (bawaan), Photo, Plain. Halamannya di `periodSlides.js`, jadi satu kali diubah berlaku untuk ketiganya.
+- Tabel: `MYDFMESH_TXNREPORTS` (konsep dan terkirim) dan `MYDFMESH_TXNREPIMGS` (logo dan foto). Logo tim berlaku untuk semua project dan hanya Admin yang mengubahnya.
+
 ## Risk & Issue
 
-Menu **Planning > Risk & Issue**, untuk hal yang ditunggu dari client dan akibatnya bila terlambat. Bug aplikasi tetap di log testing.
+Menu **Planning > Risk & Issue**, untuk risk, issue, dan open item yang masuk ke laporan. Impact dan How to Resolve hanya untuk Risk dan Issue. Bug aplikasi tetap di log testing.
 
 - Dibuat saat menunya pertama kali dibuka. Teknisnya sebuah log berjenis `RISK`, jadi pencarian, Excel, riwayat, dan Atur log (ganti nama, sembunyikan, tambah field) sama dengan log lain.
 - Tidak masuk Overview, dan tidak bisa dibagikan lewat link client.

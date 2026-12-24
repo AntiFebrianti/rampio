@@ -166,17 +166,25 @@ vLOGS = {
     ],
 }
 
-# Risk & Issue: (jenis, yang ditunggu, sejak n hari lalu, dibutuhkan n hari lagi, akibat, cara selesai, priority, status)
+# Risk & Issue: (jenis, isinya, sejak n hari lalu, batasnya n hari lagi, akibat, cara selesai, priority, status). Open Item tidak punya akibat dan cara selesai
 vRISKS = {
     'MYF': [
-        ('Issue', 'Final list of users for the handover', 6, -1, 'The handover document cannot be signed on time', 'Key user sends the list by email', 'High', 'OPEN'),
+        ('Open Item', 'Final list of users for the handover', 6, -1, '', '', 'High', 'OPEN'),
         ('Risk', 'Decision on extending the support period', 3, 12, 'Support ends without an owner for open issues', 'Discuss in the next weekly meeting', 'Medium', 'IN PROGRESS'),
         ('Issue', 'Access to the production mail server', 40, -30, 'Reminder emails cannot be tested', 'Access received on time', 'High', 'CLOSED'),
     ],
     'MYV': [
-        ('Issue', 'Sample files above 25 MB from the client', 9, 2, 'SIT for the size limit is delayed, and UAT starts later', 'Client uploads the files to the shared folder', 'High', 'OPEN'),
-        ('Risk', 'Approval of the neutral address for shared links', 5, 8, 'UAT cannot start on the planned date', 'Client confirms the address', 'Critical', 'OPEN'),
+        ('Issue', 'Sample files above 25 MB have not arrived', 9, 2, 'SIT for the size limit is delayed, and UAT starts later', 'Client uploads the files to the shared folder', 'High', 'OPEN'),
+        ('Risk', 'Key user is on leave during the UAT', 5, 8, 'The UAT session has no tester for two days', 'Client appoints a replacement tester', 'Medium', 'MONITORED'),
+        ('Risk', 'New requests during UAT', 12, 20, 'The go-live date moves back', 'New requests are listed and discussed after go-live', 'High', 'MONITORED'),
+        ('Open Item', 'Approval of the neutral address for shared links', 5, 8, '', '', 'Critical', 'OPEN'),
+        ('Open Item', 'User list for the handover', 11, -1, '', '', 'Medium', 'OPEN'),
+        ('Open Item', 'Mail server account for the notifications', 7, 3, '', '', 'High', 'IN PROGRESS'),
+        ('Open Item', 'Review of the design document', 20, -8, '', '', 'Medium', 'CLOSED'),
     ],
-    'ASE': [('Risk', 'New profile photo', 4, 10, 'Go-live uses the old photo', 'Owner sends the photo', 'Low', 'OPEN')],
-    'MSC': [('Issue', 'Master data for the planning module', 14, -4, 'Development of Plan Input stops, and SIT moves back', 'Key user sends the data', 'Critical', 'OPEN')],
+    'ASE': [('Open Item', 'New profile photo', 4, 10, '', '', 'Low', 'OPEN')],
+    'MSC': [
+        ('Issue', 'Master data for the planning module is late', 14, -4, 'Development of Plan Input stops, and SIT moves back', 'Key user sends the data', 'Critical', 'OPEN'),
+        ('Open Item', 'Master data for the planning module', 14, -4, '', '', 'Critical', 'OPEN'),
+    ],
 }

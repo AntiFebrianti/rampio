@@ -2,7 +2,7 @@
 # FIELD & ATURAN DATA. Setiap menu data adalah sebuah LOG (MSTLOGS) dengan salah satu dari dua bentuk:
 # - TEST  (UT, SIT, UAT Internal): skenario dibuat tim sendiri, perbaikan & retest muncul setelah FAILED
 # - ISSUE (UAT External, Support, log lain): setiap baris adalah laporan masalah
-# Risk & Issue (RISK) memakai tabel yang sama dengan ISSUE, dengan nama field dan aturan sendiri. Satu per project, untuk hal yang ditunggu dari client.
+# Risk & Issue (RISK) memakai tabel yang sama dengan ISSUE, dengan nama field dan aturan sendiri. Satu per project: risk, issue, dan open item untuk laporan.
 # Nama JSON harus sama dengan frontend/src/features/records/ (testFields.js & issueFields.js).
 # =========================
 from collections.abc import Callable
@@ -145,11 +145,12 @@ vISSUE_LISTS = {"Source": "SOURCE", "Category": "CATEGORY", "Channel": "CHANNEL"
 # =========================
 # RISK & ISSUE
 # =========================
-vRISK_LABELS = {"Title": "Waiting For", "Description": "Detail", "AssignedParty": "Waiting From", "RaisedDate": "Since", "TargetDate": "Needed By",
-                "Solution": "How to Resolve", "PicSolving": "PIC"}
-_aRISK_SHOWN = ("RiskType", "Title", "Description", "AssignedParty", "RaisedDate", "TargetDate", "Impact", "Solution", "Priority", "Status", "PicSolving", "Remarks")
+sOPEN_ITEM = "Open Item"  # tidak memakai Impact dan How to Resolve (disembunyikan di form, lihat riskFields.js)
+vRISK_LABELS = {"Title": "Description", "Description": "Detail", "AssignedParty": "Owner", "RaisedParty": "Raised By", "RaisedDate": "Raised At", "TargetDate": "Due Date",
+                "Solution": "How to Resolve", "PicSolving": "PIC", "RaisedBy": "Raised By (Name)"}
+_aRISK_SHOWN = ("RiskType", "Title", "Description", "AssignedParty", "RaisedParty", "RaisedDate", "TargetDate", "Impact", "Solution", "Priority", "Status", "PicSolving", "Remarks")
 _vRISK_ALL = {**{s: f._replace(sLabel=vRISK_LABELS.get(s, f.sLabel)) for s, f in vISSUE_FIELDS.items()},
-              "RiskType": Field("VRISKTYP", "Type", 20), "Impact": Field("VIMPACT", "Impact If Late", 5000)}
+              "RiskType": Field("VRISKTYP", "Type", 20), "Impact": Field("VIMPACT", "Impact", 5000)}
 vRISK_FIELDS = {s: _vRISK_ALL[s] for s in (*_aRISK_SHOWN, *(s for s in _vRISK_ALL if s not in _aRISK_SHOWN))}
 
 
@@ -208,7 +209,7 @@ def _issue_kind(pCode: str, pType: str) -> Kind:
 
 def _risk_kind(pCode: str) -> Kind:
     return replace(_issue_kind(pCode, sRISK), vFields=vRISK_FIELDS, aRequired=("RiskType", "Title", "Status"), vNeeds={}, vChoices={
-        "RiskType": ("Risk", "Issue"), "Severity": ("Critical", "Major", "Minor", "Low", "N/A"), "Priority": aPRIORITY, "Status": ("OPEN", "IN PROGRESS", "CLOSED")})
+        "RiskType": ("Risk", "Issue", sOPEN_ITEM), "Severity": ("Critical", "Major", "Minor", "Low", "N/A"), "Priority": aPRIORITY, "Status": ("OPEN", "IN PROGRESS", "MONITORED", "CLOSED")})
 
 
 def base_kind(pCode: str, pType: str) -> Kind:

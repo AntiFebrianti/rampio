@@ -34,6 +34,8 @@ def test_risk_log(vRisk, vAdmin, fnMember):
     assert "Application" in vLog["Hidden"] and "Impact" not in vLog["Hidden"]
     v = data(risk(vSari, iOne, AssignedParty="Client", TargetDate="2027-01-05", Impact="UAT mundur"))["Row"]
     assert v["Id"] == "ONE-RSK-0001" and v["Status"] == "OPEN" and v["RaisedDate"] and v["Impact"] == "UAT mundur"
+    assert data(risk(vSari, iOne, RiskType="Open Item", Status="MONITORED"))["Row"]["RiskType"] == "Open Item"
+    assert "RaisedParty" not in vLog["Hidden"] and "RaisedBy" in vLog["Hidden"]
     assert code(risk(vSari, iOne, Status="PASSED")) == "REC_CHOICE" and code(risk(vSari, iOne, Title="")) == "REC_REQUIRED"
     # Ditutup tanpa perbaikan dan retest
     vDone = data(vSari.put(f"/api/projects/{iOne}/records/RSK/{v['RowId']}", json={"changes": {"Status": "CLOSED"}, "base": {"Status": "OPEN"}}))["Row"]

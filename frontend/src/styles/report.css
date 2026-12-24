@@ -6,3 +6,22 @@
 .report-present { @apply fixed inset-0 z-100 grid cursor-pointer place-items-center bg-black; }
 .report-present .report-slide { @apply h-auto max-h-dvh w-[min(100vw,177.78dvh)] rounded-none border-0; }
 .report-exit { @apply absolute top-3 right-3 opacity-0 transition-opacity focus-within:opacity-100 hover:opacity-100 pointer-coarse:opacity-100; }
+/* Laporan berkala: jenis, periode, lalu isian di kiri dan slide di kanan */
+.report-tabs { @apply flex gap-1 overflow-x-auto border-b border-line; }
+.report-tabs button { @apply -mb-px min-h-11 shrink-0 cursor-pointer border-b-2 border-transparent px-3 font-semibold text-muted hover:text-ink aria-pressed:border-(--p) aria-pressed:text-ink; }
+.report-period { @apply flex flex-wrap items-end gap-x-4 gap-y-3; }
+.report-period > .field { @apply w-full sm:w-52; }
+.report-period > p { @apply pb-2; }
+.report-bar { @apply flex flex-wrap items-center gap-3; }
+.report-work { @apply grid items-start gap-5 xl:grid-cols-[380px_minmax(0,1fr)]; }
+.report-form { @apply grid min-w-0 gap-4 border-0 p-0; }
+.report-form > .card { @apply grid min-w-0 gap-3.5 p-4; }
+.report-form summary { @apply min-h-9 cursor-pointer content-center font-semibold; }
+.report-form details:not([open]) { @apply gap-0; }
+.report-checks { @apply grid gap-x-2 sm:grid-cols-2; }
+.report-row { @apply mt-3 grid min-w-0 gap-2 border-t border-line pt-3; }
+.report-row .check { @apply items-start px-0; }
+.report-extra { @apply grid grid-cols-2 gap-2; }
+.report-image { @apply flex flex-wrap items-start gap-4 border-t border-line pt-4; }
+.report-thumb { @apply grid h-20 w-36 shrink-0 place-items-center overflow-hidden rounded-xl border border-line bg-white p-2 text-[13px]; }
+.report-thumb img { @apply max-h-full max-w-full object-contain; }

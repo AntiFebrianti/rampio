@@ -7,6 +7,7 @@
 from core.database import sCOL_FILES, sCOL_ISSUES, sCOL_LOGS, sCOL_PROJECTS, sCOL_SCENARIOS
 from core.timeutil import to_wib
 from services.log.log_service import add_log, nLOG_VERSION
+from services.record.kinds import sRISK, vDEFAULT_HIDDEN
 
 
 def _day(pValue) -> str:
@@ -47,8 +48,17 @@ def _move_links(pDb, iProject: int) -> None:
     pDb[sCOL_LOGS].update_many({"IPROJID": iProject}, {"$pull": {"AHIDDEN": "IssueId"}, "$unset": {"OLABELS.IssueId": ""}})
 
 
+def _risk_fields(pDb) -> None:
+    """Tahap 21: Raised By ditampilkan di Risk & Issue. Hanya log yang pengaturannya masih bawaan."""
+    aNew = list(vDEFAULT_HIDDEN[sRISK])
+    for v in list(pDb[sCOL_LOGS].find({"VTYPE": sRISK})):
+        if set(v.get("AHIDDEN") or []) == {*aNew, "RaisedParty"}:
+            pDb[sCOL_LOGS].update_one({"ILOGID": v["ILOGID"]}, {"$set": {"AHIDDEN": aNew}})
+
+
 def migrate(pDb) -> list[str]:
     aDone = []
+    _risk_fields(pDb)
     for v in list(pDb[sCOL_FILES].find({"IDBSIZE": {"$exists": False}}, {"IFILEID": 1, "ISIZE": 1})):  # gambar dari tahap 6
         pDb[sCOL_FILES].update_one({"IFILEID": v["IFILEID"]}, {"$set": {"IDBSIZE": v["ISIZE"]}})
     for vProject in list(pDb[sCOL_PROJECTS].find({"ILOGVER": {"$ne": nLOG_VERSION}})):

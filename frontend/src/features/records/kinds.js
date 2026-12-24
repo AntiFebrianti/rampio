@@ -39,7 +39,7 @@ export function buildKind(vLog) {
     aFields: allFields(vLog).filter((f) => !f.bHidden),
     aTags: bTest ? ['Priority', 'RetestStatus'] : bRisk ? ['RiskType', 'Priority'] : ['Severity', 'Priority', 'Category'],
     person: (v) => (bTest ? v.Pic : v.PicSolving || v.RaisedBy),
-    vNew: bTest ? { Priority: 'Medium', Status: 'OPEN' } : bRisk ? { RiskType: 'Risk', Status: 'OPEN', AssignedParty: 'Client' } : { Status: 'OPEN', ...(vLog.Type === 'UAT_EXT' ? { RaisedParty: 'Client', Source: 'Client Scenario' } : {}) },
+    vNew: bTest ? { Priority: 'Medium', Status: 'OPEN' } : bRisk ? { RiskType: 'Risk', Status: 'OPEN' } : { Status: 'OPEN', ...(vLog.Type === 'UAT_EXT' ? { RaisedParty: 'Client', Source: 'Client Scenario' } : {}) },
   }
 }
 

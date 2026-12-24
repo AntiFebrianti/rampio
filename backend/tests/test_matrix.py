@@ -22,7 +22,8 @@ aMANAGE = {("POST", "/logs"), ("PUT", "/logs/{sLog}"), ("DELETE", "/logs/{sLog}"
            ("PUT", "/links/{iLinkId}"), ("DELETE", "/links/{iLinkId}"), ("POST", "/links/{iLinkId}/renew"), ("GET", "/files-backup"), ("POST", "/files-backup"),
            ("POST", "/files-purge"), ("GET", "/records/{sLog}/feed"), ("POST", "/records/{sLog}/feed"), ("DELETE", "/records/{sLog}/feed"), ("PUT", ""), ("PUT", "/color"),
            ("GET", "/files-usage"), ("PUT", "/plan/settings"), ("POST", "/plan/phases"), ("PUT", "/plan/phases/{iPhase}"), ("DELETE", "/plan/phases/{iPhase}"),
-           ("PUT", "/plan/logs"), ("POST", "/plan/paste"), ("GET", "/plan/templates"), ("POST", "/plan/templates"), ("DELETE", "/plan/templates/{sTemplate}"), ("POST", "/delete")}
+           ("PUT", "/plan/logs"), ("POST", "/plan/paste"), ("GET", "/plan/templates"), ("POST", "/plan/templates"), ("DELETE", "/plan/templates/{sTemplate}"), ("POST", "/delete"),
+           ("PUT", "/reports/meeting"), ("POST", "/reports/images/{sUse}"), ("DELETE", "/reports/images/{sUse}")}
 
 
 def routes() -> list[tuple[str, str]]:
@@ -45,7 +46,7 @@ def vWorld(vAdmin, fnProject, fnAdd, fnLink):  # noqa: F811
     vLink, vGuest, _ = fnLink(iOne, ["ISS"])
     vMaster = data(vAdmin.get(f"/api/projects/{iOne}/master"))
     return {"iProject": iOne, "iTwo": iTwo, "sLog": "ISS", "iRow": vRow["RowId"], "iFile": vFile["FileId"], "iLinkId": vLink["LinkId"], "iLink": vLink["LinkId"],
-            "iNode": vMaster["Nodes"][0]["NodeId"], "iValue": vMaster["Values"][0]["ValueId"], "iUser": 1, "iPhase": 1, "iAct": 1, "iDeleted": 1, "sTemplate": "x", "sFile": "x.csv", "vGuest": vGuest}
+            "iNode": vMaster["Nodes"][0]["NodeId"], "iValue": vMaster["Values"][0]["ValueId"], "iUser": 1, "iPhase": 1, "iAct": 1, "iDeleted": 1, "sTemplate": "x", "iReport": 1, "iImage": 1, "sUse": "CLIENT", "sFile": "x.csv", "vGuest": vGuest}
 
 
 def test_nothing_open_without_login(vWorld, fnClient):

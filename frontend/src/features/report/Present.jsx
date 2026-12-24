@@ -5,7 +5,7 @@ import { usePrefs } from '../../shared/PrefsContext.jsx'
 import { IconButton } from '../../shared/ui.jsx'
 import Slide from './Slide.jsx'
 
-export default function Present({ aSlides, onClose }) {
+export default function Present({ aSlides, vPictures, onClose }) {
   const { t } = usePrefs()
   const vBox = useRef(null)
   const [i, setI] = useState(0)
@@ -35,7 +35,7 @@ export default function Present({ aSlides, onClose }) {
 
   return createPortal(
     <div ref={vBox} className="report-present" role="dialog" aria-modal="true" aria-label={t('present')} onClick={() => setI((n) => (n + 1) % aSlides.length)}>
-      <Slide aShapes={aSlides[Math.min(i, aSlides.length - 1)]} sLabel={`${i + 1} / ${aSlides.length}`} />
+      <Slide aShapes={aSlides[Math.min(i, aSlides.length - 1)]} sLabel={`${i + 1} / ${aSlides.length}`} vPictures={vPictures} />
       <span className="report-exit" onClick={(e) => e.stopPropagation()}>
         <IconButton sIcon="close" sLabel={t('close')} onClick={onClose} />
       </span>

@@ -156,7 +156,7 @@ def _risk_rows(pContent: dict, pRows: list[tuple], pNow) -> list[tuple[dict, dic
     aOut = []
     for n, (sType, sTitle, nAgo, nLeft, sImpact, sSolve, sPriority, sStatus) in enumerate(pRows):
         dSince = pNow - timedelta(days=nAgo, minutes=n)
-        aOut.append(({"RiskType": sType, "Title": sTitle, "AssignedParty": "Client", "RaisedDate": _day(dSince), "TargetDate": _day(pNow + timedelta(days=nLeft)), "Impact": sImpact,
+        aOut.append(({"RiskType": sType, "Title": sTitle, "AssignedParty": "Client", "RaisedParty": "Internal", "RaisedDate": _day(dSince), "TargetDate": _day(pNow + timedelta(days=nLeft)), "Impact": sImpact,
                       "Solution": sSolve, "Priority": sPriority, "Status": sStatus, "PicSolving": pContent["People"][1]},
                      {"DCREATED": dSince, "VENDDT": _day(pNow + timedelta(days=nLeft)) if sStatus == "CLOSED" else ""}))
     return aOut
