@@ -4,6 +4,7 @@ import pytest
 
 from core.timeutil import now_utc
 from services.auth import auth_service
+from services.auth.invite_service import make_invite
 from tests.conftest import sPASS
 
 sUSERS = "MYDFMESH_MSTUSERS"
@@ -33,7 +34,7 @@ def test_new_account_must_be_approved(vDb, fnRegister, fnClient, vAdmin, fnProje
 
 def test_register_cannot_choose_role(vDb, fnClient):
     fnClient().post("/api/auth/register", json={
-        "username": "nakal", "displayName": "Nakal", "email": "n@example.com", "password": sPASS,
+        "key": make_invite(vDb, {"IUSERID": 0})["Key"], "username": "nakal", "displayName": "Nakal", "email": "n@example.com", "password": sPASS,
         "role": "ADMIN", "VROLE": "ADMIN", "status": "ACTIVE"})
     vUser = vDb[sUSERS].find_one({"VUSERNAME": "nakal"})
     assert (vUser["VROLE"], vUser["VSTATUS"]) == ("MEMBER", "PENDING")
@@ -92,3 +93,23 @@ def test_prefs_and_language(vAdmin):
     assert vResp.json()["Data"]["Theme"] == "DARK"
     vResp = vAdmin.get("/api/projects/999", headers={"X-DFM-Lang": "EN"})
     assert vResp.json()["Message"] == "Project not found"
+
+
+def test_register_needs_invite(vDb, vAdmin, fnProject, fnMember, fnClient):
+    vForm = {"username": "budi", "displayName": "Budi", "email": "budi@example.com", "password": sPASS}
+    _, vSari = fnMember("sari", fnProject("ONE"))
+    assert code(vSari.post("/api/users/invite")) == "ADMIN_ONLY" and fnClient().post("/api/users/invite").status_code == 401
+    assert fnClient().post("/api/auth/register", json=vForm).status_code == 422
+    assert code(fnClient().post("/api/auth/register", json={**vForm, "key": "salah"})) == "INVITE_INVALID"
+    sKey = vAdmin.post("/api/users/invite").json()["Data"]["Key"]
+    assert sKey not in str(list(vDb["MYDFMESH_MSTCONFIGS"].find({})))  # yang disimpan hanya sidiknya
+    assert fnClient().post("/api/auth/invite/check", json={"key": sKey}).status_code == 200
+    # Isian ditolak: undangannya masih bisa dipakai. Setelah berhasil: tidak bisa lagi.
+    assert fnClient().post("/api/auth/register", json={**vForm, "key": sKey, "username": "sari"}).status_code == 409
+    assert fnClient().post("/api/auth/register", json={**vForm, "key": sKey}).status_code == 200
+    assert vDb[sUSERS].find_one({"VUSERNAME": "budi"})["VSTATUS"] == "PENDING"
+    assert code(fnClient().post("/api/auth/register", json={**vForm, "key": sKey, "username": "wati", "email": "w@example.com"})) == "INVITE_INVALID"
+    # Kedaluwarsa
+    sOld = vAdmin.post("/api/users/invite").json()["Data"]["Key"]
+    vDb["MYDFMESH_MSTCONFIGS"].update_many({"VCONFCD": {"$regex": "^INVITE_"}}, {"$set": {"DEXPIRES": now_utc()}})
+    assert code(fnClient().post("/api/auth/invite/check", json={"key": sOld})) == "INVITE_INVALID"

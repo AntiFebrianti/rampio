@@ -32,6 +32,7 @@ vTEXT = {
                      "Too many attempts. Try again in {n} minute(s)."),
     "ACCOUNT_PENDING": ("Akun Anda masih menunggu persetujuan Admin", "Your account is still waiting for Admin approval"),
     "ACCOUNT_CLOSED": ("Akun ini tidak aktif. Hubungi Admin.", "This account is not active. Contact the Admin."),
+    "INVITE_INVALID": ("Undangan ini sudah dipakai atau kedaluwarsa. Minta undangan baru ke Admin.", "This invitation has been used or has expired. Ask an Admin for a new one."),
     "REG_FULL": ("Pendaftaran sedang penuh. Hubungi Admin.", "Registration is full right now. Contact the Admin."),
     "EMAIL_INVALID": ("Alamat email tidak valid", "Invalid email address"),
     "EMAIL_TAKEN": ("Email sudah dipakai", "This email is already in use"),

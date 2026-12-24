@@ -11,13 +11,17 @@ from core.database import get_db
 from core.i18n import tr, vLangCtx
 from core.response import res
 from core.security import create_session_token, sCOOKIE_SESSION, session_cookie
-from services.auth import auth_service, pic_service, reset_service
+from services.auth import auth_service, invite_service, pic_service, reset_service
 from services.auth.user_common import public_user
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
 
-class RegisterIn(BaseModel):
+class KeyIn(BaseModel):
+    key: str = Field(max_length=60)
+
+
+class RegisterIn(KeyIn):
     username: str = Field(max_length=100)
     displayName: str = Field(max_length=200)
     email: str = Field(max_length=200)
@@ -44,10 +48,6 @@ class AliasIn(BaseModel):
     fix: bool = False
 
 
-class KeyIn(BaseModel):
-    key: str = Field(max_length=60)
-
-
 class ResetIn(KeyIn):
     password: str = Field(max_length=128)
 
@@ -71,9 +71,15 @@ def status(vRequest: Request):
     return res(1, tr("OK"), {"State": "ACTIVE", "User": public_user(vUser)} if vUser else {"State": "OUT"})
 
 
+@router.post("/invite/check")
+def invite_check(vBody: KeyIn):
+    invite_service.check_invite(get_db(), vBody.key)
+    return res(1, tr("OK"))
+
+
 @router.post("/register")
 def register(vBody: RegisterIn):
-    auth_service.register(get_db(), vBody.username, vBody.displayName, vBody.email, vBody.password, vLangCtx.get())
+    invite_service.register(get_db(), vBody.key, vBody.username, vBody.displayName, vBody.email, vBody.password, vLangCtx.get())
     return res(1, tr("OK"))
 
 

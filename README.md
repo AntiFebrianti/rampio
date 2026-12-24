@@ -122,6 +122,10 @@ Overview project > **Link client > Buat link** (Admin dan Manage). Client membuk
 | `frontend/src/i18n/` | Teks Indonesia dan Inggris |
 | `frontend/src/styles/` | CSS per bagian |
 
+## Anggota baru
+
+Pendaftaran umum ditutup. Admin membuat link di **Users > Undang anggota** (3 hari, sekali pakai), lalu menyetujui akunnya.
+
 ## Peran dan akses
 
 | Peran | Hak |

@@ -18,7 +18,7 @@ import RequireAuth, { RequireAdmin } from './shared/RequireAuth.jsx'
 export default function App() {
   return (
     <Routes>
-      <Route path="/register" element={<RegisterPage />} />
+      <Route path="/register/:sKey" element={<RegisterPage />} />
       <Route path="/reset/:sKey" element={<ResetPage />} />
       <Route path="/g/:sLink" element={<GuestLayout />}>
         <Route index element={<GuestHome />} />

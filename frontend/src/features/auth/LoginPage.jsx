@@ -2,7 +2,6 @@
 // MASUK: username atau email + password
 // =========================
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
 import { apiPost } from '../../shared/api.service.js'
 import { useAuth } from '../../shared/AuthContext.jsx'
 import AuthLayout from '../../shared/AuthLayout.jsx'
@@ -36,12 +35,6 @@ export default function LoginPage() {
         </Button>
       </form>
       <div className="auth-foot">
-        <span>
-          {t('noAccount')}{' '}
-          <Link to="/register" className="link">
-            {t('createAccount')}
-          </Link>
-        </span>
         <span>{t('forgot')}</span>
       </div>
     </AuthLayout>

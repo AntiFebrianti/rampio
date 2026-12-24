@@ -21,6 +21,7 @@ from app import app  # noqa: E402
 from core import database  # noqa: E402
 from scripts.init_db import setup_collections  # noqa: E402
 from services.auth.auth_service import create_user  # noqa: E402
+from services.auth.invite_service import make_invite  # noqa: E402
 
 sPASS = "Kopi-Susu_77"
 
@@ -60,10 +61,10 @@ def vAdmin(vDb, fnLogin):
 
 
 @pytest.fixture()
-def fnRegister(fnClient):
+def fnRegister(vDb, fnClient):
     def _register(pUsername: str, pPassword: str = sPASS):
         return fnClient().post("/api/auth/register", json={
-            "username": pUsername, "displayName": pUsername.title(), "email": f"{pUsername}@example.com", "password": pPassword})
+            "key": make_invite(vDb, {"IUSERID": 0})["Key"], "username": pUsername, "displayName": pUsername.title(), "email": f"{pUsername}@example.com", "password": pPassword})
     return _register
 
 

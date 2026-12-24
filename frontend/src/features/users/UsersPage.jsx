@@ -14,8 +14,8 @@ import useAction from '../../shared/useAction.js'
 import { matches } from './access.js'
 import AccessDialog from './AccessDialog.jsx'
 import NameDialog from './NameDialog.jsx'
+import OneTimeLink from './OneTimeLink.jsx'
 import ProjectAccessTable from './ProjectAccessTable.jsx'
-import ResetDialog from './ResetDialog.jsx'
 import UserTable from './UserTable.jsx'
 
 export default function UsersPage() {
@@ -30,6 +30,7 @@ export default function UsersPage() {
   const [sTeam, setTeam] = useState('')
   const [vName, setName] = useState(null) // { vUser } alias yang diubah, atau {} untuk label tim
   const [vReset, setReset] = useState(null) // user yang dibuatkan link reset password
+  const [bInvite, setInvite] = useState(false)
   const [vAsk, setAsk] = useState(null) // tindakan yang menunggu persetujuan: { sKind, vUser }
   const { sError, runLoad } = useAction()
   const { bBusy, sError: sAskError, setError, run } = useAction()
@@ -84,9 +85,15 @@ export default function UsersPage() {
 
   return (
     <main className="page">
-      <div>
-        <h1 className="page-title">{t('users')}</h1>
-        <p className="text-muted">{t('usersHint')}</p>
+      <div className="page-head">
+        <div className="min-w-0 flex-1">
+          <h1 className="page-title">{t('users')}</h1>
+          <p className="text-muted">{t('usersHint')}</p>
+        </div>
+        <Button onClick={() => setInvite(true)}>
+          <Icon sName="plus" />
+          {t('invite')}
+        </Button>
       </div>
       {nPending > 0 && <Notice sType="info">{t('pendingCount', { n: nPending })}</Notice>}
       {aProjects?.length === 0 && <Notice sType="info">{t('needProject')}</Notice>}
@@ -115,7 +122,26 @@ export default function UsersPage() {
           )}
         </>
       )}
-      {vReset && <ResetDialog vUser={vReset} onClose={() => setReset(null)} />}
+      {vReset && (
+        <OneTimeLink
+          sTitle={t('resetFor', { name: vReset.DisplayName })}
+          sHint={t('resetHint')}
+          sSend={t('resetSend')}
+          sCreate={t('resetCreate')}
+          onCreate={async () => `${location.origin}/reset/${(await apiPost(`/users/${vReset.UserId}/reset-link`)).Key}`}
+          onClose={() => setReset(null)}
+        />
+      )}
+      {bInvite && (
+        <OneTimeLink
+          sTitle={t('invite')}
+          sHint={t('inviteHint')}
+          sSend={t('inviteSend')}
+          sCreate={t('inviteCreate')}
+          onCreate={async () => `${location.origin}/register/${(await apiPost('/users/invite')).Key}`}
+          onClose={() => setInvite(false)}
+        />
+      )}
       {vName && <NameDialog vUser={vName.vUser} vSample={aUsers.find((v) => v.UserId === vMe?.UserId) ?? aUsers[0]} sTeam={sTeam} onSave={saveName} onClose={() => setName(null)} />}
       {vEdit?.vUser && (
         <AccessDialog

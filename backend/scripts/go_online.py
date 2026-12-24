@@ -96,7 +96,7 @@ def copy_data(pFrom, pTo, pCodes: list[str]) -> dict[str, int]:
         raise ValueError(f"Sudah ada di online: {', '.join(sorted(aTaken))}. Hapus dulu dengan scripts.reset_data kalau ingin mengganti isinya.")
     vUsers, vOut = copy_users(pFrom, pTo), Counter()
     if not pTo[sCOL_CONFIGS].find_one({}):
-        _insert(pTo, sCOL_CONFIGS, [_bare(v) for v in pFrom[sCOL_CONFIGS].find({})])
+        _insert(pTo, sCOL_CONFIGS, [_bare(v) for v in pFrom[sCOL_CONFIGS].find({"VCONFCD": {"$not": {"$regex": "^INVITE_"}}})])  # undangan dibuat baru di online
     for vProject in list(pFrom[sCOL_PROJECTS].find({"VPROJCD": {"$in": pCodes}, "BACTIVE": "Y"})):
         vOut.update(copy_project(pFrom, pTo, vProject, vUsers))
         vOut[sCOL_PROJECTS] += 1

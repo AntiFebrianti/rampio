@@ -8,7 +8,7 @@ from core.auth_deps import get_admin
 from core.database import get_db
 from core.i18n import tr
 from core.response import res
-from services.auth import pic_service, reset_service, user_service as svc
+from services.auth import invite_service, pic_service, reset_service, user_service as svc
 
 router = APIRouter(prefix="/api/users", tags=["users"])
 
@@ -39,6 +39,11 @@ def get_team(vAdmin: dict = Depends(get_admin)):
 @router.put("/team")
 def set_team(vBody: AliasIn, vAdmin: dict = Depends(get_admin)):
     return res(1, tr("OK"), pic_service.set_team(get_db(), vAdmin, vBody.text, vBody.fix))
+
+
+@router.post("/invite")
+def invite(vAdmin: dict = Depends(get_admin)):
+    return res(1, tr("OK"), invite_service.make_invite(get_db(), vAdmin))
 
 
 @router.put("/{iUser}/alias")
