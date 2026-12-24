@@ -15,8 +15,8 @@ import { shortDate } from '../plan/workdays.js'
 import { LateNotice } from './notices.jsx'
 import { aPAGES, defaultOptions, defaultPages, periodSlides, reportName, vPAGE_NAMES } from './periodSlides.js'
 import { pictureIds, usePictures } from './pictures.js'
-import { autoRag, autoSummary, gapOf, gapText, vRAG } from './reportRows.js'
-import RowsEditor from './RowsEditor.jsx'
+import { autoRag, autoSummary, gapOf, gapText, reportRows, vRAG } from './reportRows.js'
+import PageRows from './PageRows.jsx'
 import Slide from './Slide.jsx'
 import SlideActions from './SlideActions.jsx'
 import useDraft from './useDraft.js'
@@ -37,6 +37,7 @@ export default function PeriodReport({ sPath, vData, vInfo, setInfo, vProject, o
   const toast = useToast()
   const { bBusy, sError, run } = useAction()
   const [bAsk, setAsk] = useState(false)
+  const [sFill, setFill] = useState('') // halaman yang formulirnya sedang dibuka
   const bEdit = vProject.Access !== 'VIEW'
   const vKey = { type: vData.Type, from: vData.From, to: vData.To }
   const { vContent, change, sState, flush, isSaved } = useDraft(sPath, vKey, () => firstContent(vData, vInfo.LastOptions), vData.Ver)
@@ -54,6 +55,8 @@ export default function PeriodReport({ sPath, vData, vInfo, setInfo, vProject, o
   const sName = reportName(vArgs)
   const aPages = Options.Pages ?? defaultPages(vData.Type, Options.Size)
   const sAuto = autoRag(vData)
+  const vRows = useMemo(() => reportRows(vData, vContent), [vData, vContent])
+  const togglePage = (s) => setOption({ Pages: aPages.includes(s) ? aPages.filter((x) => x !== s) : [...aPages, s] })
   const bNoReason = Boolean(vContent.Rag) && !vContent.RagReason?.trim()
 
   const send = () =>
@@ -118,7 +121,7 @@ export default function PeriodReport({ sPath, vData, vInfo, setInfo, vProject, o
             <div className="report-checks">
               {aPAGES.map((s) => (
                 <label key={s} className="check">
-                  <input type="checkbox" checked={aPages.includes(s)} onChange={() => setOption({ Pages: aPages.includes(s) ? aPages.filter((x) => x !== s) : [...aPages, s] })} />
+                  <input type="checkbox" checked={aPages.includes(s)} onChange={() => togglePage(s)} />
                   {vPAGE_NAMES[s]}
                 </label>
               ))}
@@ -127,6 +130,23 @@ export default function PeriodReport({ sPath, vData, vInfo, setInfo, vProject, o
                 {t('showPic')}
               </label>
             </div>
+          </section>
+
+          <section className="card">
+            <b>{t('repRows')}</b>
+            <p className="field-hint">{t('repRowsHint')}</p>
+            {[['ACTIVITIES', vRows.aNow], ['NEXT', vRows.aNext]].map(([s, a]) => (
+              <div key={s} className="report-fill">
+                <span className="min-w-0 flex-1">
+                  <b className="block">{vPAGE_NAMES[s]}</b>
+                  <span className="text-muted">{aPages.includes(s) ? t('repRowCount', { n: a.length }) : t('repPageOff')}</span>
+                </span>
+                <Button bSmall sKind="plain" onClick={() => setFill(s)}>
+                  <Icon sName="edit" />
+                  {t('repFill')}
+                </Button>
+              </div>
+            ))}
           </section>
 
           <section className="card">
@@ -151,11 +171,6 @@ export default function PeriodReport({ sPath, vData, vInfo, setInfo, vProject, o
           </section>
 
           <details className="card">
-            <summary>{t('repRows')}</summary>
-            <RowsEditor {...{ vData, vContent, change }} />
-          </details>
-
-          <details className="card">
             <summary>Thank You</summary>
             <div className="field">
               <label htmlFor="rep-quote">{t('repQuote')}</label>
@@ -172,6 +187,9 @@ export default function PeriodReport({ sPath, vData, vInfo, setInfo, vProject, o
           ))}
         </div>
       </div>
+      {sFill && (
+        <PageRows key={sFill} sPage={sFill} {...{ vData, vContent, change, vPictures }} bShown={aPages.includes(sFill)} onShown={() => togglePage(sFill)} aSlides={make({ ...vLater, Options: { ...vLater.Options, Pages: [sFill] } }).slice(1, -1)} onClose={() => setFill('')} />
+      )}
       {bAsk && (
         <ConfirmDialog sTitle={t(nRev ? 'repSendRev' : 'repSend', { n: nRev })} sButton={t(nRev ? 'repSendRev' : 'repSend', { n: nRev })} onYes={send} onClose={() => setAsk(false)}>
           <p>{t('repSendAsk')}</p>

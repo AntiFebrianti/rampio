@@ -114,6 +114,10 @@ Menu **Planning > Report**: Timeline per fase dalam bentuk slide 16:9 untuk shar
 - Tiga template di `themes.js`: Modern (bawaan), Photo, Plain. Halamannya di `periodSlides.js`, jadi satu kali diubah berlaku untuk ketiganya.
 - Tabel: `MYDFMESH_TXNREPORTS` (konsep dan terkirim) dan `MYDFMESH_TXNREPIMGS` (logo dan foto). Logo tim berlaku untuk semua project dan hanya Admin yang mengubahnya.
 
+### Urutan tanggal
+
+Aturannya di `backend/services/record/date_rules.py` (yang menentukan) dan `frontend/src/features/records/dateRules.js` (kalender). Mencatat kejadian yang sudah lewat boleh, tetapi Due Date, Target Date, Fixed Date, dan Retest Date tidak bisa sebelum Raised At atau Tested Date, Retest Date tidak bisa sebelum Fixed Date, dan tanggal yang sudah terjadi tidak bisa di masa depan. Berlaku juga untuk import Excel. Hanya tanggal yang sedang diubah yang diperiksa.
+
 ## Risk & Issue
 
 Menu **Planning > Risk & Issue**, untuk risk, issue, dan open item yang masuk ke laporan. Impact dan How to Resolve hanya untuk Risk dan Issue. Bug aplikasi tetap di log testing.

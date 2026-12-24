@@ -19,9 +19,11 @@
 .report-form summary { @apply min-h-9 cursor-pointer content-center font-semibold; }
 .report-form details:not([open]) { @apply gap-0; }
 .report-checks { @apply grid gap-x-2 sm:grid-cols-2; }
-.report-row { @apply mt-3 grid min-w-0 gap-2 border-t border-line pt-3; }
-.report-row .check { @apply items-start px-0; }
-.report-extra { @apply grid grid-cols-2 gap-2; }
+.report-fill { @apply flex items-center gap-3 border-t border-line pt-3; }
+.report-row { @apply grid min-w-0 gap-3 border-t border-line pt-3 sm:grid-cols-2; }
+.report-row > .is-full { @apply col-span-full; }
+.report-row > .check { @apply items-start px-0; }
+.report-peek { @apply grid h-52 max-h-[42dvh] gap-3 overflow-y-auto sm:h-96; }
 .report-image { @apply flex flex-wrap items-start gap-4 border-t border-line pt-4; }
 .report-thumb { @apply grid h-20 w-36 shrink-0 place-items-center overflow-hidden rounded-xl border border-line bg-white p-2 text-[13px]; }
 .report-thumb img { @apply max-h-full max-w-full object-contain; }

@@ -13,6 +13,7 @@ import useAction from '../../shared/useAction.js'
 import Evidence from '../files/Evidence.jsx'
 import FieldInput from './FieldInput.jsx'
 import { guestCan, guestField } from '../guest/rules.js'
+import { dateLimits } from './dateRules.js'
 import { isNeeded, missingFields } from './kinds.js'
 import Rounds from './Rounds.jsx'
 import StepsEditor from './StepsEditor.jsx'
@@ -141,7 +142,7 @@ export default function RecordForm({ vRow, vProject, vKind, bEdit, bDelete, sBus
                 <label htmlFor={`f-${f.sKey}`}>
                   {f.sLabel} {isNeeded(f, vForm) && <span className="text-danger">*</span>}
                 </label>
-                <FieldInput vField={bGuest ? guestField(vKind, f, vForm) : f} sValue={vForm[f.sKey] ?? ''} onChange={(s) => setField(f.sKey, s)} aOptions={f.sType === 'combo' || f.sType === 'multi' ? getOptions(f, vForm) : []} bBad={aBad.includes(f.sKey)} disabled={!canWrite(f)} iProject={vProject.ProjectId} sLog={vKind.sLog} sSelf={vRow?.Id} />
+                <FieldInput vField={bGuest ? guestField(vKind, f, vForm) : f} sValue={vForm[f.sKey] ?? ''} onChange={(s) => setField(f.sKey, s)} aOptions={f.sType === 'combo' || f.sType === 'multi' ? getOptions(f, vForm) : []} bBad={aBad.includes(f.sKey)} disabled={!canWrite(f)} iProject={vProject.ProjectId} sLog={vKind.sLog} sSelf={vRow?.Id} vLimits={f.sType === 'date' ? dateLimits(aInputs, f.sKey, vForm) : undefined} />
                 {(f.bLink || f.sType === 'url') && vBase[f.sKey] && !bChanged && (
                   <span className="field-hint">
                     {t('openIt')} <Value vField={f} sValue={vBase[f.sKey]} />

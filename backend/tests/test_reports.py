@@ -7,6 +7,7 @@ from core.database import sCOL_DAILY, sCOL_LOGS, sCOL_REPIMGS, sCOL_REPORTS
 from scripts import backup, restore
 from scripts.migrate_logs import migrate
 from services.plan import plan_service
+from services.record import date_rules
 from services.record.kinds import sRISK, vDEFAULT_HIDDEN
 from services.report import report_service
 from tests.test_files import aPNG
@@ -26,7 +27,7 @@ def send(pClient, pUrl, pRev=0, **p):
 @pytest.fixture()
 def vRep(vSit, vAdmin, fnMember, monkeypatch):  # noqa: F811
     iOne, _, v = vSit
-    fnDay = lambda s: [monkeypatch.setattr(m, "today", lambda: s) for m in (report_service, plan_service)]
+    fnDay = lambda s: [monkeypatch.setattr(m, "today", lambda: s) for m in (report_service, plan_service, date_rules)]
     fnDay("2027-01-13")
     return iOne, f"/api/projects/{iOne}/reports", v, fnMember("sari", iOne)[1], fnMember("lihat", iOne, pAccess="VIEW")[1], fnDay
 

@@ -4,6 +4,7 @@ from scripts.dummy_content import vLOGS, vPROJECTS, vRISKS
 from scripts import dummy_data
 from scripts.dummy_data import clear, fill, has_demo
 from scripts.dummy_plan import vSTAGES
+from services.record import date_rules
 from services.record.kinds import kind_of
 from tests.test_records import data, fnAdd  # noqa: F401
 
@@ -26,6 +27,7 @@ def test_dummy_data_in_and_out(vDb, vAdmin, fnProject, fnAdd):  # noqa: F811
             for v in aRows:
                 aEmpty = [s for s in vKind.aRequired if not v[s]] + [s for s, fn in vKind.vNeeds.items() if fn(v) and not v[s]]
                 assert not aEmpty, (v["Id"], aEmpty)
+                assert not date_rules.problems(vKind, {}, v), v["Id"]
                 assert all(not v[s] or v[s] in aChoice for s, aChoice in vKind.vChoices.items()), v["Id"]
         aSit = {v["Id"]: v for v in vRows["SIT"]}
         assert all(aSit[v["SourceId"]]["Status"] == "FAILED" for v in vRows["ISS"] if v["SourceId"])

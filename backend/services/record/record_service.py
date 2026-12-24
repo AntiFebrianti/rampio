@@ -15,7 +15,7 @@ from services.guest import guest_rules
 from services.master.value_service import learn
 from services.plan.plan_logs import check_open
 from services.project import edit_log
-from services.record import link_service
+from services.record import date_rules, link_service
 from services.record.flow import apply_flow
 from services.record.kinds import aLEVELS, aRESULT, Kind, record_code, row_res, split_names, values_of, vCOPY_FROM
 
@@ -86,6 +86,11 @@ def _require(pKind: Kind, pAll: dict, pNow: dict, pNew: dict) -> None:
         raise AppError(422, "REC_REQUIRED", {"Fields": aEmpty}, s=", ".join(pKind.vFields[s].sLabel for s in aEmpty))
 
 
+def _dates(pKind: Kind, pNow: dict, pAll: dict, pRounds: list[dict] = ()) -> None:
+    if aBad := date_rules.problems(pKind, pNow, pAll, pRounds):
+        raise AppError(422, "DATE_WRONG", {"Fields": sorted({s for a, _ in aBad for s in a})}, s=". ".join(dict.fromkeys(sText for _, sText in aBad)))
+
+
 def find_row(pDb, pProject: dict, pKind: Kind, pRowId: int) -> dict:
     vRow = pDb[pKind.sCol].find_one({pKind.sIdDb: pRowId, "IPROJID": pProject["IPROJID"], "VKIND": pKind.sKind, "BACTIVE": "Y"})
     if not vRow:
@@ -148,6 +153,7 @@ def create(pDb, pUser: dict, pProject: dict, pKind: Kind, pValues: dict) -> dict
     _require(pKind, vValues, {}, vValues)
     link_service.check_links(pDb, pProject, pKind, vValues)
     vExtra, _ = apply_flow(pKind, dict.fromkeys(pKind.vFields, ""), vValues, pic_name(pDb, pUser))
+    _dates(pKind, {}, vValues)
     aAdded = learn(pDb, pProject["IPROJID"], vValues, pKind)
     vRow = insert(pDb, pUser, pProject, pKind, [(vValues, vExtra)])[0]
     return {"Row": row_res(pKind, vRow), "Added": aAdded}
@@ -169,6 +175,7 @@ def update(pDb, pUser: dict, pProject: dict, pKind: Kind, pRowId: int, pChanges:
     vAll = {**vNow, **vNew}
     _require(pKind, vAll, vNow, vNew)
     vExtra, vRound = apply_flow(pKind, vNow, vAll, pic_name(pDb, pUser))
+    _dates(pKind, vNow, vAll, [*(vRow.get("AROUNDS") or []), *([vRound] if vRound else [])])
     aChanged = [s for s in vFields if vAll[s] != vNow[s]]
     aAdded = learn(pDb, pProject["IPROJID"], vAll, pKind) if any(s in aChanged for s in (*aLEVELS, *pKind.vLists)) else []
     return {"Row": store(pDb, pUser, pProject, pKind, vRow, vNow, vAll, vExtra, vRound), "Added": aAdded}

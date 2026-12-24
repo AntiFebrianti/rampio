@@ -15,7 +15,7 @@ from services.excel.values import split_status, tidy
 from services.master.preview import Preview
 from services.master.value_service import learn
 from services.plan.plan_logs import check_open
-from services.record import link_service
+from services.record import date_rules, link_service
 from services.record.flow import apply_flow
 from services.record.kinds import aLEVELS, Kind, values_of
 from services.record.record_service import clean_one, insert, store
@@ -97,7 +97,7 @@ class _Plan:
                     aErrors.append(tr("IMP_LINK", s=self.pKind.vFields[sKey].sLabel, v=pValues[sKey]))
         return aErrors
 
-    def _finish(self, pNow: dict, pAll: dict, pErrors: list[str], pNotes: list[str]) -> tuple[dict, dict | None]:
+    def _finish(self, pNow: dict, pAll: dict, pErrors: list[str], pNotes: list[str], pRounds: list[dict]) -> tuple[dict, dict | None]:
         """Field wajib yang kosong = error. Wajib bersyarat hanya catatan, karena data lama sering belum lengkap."""
         vKind = self.pKind
         aEmpty = [s for s in vKind.aRequired if not pAll.get(s)]
@@ -111,6 +111,7 @@ class _Plan:
         if vKind.bTest and pAll["RetestStatus"] and pAll["Status"] != "FAILED":
             pNotes.append(tr("IMP_RETEST", s=pAll["RetestStatus"]))
         tFlow = apply_flow(vKind, pNow, pAll, "", False)
+        pErrors += dict.fromkeys(sText for _, sText in date_rules.problems(vKind, pNow, pAll, pRounds))
         aLater = [vKind.vFields[s].sLabel for s, fnNeed in vKind.vNeeds.items() if not pAll.get(s) and fnNeed(pAll)]
         if aLater:
             pNotes.append(tr("IMP_LATER", s=", ".join(aLater)))
@@ -142,7 +143,7 @@ class _Plan:
         if vRow and vAll == vNow and not aErrors:
             return {"No": pNo, "State": "SAME", "Id": sId, "Title": vNow["Title"], "Errors": [], "Notes": [], "Changes": []}
         vAll["Status"] = vAll["Status"] or "OPEN"
-        vExtra, vRound = self._finish(vNow, vAll, aErrors, aNotes)
+        vExtra, vRound = self._finish(vNow, vAll, aErrors, aNotes, (vRow or {}).get("AROUNDS") or [])
         if aErrors:
             return self._bad(pNo, sId, vAll, aErrors)
         if vRow:

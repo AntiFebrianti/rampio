@@ -27,7 +27,7 @@ def test_issue_rounds(vAdmin, fnProject):
         nonlocal v
         v = data(edit(vAdmin, iProject, v, pKind="ISS", **pChanges))["Row"]
 
-    step(Status="IN PROGRESS")
+    step(Status="IN PROGRESS", RaisedDate="2026-12-10")
     assert code(edit(vAdmin, iProject, v, pKind="ISS", Status="DONE")) == "REC_REQUIRED"  # Solution wajib saat DONE
     step(Status="DONE", Solution="Diperbaiki", PicSolving="Budi, Asep ,budi", FixedDate="2026-12-12")
     assert (v["PicSolving"], v["FixedDate"], v["RetestDate"]) == ("Budi, Asep", "2026-12-12", "")

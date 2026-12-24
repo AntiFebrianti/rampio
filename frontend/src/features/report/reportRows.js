@@ -37,17 +37,24 @@ export function autoRows(vData) {
   }
 }
 
+// Satu baris otomatis bisa disembunyikan di satu halaman saja. Hide = simpanan lama, berlaku untuk keduanya.
+const vHIDE = { ACTIVITIES: 'HideNow', NEXT: 'HideNext' }
+export const isHidden = (vRow, sPage) => Boolean(vRow?.Hide || vRow?.[vHIDE[sPage]])
+export const hideRow = (vRow, sPage, bHide) => ({ Hide: false, HideNow: isHidden(vRow, 'ACTIVITIES'), HideNext: isHidden(vRow, 'NEXT'), [vHIDE[sPage]]: bHide })
+// Baris buatan sendiri tinggal di halaman tempat dibuatnya. Yang lama belum punya halaman: menurut statusnya.
+export const onPage = (v, sPage) => (v.sPage ? v.sPage === sPage : sPage === 'NEXT' ? v.sStatus !== 'DONE' : v.sStatus !== 'UPCOMING')
+const extraDone = (v) => (v.Status === 'DONE' ? 100 : /^\d{1,2}$/.test(v.Progress ?? '') ? Number(v.Progress) : null)
+
 // Setelah pilihan tim: yang disembunyikan hilang, catatan ditambahkan, dan baris buatan sendiri ikut
 export function reportRows(vData, vContent) {
   const vAuto = autoRows(vData)
   const vRows = vContent.Rows ?? {}
   const note = (v) => ({ ...v, sRemarks: vRows[v.sKey]?.Remarks ?? '', sAction: vRows[v.sKey]?.NextAction ?? '' })
-  const shown = (v) => !vRows[v.sKey]?.Hide
-  const aExtra = (vContent.Extra ?? []).filter((v) => v.Name.trim()).map((v) => ({ sKey: v.Id, sPhase: '', sName: v.Name, sPic: v.Pic, sStart: v.Start, sEnd: v.End || v.Start, nDone: null, sStatus: v.Status, bTask: true, sRemarks: v.Remarks, sAction: v.NextAction }))
+  const aExtra = (vContent.Extra ?? []).filter((v) => v.Name.trim()).map((v) => ({ sKey: v.Id, sPage: v.Page, sPhase: v.Phase ?? '', sName: v.Name, sPic: v.Pic, sStart: v.Start, sEnd: v.End || v.Start, nDone: extraDone(v), sStatus: v.Status, bTask: true, sRemarks: v.Remarks, sAction: v.NextAction }))
   return {
     ...vAuto,
-    aNow: [...vAuto.aNow.filter(shown).map(note), ...aExtra.filter((v) => v.sStatus !== 'UPCOMING')].sort(byDate),
-    aNext: [...vAuto.aNext.filter(shown).map(note), ...aExtra.filter(isOpen)].sort(byDate),
+    aNow: [...vAuto.aNow.filter((v) => !isHidden(vRows[v.sKey], 'ACTIVITIES')).map(note), ...aExtra.filter((v) => onPage(v, 'ACTIVITIES'))].sort(byDate),
+    aNext: [...vAuto.aNext.filter((v) => !isHidden(vRows[v.sKey], 'NEXT')).map(note), ...aExtra.filter((v) => onPage(v, 'NEXT'))].sort(byDate),
   }
 }
 

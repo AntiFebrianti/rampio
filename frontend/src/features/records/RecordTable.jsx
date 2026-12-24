@@ -7,6 +7,7 @@ import { useState } from 'react'
 import { usePrefs } from '../../shared/PrefsContext.jsx'
 import Icon from '../../shared/Icon.jsx'
 import HeadCell from '../../shared/table/HeadCell.jsx'
+import { dateLimits } from './dateRules.js'
 import EditCell from './EditCell.jsx'
 import { isNeeded } from './kinds.js'
 import Value from './Value.jsx'
@@ -79,7 +80,7 @@ export default function RecordTable({ bTap, bSide, aFields, vTable, canWrite, fi
       >
         {vOther && <small>{t('isEditing', { name: vOther.User })}</small>}
         {bOn ? (
-          <EditCell vField={fieldFor(f, v)} sValue={v[f.sKey]} aOptions={f.sType === 'combo' || f.sType === 'multi' ? getOptions(f, v) : []} onSave={(s) => save(v, f, s)} onCancel={stop} />
+          <EditCell vField={fieldFor(f, v)} sValue={v[f.sKey]} aOptions={f.sType === 'combo' || f.sType === 'multi' ? getOptions(f, v) : []} vLimits={f.sType === 'date' ? dateLimits(aFields, f.sKey, v) : undefined} onSave={(s) => save(v, f, s)} onCancel={stop} />
         ) : (
           <div className="grid-text">
             <Value vField={f} sValue={sText} />

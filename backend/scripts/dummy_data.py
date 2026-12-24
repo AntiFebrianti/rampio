@@ -55,8 +55,8 @@ def _retest(pTurn: int, pContent: dict, pTested, pNow) -> tuple[dict, dict]:
 
 
 def _at(pNow, pDay):
-    """Jam sekarang pada hari itu"""
-    return pNow - timedelta(days=(to_wib(pNow).date() - pDay).days)
+    """Siang hari pada hari itu, supaya dikurangi beberapa menit tetap di hari yang sama"""
+    return pNow - timedelta(days=(to_wib(pNow).date() - pDay).days, hours=to_wib(pNow).hour - 12)
 
 
 def _sit_rows(pContent: dict, pNow, pPlan: Plan | None) -> list[tuple[dict, dict]]:

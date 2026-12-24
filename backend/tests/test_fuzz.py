@@ -51,6 +51,12 @@ def test_nothing_changes_through_excel(vDb, vAdmin, fnProject, fnClient):
                 vValues.setdefault(s, value(vRandom, vKind, s) or "x")
             if vValues.get("Tab"):
                 vValues.setdefault("Module", "M")
+            # Tanggalnya acak, tetapi berurutan dan tidak di masa depan. Yang tidak urut diuji di test_dates.py
+            aDates = [s for s in ("RaisedDate", "TestDate", "FixedDate", "RetestDate", "TargetDate") if vValues.get(s)]
+            for s, sDay in zip(aDates, sorted(f"20{vRandom.randint(10, 25)}-{vRandom.randint(1, 12):02}-{vRandom.randint(1, 28):02}" for _ in aDates)):
+                vValues[s] = sDay
+            if "RaisedDate" in vKind.vFields:
+                vValues.setdefault("RaisedDate", "2010-01-01")
             vResp = vAdmin.post(sUrl, json={"values": vValues})
             assert vResp.status_code < 500, vResp.text
             nMade += vResp.status_code == 200

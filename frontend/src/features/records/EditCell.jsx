@@ -6,7 +6,7 @@ import { useRef, useState } from 'react'
 import Combo from '../../shared/Combo.jsx'
 import { usePrefs } from '../../shared/PrefsContext.jsx'
 
-export default function EditCell({ vField, sValue, aOptions, onSave, onCancel }) {
+export default function EditCell({ vField, sValue, aOptions, vLimits, onSave, onCancel }) {
   const { t } = usePrefs()
   const [sText, setText] = useState(sValue)
   const [sError, setError] = useState('')
@@ -47,7 +47,7 @@ export default function EditCell({ vField, sValue, aOptions, onSave, onCancel })
   else if (vField.sType === 'combo' || vField.sType === 'multi')
     vInput = <Combo {...vProps} bMulti={vField.sType === 'multi'} sValue={sText} onChange={setText} onBlur={(s) => !sError && finish(s)} aOptions={aOptions} />
   else if (vField.sType === 'text') vInput = <textarea {...vProps} rows={4} className="field-input" value={sText} onChange={(e) => setText(e.target.value)} />
-  else vInput = <input {...vProps} type={vField.sType === 'date' ? 'date' : 'text'} className="field-input" value={sText} onChange={(e) => setText(e.target.value)} />
+  else vInput = <input {...vProps} {...vLimits} type={vField.sType === 'date' ? 'date' : 'text'} className="field-input" value={sText} onChange={(e) => setText(e.target.value)} />
 
   return (
     <>

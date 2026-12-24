@@ -40,7 +40,8 @@ def apply_flow(pKind: Kind, pNow: dict, pAll: dict, pName: str, pFill: bool = Tr
                 pAll[s] = "" if pAll[s] == pNow[s] else pAll[s]
         if sNew in ("DONE", "PASSED", "REOPENED"):
             fill("PicSolving", pName)
-            fill("FixedDate", sToday)
+            # Hasil retest kemarin baru dicatat hari ini: perbaikannya paling lambat kemarin juga
+            fill("FixedDate", min(sToday, pAll["RetestDate"]) if pAll.get("RetestDate") and pAll["RetestDate"] != pNow.get("RetestDate") else sToday)
         if sNew in ("PASSED", "REOPENED"):
             fill("RetestBy", pName)
             fill("RetestDate", sToday)

@@ -5,7 +5,7 @@ import LinkPicker from './LinkPicker.jsx'
 
 const vINPUT_TYPE = { date: 'date', url: 'url' }
 
-export default function FieldInput({ vField: f, sValue, onChange, aOptions, bBad, disabled, iProject, sLog, sSelf }) {
+export default function FieldInput({ vField: f, sValue, onChange, aOptions, bBad, disabled, iProject, sLog, sSelf, vLimits }) {
   const { t } = usePrefs()
   const vProps = { id: `f-${f.sKey}`, disabled, 'aria-invalid': bBad, maxLength: f.nMax, placeholder: f.bAuto ? t('autoFilled') : f.sType === 'url' ? 'https://' : undefined }
   const change = (e) => onChange(e.target.value)
@@ -22,5 +22,5 @@ export default function FieldInput({ vField: f, sValue, onChange, aOptions, bBad
     return <LinkPicker {...vProps} iProject={iProject} sPath={f.sType === 'issue' ? 'issue-options' : `logs/${sLog}/sources`} sSelf={sSelf} sValue={sValue} onChange={onChange} />
   if (f.sType === 'combo' || f.sType === 'multi') return <Combo {...vProps} bMulti={f.sType === 'multi'} sValue={sValue} onChange={onChange} aOptions={aOptions} />
   if (f.sType === 'text') return <textarea {...vProps} rows={3} className="field-input" value={sValue} onChange={change} />
-  return <input {...vProps} type={vINPUT_TYPE[f.sType] ?? 'text'} inputMode={f.sType === 'number' ? 'decimal' : undefined} className="field-input" value={sValue} onChange={change} />
+  return <input {...vProps} {...vLimits} type={vINPUT_TYPE[f.sType] ?? 'text'} inputMode={f.sType === 'number' ? 'decimal' : undefined} className="field-input" value={sValue} onChange={change} />
 }
