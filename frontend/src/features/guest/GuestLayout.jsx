@@ -120,7 +120,7 @@ export default function GuestLayout() {
             </NavLink>
           ))}
         </nav>
-        <Outlet context={{ vProject, vMaster, setMaster, loadMaster, aLogs, setLogs, loadLogs }} key={vLink.Name} />
+        <Outlet context={{ vProject, vMaster, setMaster, loadMaster, aLogs, aAllLogs: aLogs, setLogs, loadLogs }} key={vLink.Name} />
       </div>
     </ActAs>
   )

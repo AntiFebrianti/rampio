@@ -99,11 +99,22 @@ Menu **Planning > Timeline** di setiap project: fase, aktivitas, milestone, dan 
 
 ## Report
 
-Menu **Planning > Report**: Timeline per fase dalam bentuk slide 16:9 untuk share screen, PDF, dan PPT. Aktivitas, PIC, dan catatan konfirmasi tidak ikut.
+Menu **Planning > Report**: Timeline per fase dalam bentuk slide 16:9 untuk share screen, PDF, dan PPT. **Summary** hanya fase, **Detail** beserta aktivitasnya. PIC hanya bila dicentang, dan catatan konfirmasi tidak pernah ikut. Judul dan nama field selalu Inggris.
 
 - Isi slide disusun sekali di `frontend/src/features/report/timelineSlides.js` sebagai daftar bentuk, lalu digambar ke layar, PDF, dan PPT.
 - Nama client dan label untuk nama file diambil dari Timeline > Pengaturan.
 - Pustaka `jspdf` dan `pptxgenjs` dimuat saat tombolnya ditekan saja.
+
+## Risk & Issue
+
+Menu **Planning > Risk & Issue**, untuk hal yang ditunggu dari client dan akibatnya bila terlambat. Bug aplikasi tetap di log testing.
+
+- Dibuat saat menunya pertama kali dibuka. Teknisnya sebuah log berjenis `RISK`, jadi pencarian, Excel, riwayat, dan Atur log (ganti nama, sembunyikan, tambah field) sama dengan log lain.
+- Tidak masuk Overview, dan tidak bisa dibagikan lewat link client.
+
+## Catatan progress harian
+
+Setiap dini hari Vercel memanggil `/api/cron/daily` (jadwal di `backend/vercel.json`) untuk mencatat progress hari yang baru selesai ke `MYDFMESH_TXNDAILY`, sekitar 70 KB per project per tahun. Laporan bulan lalu memakai catatan ini.
 
 ## Cadangan database
 

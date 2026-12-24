@@ -602,4 +602,11 @@ export default {
   duration: 'Durasi project',
   daysShort: 'Hari',
   fileSaved: '{name} diunduh',
+  riskNew: 'Risk atau issue baru',
+  riskNone: 'Belum ada risk atau issue',
+  riskNoneHint: 'Catat hal yang ditunggu dari client dan akibatnya bila terlambat. Bug aplikasi tetap dicatat di log testing.',
+  reportSize: 'Isi report',
+  showPic: 'Tampilkan PIC',
+  reportLate: 'Sudah lewat tetapi belum dikonfirmasi, jadi tampil terlambat di report: {names}.',
+  dateLater: 'Belum ditentukan',
 }

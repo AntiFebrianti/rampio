@@ -15,6 +15,7 @@ from core.timeutil import now_utc
 from services.auth.pic_service import team_label
 from services.project import edit_log
 from services.project.project_service import color_of
+from services.record.kinds import sRISK
 
 aDAYS = (7, 30, 90)
 nMAX_LABEL, nMAX_NAME = 35, 40  # digabung menjadi 'Budi (Tim Finance)', dan harus muat di daftar PIC (80 huruf)
@@ -42,7 +43,7 @@ def _values(pDb, pProject: dict, pLabel: str, pAccess: str, pLogs: list[str], pD
     sLabel = _clean(pLabel, nMAX_LABEL)
     if sLabel.casefold() == team_label(pDb).casefold():
         raise AppError(409, "LINK_TEAM", s=sLabel)
-    aHave = [v["VLOGCD"] for v in pDb[sCOL_LOGS].find({"IPROJID": pProject["IPROJID"]}).sort("ILOGID", 1)]
+    aHave = [v["VLOGCD"] for v in pDb[sCOL_LOGS].find({"IPROJID": pProject["IPROJID"], "VTYPE": {"$ne": sRISK}}).sort("ILOGID", 1)]
     aLogs = [s for s in aHave if s in pLogs]
     if not aLogs or pAccess not in ("VIEW", "EDIT") or (pDays is not None and pDays not in aDAYS):
         raise AppError(422, "LINK_LOGS" if not aLogs else "INVALID_REQUEST")

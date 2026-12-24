@@ -3,7 +3,7 @@
 # =========================
 import re
 
-from services.record.kinds import Kind
+from services.record.kinds import Kind, sRISK
 
 sID, sSTAMP = "Id", "Stamp"  # bukan field biasa: ID data, dan waktu terakhir diubah (penjaga supaya tidak menimpa perubahan orang lain)
 sSTAMP_LABEL = "Last Updated (do not edit)"
@@ -20,7 +20,7 @@ aISSUE_ORDER = ("Title", "Description", "Application", "Section", "Module", "Tab
 
 # Judul kolom yang umum dipakai di Excel lain. Hanya huruf & angka, huruf kecil.
 vALIASES = {
-    sID: ("id", "scenarioid", "issueid", "testcaseid", "testid", "caseid", "testscenarioid"),
+    sID: ("id", "scenarioid", "issueid", "riskid", "testcaseid", "testid", "caseid", "testscenarioid"),
     "Title": ("title", "judul", "scenario", "skenario", "testscenario", "testcase", "testcasename", "issue", "issuetitle", "issuename", "summary", "problem"),
     "Steps": ("steps", "step", "teststep", "teststeps", "stepstoreproduce", "langkah", "langkahtes"),
     "Expected": ("expected", "expectedresult", "expectedresults", "expectation", "expectedbehaviour", "expectedbehavior", "hasilyangdiharapkan"),
@@ -63,12 +63,12 @@ def squash(pText: str) -> str:
 
 
 def ordered_fields(pKind: Kind) -> list[str]:
-    aOrder = aTEST_ORDER if pKind.bTest else aISSUE_ORDER
+    aOrder = aTEST_ORDER if pKind.bTest else () if pKind.sType == sRISK else aISSUE_ORDER  # urutan risk sudah ada di kinds.py
     return [s for s in aOrder if s in pKind.vFields] + [s for s in pKind.vFields if s not in aOrder]
 
 
 def id_label(pKind: Kind) -> str:
-    return "Scenario ID" if pKind.bTest else "Issue ID"
+    return "Scenario ID" if pKind.bTest else "Risk ID" if pKind.sType == sRISK else "Issue ID"
 
 
 def match_headers(pKind: Kind, pHeaders: list[str]) -> dict[str, int]:

@@ -3,7 +3,7 @@
 # PIC dan tanggal terisi otomatis bila dikosongkan, tetapi bisa diubah (hasil tes client kadang dicatatkan tim).
 # =========================
 from core.timeutil import today
-from services.record.kinds import Kind
+from services.record.kinds import Kind, sRISK
 
 aROUND = ("FixedDate", "RetestBy", "RetestDate", "RetestNote")  # dikosongkan setiap putaran baru
 
@@ -13,6 +13,8 @@ def apply_flow(pKind: Kind, pNow: dict, pAll: dict, pName: str, pFill: bool = Tr
     pFill=False (import): PIC dan tanggal yang kosong dibiarkan kosong, karena yang mengimport bukan yang mengetes hari ini.
     Hasil: (field database tambahan, putaran yang selesai dan harus diarsipkan)."""
     sToday, vRound = today(), None
+    if pKind.sType == sRISK:  # tidak ada perbaikan dan retest: hanya terbuka atau ditutup
+        return ({} if pNow.get("Status") == pAll["Status"] else {"VENDDT": sToday if pAll["Status"] == "CLOSED" and pFill else ""}), None
 
     def fill(pKey: str, pValue: str) -> None:
         if pFill and not pAll.get(pKey):

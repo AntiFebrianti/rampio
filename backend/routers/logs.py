@@ -5,7 +5,7 @@
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 
-from core.auth_deps import get_project, get_project_manage, get_user
+from core.auth_deps import get_project, get_project_edit, get_project_manage, get_user
 from core.database import get_db
 from core.i18n import tr
 from core.response import res
@@ -52,6 +52,12 @@ def list_logs(vProject: dict = Depends(get_project)):
 @router.post("/logs")
 def create_log(vBody: LogIn, vProject: dict = Depends(get_project_manage), vUser: dict = Depends(get_user)):
     svc.create_log(get_db(), vUser, vProject, vBody.name, vBody.code, vBody.type)
+    return _logs(vProject)
+
+
+@router.post("/logs/risk")
+def open_risk(vProject: dict = Depends(get_project_edit), vUser: dict = Depends(get_user)):
+    svc.ensure_risk(get_db(), vUser, vProject)
     return _logs(vProject)
 
 

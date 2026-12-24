@@ -18,7 +18,7 @@ import NewLogDialog from '../logs/NewLogDialog.jsx'
 const sSLIM = 'DFM_SIDE_SLIM'
 const sFOLD = 'DFM_SIDE_FOLD'
 
-const vPAGES = { timeline: 'Timeline', report: 'Report', master: 'Master', history: 'History', properties: 'Properties' }
+const vPAGES = { timeline: 'Timeline', report: 'Report', risk: 'Risk & Issue', master: 'Master', history: 'History', properties: 'Properties' }
 
 // Saklar yang diingat di browser ini
 function useSwitch(pKey) {
@@ -30,7 +30,7 @@ function useSwitch(pKey) {
   return [bOn, toggle]
 }
 
-export default function ProjectMenu({ vProject, aLogs, setLogs }) {
+export default function ProjectMenu({ vProject, aLogs, vRisk, setLogs }) {
   const { t } = usePrefs()
   const { aProjects } = useProjects()
   const navigate = useNavigate()
@@ -43,7 +43,7 @@ export default function ProjectMenu({ vProject, aLogs, setLogs }) {
   const sBase = `/p/${vProject.Code}`
   const bSlim = bSlimSaved && !bMobile
   const vNow = aLogs?.find((v) => pathname === `${sBase}/log/${v.Code}`)
-  const sPage = vNow?.Name ?? vPAGES[pathname.slice(sBase.length + 1).split('/')[0]] ?? 'Overview'
+  const sPage = vNow?.Name ?? (vRisk && pathname === `${sBase}/log/${vRisk.Code}` ? vRisk.Name : undefined) ?? vPAGES[pathname.slice(sBase.length + 1).split('/')[0]] ?? 'Overview'
 
   // Laci HP: tertutup setelah memilih menu atau menekan Esc
   useEffect(() => {
@@ -100,6 +100,7 @@ export default function ProjectMenu({ vProject, aLogs, setLogs }) {
           {item(sBase, 'overview', 'Overview')}
           {bSlim ? <hr /> : <p className="side-title">Planning</p>}
           {item(`${sBase}/timeline`, 'calendar', 'Timeline')}
+          {item(vRisk ? `${sBase}/log/${vRisk.Code}` : `${sBase}/risk`, 'warning', vRisk?.Name ?? 'Risk & Issue', undefined, vRisk ? logStats(vRisk).nProblem : 0)}
           {item(`${sBase}/report`, 'report', 'Report')}
           {bSlim ? (
             <hr />

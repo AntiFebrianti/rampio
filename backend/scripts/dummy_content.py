@@ -165,3 +165,18 @@ vLOGS = {
         ]),
     ],
 }
+
+# Risk & Issue: (jenis, yang ditunggu, sejak n hari lalu, dibutuhkan n hari lagi, akibat, cara selesai, priority, status)
+vRISKS = {
+    'MYF': [
+        ('Issue', 'Final list of users for the handover', 6, -1, 'The handover document cannot be signed on time', 'Key user sends the list by email', 'High', 'OPEN'),
+        ('Risk', 'Decision on extending the support period', 3, 12, 'Support ends without an owner for open issues', 'Discuss in the next weekly meeting', 'Medium', 'IN PROGRESS'),
+        ('Issue', 'Access to the production mail server', 40, -30, 'Reminder emails cannot be tested', 'Access received on time', 'High', 'CLOSED'),
+    ],
+    'MYV': [
+        ('Issue', 'Sample files above 25 MB from the client', 9, 2, 'SIT for the size limit is delayed, and UAT starts later', 'Client uploads the files to the shared folder', 'High', 'OPEN'),
+        ('Risk', 'Approval of the neutral address for shared links', 5, 8, 'UAT cannot start on the planned date', 'Client confirms the address', 'Critical', 'OPEN'),
+    ],
+    'ASE': [('Risk', 'New profile photo', 4, 10, 'Go-live uses the old photo', 'Owner sends the photo', 'Low', 'OPEN')],
+    'MSC': [('Issue', 'Master data for the planning module', 14, -4, 'Development of Plan Input stops, and SIT moves back', 'Key user sends the data', 'Critical', 'OPEN')],
+}

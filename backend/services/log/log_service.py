@@ -15,7 +15,7 @@ from core.timeutil import now_utc
 from services.plan.plan_logs import locked_logs
 from services.project import edit_log
 from services.record.flow import final_status
-from services.record.kinds import (aISSUE_TYPES, aTABLES, aTEST_TYPES, base_kind, Kind, kind_of, vCOPY_FROM, vCUSTOM_TYPES, vDEFAULT_HIDDEN, vSOURCES)
+from services.record.kinds import (aISSUE_TYPES, aTABLES, aTEST_TYPES, base_kind, Kind, kind_of, sRISK, vCOPY_FROM, vCUSTOM_TYPES, vDEFAULT_HIDDEN, vSOURCES)
 
 nLOG_VERSION = 2  # versi bentuk data; yang lebih lama disesuaikan scripts/migrate_logs.py
 nMAX_LOGS, nMAX_CUSTOM, nMAX_OPTIONS = 15, 20, 30
@@ -101,6 +101,21 @@ def create_log(pDb, pUser: dict, pProject: dict, pName: str, pCode: str, pType: 
     except DuplicateKeyError as vError:
         raise AppError(409, "NODE_EXISTS", s=sCode) from vError
     edit_log.write_edit(pDb, iProject, pUser, sCode, "Log", "", sName)
+
+
+def ensure_risk(pDb, pUser: dict, pProject: dict) -> None:
+    """Risk & Issue dibuat saat menunya pertama kali dibuka. Satu per project."""
+    iProject = pProject["IPROJID"]
+    aLogs = list(pDb[sCOL_LOGS].find({"IPROJID": iProject}))
+    if any(v["VTYPE"] == sRISK for v in aLogs):
+        return
+    aUsed = {v["VLOGCD"] for v in aLogs}
+    sCode = next(s for s in ("RSK", *(f"RSK{n}" for n in range(1, 20))) if s not in aUsed)
+    try:
+        add_log(pDb, iProject, "Risk & Issue", sCode, sRISK)
+    except DuplicateKeyError:  # dua orang membukanya bersamaan
+        return
+    edit_log.write_edit(pDb, iProject, pUser, sCode, "Log", "", "Risk & Issue")
 
 
 def rename_log(pDb, pUser: dict, pProject: dict, pLog: dict, pName: str) -> None:

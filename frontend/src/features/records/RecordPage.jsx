@@ -36,12 +36,12 @@ const aNONE = []
 export default function RecordPage() {
   const { t } = usePrefs()
   const { sLog } = useParams()
-  const { aLogs } = useOutletContext()
-  const vLog = aLogs?.find((v) => v.Code === sLog)
+  const { aAllLogs } = useOutletContext()
+  const vLog = aAllLogs?.find((v) => v.Code === sLog)
   if (vLog) return <LogPage key={vLog.Code} vLog={vLog} />
   return (
     <main className="page">
-      <p className="text-muted">{t(aLogs ? 'logMissing' : 'loading')}</p>
+      <p className="text-muted">{t(aAllLogs ? 'logMissing' : 'loading')}</p>
     </main>
   )
 }
@@ -322,7 +322,7 @@ function LogPage({ vLog }) {
       {vDialog?.sType === 'COPY' && (
         <CopyDialog iProject={vProject.ProjectId} aLogs={aCopyFrom} aHave={aRows} onCopy={async (sFrom, a) => toast(t('copied', { n: await vData.copy(sFrom, a) }))} onClose={closeForm} />
       )}
-      {vDialog?.sType === 'GUIDE' && <GuideDialog bTest={vKind.bTest} aFields={aFields} onClose={closeForm} />}
+      {vDialog?.sType === 'GUIDE' && <GuideDialog vKind={vKind} aFields={aFields} onClose={closeForm} />}
       {vDialog?.sType === 'FIELDS' && <LogSettings vLog={vLog} onClose={closeForm} />}
     </main>
   )

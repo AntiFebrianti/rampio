@@ -24,7 +24,7 @@ function download(vBlob, sName) {
 }
 
 export default function ReportPage() {
-  const { t, sLang } = usePrefs()
+  const { t } = usePrefs()
   const { vProject } = useOutletContext()
   const toast = useToast()
   const { bBusy, sError: sFail, run } = useAction()
@@ -32,6 +32,8 @@ export default function ReportPage() {
   const [vPlan, setPlan] = useState(null)
   const [bPercent, setPercent] = useState(true)
   const [bDays, setDays] = useState(true)
+  const [bDetail, setDetail] = useState(false)
+  const [bPic, setPic] = useState(false)
   const [bShow, setShow] = useState(false)
 
   const sPath = `/projects/${vProject.ProjectId}/plan`
@@ -40,7 +42,9 @@ export default function ReportPage() {
     load()
   }, [load])
 
-  const aSlides = useMemo(() => (vPlan?.Phases.length ? timelineSlides({ vPlan, vProject, sLang, t, bPercent, bDays }) : []), [vPlan, vProject, sLang, t, bPercent, bDays])
+  const aSlides = useMemo(() => (vPlan?.Phases.length ? timelineSlides({ vPlan, vProject, bPercent, bDays, bDetail, bPic }) : []), [vPlan, vProject, bPercent, bDays, bDetail, bPic])
+  // Persennya masih dari log, padahal client menganggap fase yang lewat sudah selesai
+  const aLate = vPlan?.Phases.filter((p) => p.Mode === 'LOG' && p.Status === 'LATE') ?? []
 
   // Pustakanya besar, jadi baru dimuat saat tombolnya ditekan
   const save = (sType) =>
@@ -88,10 +92,18 @@ export default function ReportPage() {
       )}
       {aSlides.length > 0 && (
         <>
-          <div className="flex flex-wrap gap-x-4">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <div className="segmented" role="group" aria-label={t('reportSize')}>
+              {[false, true].map((b) => (
+                <button key={String(b)} type="button" aria-pressed={bDetail === b} onClick={() => setDetail(b)}>
+                  {b ? 'Detail' : 'Summary'}
+                </button>
+              ))}
+            </div>
             {[
               [bPercent, setPercent, 'showPercent'],
               [bDays, setDays, 'showDays'],
+              ...(bDetail ? [[bPic, setPic, 'showPic']] : []),
             ].map(([b, set, s]) => (
               <label key={s} className="check">
                 <input type="checkbox" checked={b} onChange={(e) => set(e.target.checked)} />
@@ -99,6 +111,14 @@ export default function ReportPage() {
               </label>
             ))}
           </div>
+          {aLate.length > 0 && (
+            <p className="notice notice-warn">
+              {t('reportLate', { names: aLate.map((p) => `${p.Name} ${p.Progress}%`).join(', ') })}{' '}
+              <Link to={`/p/${vProject.Code}/timeline`} className="link">
+                {t('openTimeline')}
+              </Link>
+            </p>
+          )}
           {!vPlan.Settings.Client && <Notice sType="warn">{t('noClient')}</Notice>}
           <div className="report-list">
             {aSlides.map((a, i) => (

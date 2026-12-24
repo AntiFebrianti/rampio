@@ -1,7 +1,7 @@
 // =========================
 // SEMUA HALAMAN DI DALAM SATU PROJECT (/p/KODE/...): sidebar berwarna project selalu terlihat
 // =========================
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, Outlet, useParams } from 'react-router-dom'
 import { apiFetch } from '../../shared/api.service.js'
 import { usePrefs } from '../../shared/PrefsContext.jsx'
@@ -19,7 +19,8 @@ export default function ProjectLayout() {
   const vProject = aProjects?.find((v) => v.Code === sCode.toUpperCase())
   const iProject = vProject?.ProjectId
   const [vMaster, setMaster] = useState(null)
-  const [aLogs, setLogs] = useState(null)
+  const [aAllLogs, setLogs] = useState(null)
+  const aLogs = useMemo(() => aAllLogs?.filter((v) => v.Type !== 'RISK') ?? null, [aAllLogs]) // Risk & Issue bukan testing, jadi hanya tampil di menunya sendiri
   const loadLogs = useCallback(async () => setLogs(await apiFetch(`/projects/${iProject}/logs`)), [iProject])
   const loadMaster = useCallback(async () => setMaster(await apiFetch(`/projects/${iProject}/master`)), [iProject])
 
@@ -55,9 +56,9 @@ export default function ProjectLayout() {
     )
   return (
     <div className="project-shell" style={colorStyle(vProject.Color)}>
-      <ProjectMenu vProject={vProject} aLogs={aLogs} setLogs={setLogs} />
+      <ProjectMenu vProject={vProject} aLogs={aLogs} vRisk={aAllLogs?.find((v) => v.Type === 'RISK')} setLogs={setLogs} />
       <div className="min-w-0 flex-1">
-        <Outlet key={iProject} context={{ vProject, vMaster, setMaster, loadMaster, aLogs, setLogs, loadLogs }} />
+        <Outlet key={iProject} context={{ vProject, vMaster, setMaster, loadMaster, aLogs, aAllLogs, setLogs, loadLogs }} />
       </div>
     </div>
   )

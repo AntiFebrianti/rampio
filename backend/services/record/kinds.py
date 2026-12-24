@@ -2,6 +2,7 @@
 # FIELD & ATURAN DATA. Setiap menu data adalah sebuah LOG (MSTLOGS) dengan salah satu dari dua bentuk:
 # - TEST  (UT, SIT, UAT Internal): skenario dibuat tim sendiri, perbaikan & retest muncul setelah FAILED
 # - ISSUE (UAT External, Support, log lain): setiap baris adalah laporan masalah
+# Risk & Issue (RISK) memakai tabel yang sama dengan ISSUE, dengan nama field dan aturan sendiri. Satu per project, untuk hal yang ditunggu dari client.
 # Nama JSON harus sama dengan frontend/src/features/records/ (testFields.js & issueFields.js).
 # =========================
 from collections.abc import Callable
@@ -13,6 +14,7 @@ from core.database import sCOL_ISSUES, sCOL_SCENARIOS
 aLEVELS = ("Application", "Section", "Module", "Tab")  # urutan hierarki Master
 aTEST_TYPES = ("UT", "SIT", "UAT_INT")
 aISSUE_TYPES = ("UAT_EXT", "SUPPORT", "OTHER")
+sRISK = "RISK"  # tidak bisa dipilih di Log baru, tidak masuk Overview, dan tidak bisa dibagikan lewat link client
 
 
 # =========================
@@ -140,6 +142,17 @@ vISSUE_LISTS = {"Source": "SOURCE", "Category": "CATEGORY", "Channel": "CHANNEL"
                 "AssignedParty": "PARTY", "Resolution": "RESOLUTION", **vCOMMON_LISTS}
 
 
+# =========================
+# RISK & ISSUE
+# =========================
+vRISK_LABELS = {"Title": "Waiting For", "Description": "Detail", "AssignedParty": "Waiting From", "RaisedDate": "Since", "TargetDate": "Needed By",
+                "Solution": "How to Resolve", "PicSolving": "PIC"}
+_aRISK_SHOWN = ("RiskType", "Title", "Description", "AssignedParty", "RaisedDate", "TargetDate", "Impact", "Solution", "Priority", "Status", "PicSolving", "Remarks")
+_vRISK_ALL = {**{s: f._replace(sLabel=vRISK_LABELS.get(s, f.sLabel)) for s, f in vISSUE_FIELDS.items()},
+              "RiskType": Field("VRISKTYP", "Type", 20), "Impact": Field("VIMPACT", "Impact If Late", 5000)}
+vRISK_FIELDS = {s: _vRISK_ALL[s] for s in (*_aRISK_SHOWN, *(s for s in _vRISK_ALL if s not in _aRISK_SHOWN))}
+
+
 class Table(NamedTuple):
     """Satu collection beserta semua field-nya, untuk pekerjaan yang menyentuh semua data (Master)."""
     sCol: str
@@ -158,6 +171,7 @@ vDEFAULT_HIDDEN = {
     "UT": ("Section", "Tab", "TestType", "PreCondition", "TestData", "Simulation", "TargetDate", "RootCauseCategory", "RootCause"),
     "UAT_EXT": ("Channel", "Activity", "Hours"),
     "OTHER": ("Channel", "Activity", "Hours"),
+    sRISK: tuple(s for s in vRISK_FIELDS if s not in _aRISK_SHOWN),
 }
 
 
@@ -192,7 +206,14 @@ def _issue_kind(pCode: str, pType: str) -> Kind:
         vChoices={"Severity": ("Critical", "Major", "Minor", "Low", "N/A"), "Priority": aPRIORITY, "Status": aISSUE_STATUS})
 
 
+def _risk_kind(pCode: str) -> Kind:
+    return replace(_issue_kind(pCode, sRISK), vFields=vRISK_FIELDS, aRequired=("RiskType", "Title", "Status"), vNeeds={}, vChoices={
+        "RiskType": ("Risk", "Issue"), "Severity": ("Critical", "Major", "Minor", "Low", "N/A"), "Priority": aPRIORITY, "Status": ("OPEN", "IN PROGRESS", "CLOSED")})
+
+
 def base_kind(pCode: str, pType: str) -> Kind:
+    if pType == sRISK:
+        return _risk_kind(pCode)
     return _test_kind(pCode, pType) if pType in aTEST_TYPES else _issue_kind(pCode, pType)
 
 

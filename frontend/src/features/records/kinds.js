@@ -4,6 +4,7 @@
 import { percentOf } from '../logs/logStats.js'
 import { formatDate } from '../../shared/format.js'
 import { aISSUE_FIELDS, vISSUE_STATUS } from './issueFields.js'
+import { aRISK_FIELDS, vRISK_STATUS } from './riskFields.js'
 import { aTEST_FIELDS, finalStatus, vFINAL_STATUS } from './testFields.js'
 
 const vCUSTOM_TYPE = { LINE: 'line', TEXT: 'text', DATE: 'date', NUMBER: 'number', CHOICE: 'choice' }
@@ -13,7 +14,7 @@ const customField = (v) => ({ sKey: v.Key, sLabel: v.Label, sType: vCUSTOM_TYPE[
 
 // Semua field, termasuk yang disembunyikan (dipakai Atur field)
 export function allFields(vLog) {
-  const aBase = (vLog.IsTest ? aTEST_FIELDS : aISSUE_FIELDS).filter((f) => (!f.sOnly || f.sOnly === vLog.Type) && f.sNot !== vLog.Type)
+  const aBase = (vLog.IsTest ? aTEST_FIELDS : vLog.Type === 'RISK' ? aRISK_FIELDS : aISSUE_FIELDS).filter((f) => (!f.sOnly || f.sOnly === vLog.Type) && f.sNot !== vLog.Type)
   const aAll = [...aBase.map((f) => ({ ...f, bHidden: vLog.Hidden.includes(f.sWith ?? f.sKey) })), ...vLog.Custom.map(customField)]
   return aAll.map((f, i) => ({
     ...f,
@@ -29,14 +30,16 @@ export function allFields(vLog) {
 
 export function buildKind(vLog) {
   const bTest = vLog.IsTest
+  const bRisk = vLog.Type === 'RISK'
   return {
     bTest,
+    bRisk,
     sLog: vLog.Code,
-    sPrefix: bTest ? 'scenario' : 'issue',
+    sPrefix: bTest ? 'scenario' : bRisk ? 'risk' : 'issue',
     aFields: allFields(vLog).filter((f) => !f.bHidden),
-    aTags: bTest ? ['Priority', 'RetestStatus'] : ['Severity', 'Priority', 'Category'],
+    aTags: bTest ? ['Priority', 'RetestStatus'] : bRisk ? ['RiskType', 'Priority'] : ['Severity', 'Priority', 'Category'],
     person: (v) => (bTest ? v.Pic : v.PicSolving || v.RaisedBy),
-    vNew: bTest ? { Priority: 'Medium', Status: 'OPEN' } : { Status: 'OPEN', ...(vLog.Type === 'UAT_EXT' ? { RaisedParty: 'Client', Source: 'Client Scenario' } : {}) },
+    vNew: bTest ? { Priority: 'Medium', Status: 'OPEN' } : bRisk ? { RiskType: 'Risk', Status: 'OPEN', AssignedParty: 'Client' } : { Status: 'OPEN', ...(vLog.Type === 'UAT_EXT' ? { RaisedParty: 'Client', Source: 'Client Scenario' } : {}) },
   }
 }
 
@@ -62,11 +65,12 @@ export function readIds(pText) {
 
 // Angka ringkasan di atas tabel, menurut hasil akhir. Dibulatkan ke bawah, sama dengan passRate di Overview. Pass rate = PASSED dibagi semua yang dikerjakan (CLOSED tidak dihitung).
 export function summarize(vLog, aRows) {
-  const vColors = vLog.IsTest ? vFINAL_STATUS : vISSUE_STATUS
+  const vColors = vLog.IsTest ? vFINAL_STATUS : vLog.Type === 'RISK' ? vRISK_STATUS : vISSUE_STATUS
   const vCount = Object.fromEntries(Object.keys(vColors).map((s) => [s, 0]))
   for (const v of aRows) vCount[vLog.IsTest ? finalStatus(v) : v.Status] += 1
   if (!vLog.Choices.Status.includes('CLOSED')) delete vCount.CLOSED
   const nWorked = aRows.length - (vCount.CLOSED ?? 0)
+  if (vLog.Type === 'RISK') return { vCount, vColors, sValue: String(nWorked), sName: 'Still Open', sHow: 'Total − CLOSED' }
   if (!vLog.IsTest) return { vCount, vColors, sValue: String(nWorked - vCount.PASSED), sName: 'Still Open', sHow: 'Total − PASSED − CLOSED' }
   return { vCount, vColors, sValue: nWorked ? `${percentOf(vCount.PASSED, nWorked)}%` : '–', sName: 'Pass Rate', sHow: 'Final Status PASSED ÷ (Total − CLOSED)' }
 }

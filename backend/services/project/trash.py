@@ -10,7 +10,7 @@ from time import monotonic
 
 from core import cloud
 from core.audit import write_audit
-from core.database import (get_client, sCOL_BLOBS, sCOL_EDITING, sCOL_EDITS, sCOL_FILES, sCOL_ISSUES, sCOL_LINKS, sCOL_LOGS, sCOL_MEMBERS, sCOL_NODES,
+from core.database import (get_client, sCOL_BLOBS, sCOL_DAILY, sCOL_EDITING, sCOL_EDITS, sCOL_FILES, sCOL_ISSUES, sCOL_LINKS, sCOL_LOGS, sCOL_MEMBERS, sCOL_NODES,
                            sCOL_PHASES, sCOL_PROJECTS, sCOL_SCENARIOS, sCOL_SEQS, sCOL_VALUES)
 from core.errors import AppError
 from core.parallel import together
@@ -22,7 +22,7 @@ vLog = logging.getLogger("mydfmesh")
 nDAYS = 30
 nSTEP = 16  # gambar per langkah
 # Semua tabel yang barisnya milik satu project. Tabel baru yang lupa ditambahkan ketahuan di tests/test_delete_project.py
-aTABLES = (sCOL_LINKS, sCOL_MEMBERS, sCOL_EDITING, sCOL_LOGS, sCOL_NODES, sCOL_VALUES, sCOL_SCENARIOS, sCOL_ISSUES, sCOL_FILES, sCOL_EDITS, sCOL_PHASES)
+aTABLES = (sCOL_LINKS, sCOL_MEMBERS, sCOL_EDITING, sCOL_LOGS, sCOL_NODES, sCOL_VALUES, sCOL_SCENARIOS, sCOL_ISSUES, sCOL_FILES, sCOL_EDITS, sCOL_PHASES, sCOL_DAILY)
 
 
 def delete_projects(pDb, pIds: list[int]) -> None:

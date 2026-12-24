@@ -20,7 +20,8 @@ export function toPdf(aSlides, sTitle) {
         vDoc.text(v.s, v.x + { left: 0, center: v.w / 2, right: v.w }[v.align], v.y + v.h / 2 + v.size * 0.355, { align: v.align })
       } else {
         vDoc.setFillColor(v.fill)
-        if (v.round) vDoc.roundedRect(v.x, v.y, v.w, v.h, v.round, v.round, 'F')
+        if (v.sKind === 'diamond') vDoc.lines([[v.w / 2, v.h / 2], [-v.w / 2, v.h / 2], [-v.w / 2, -v.h / 2]], v.x + v.w / 2, v.y, [1, 1], 'F', true)
+        else if (v.round) vDoc.roundedRect(v.x, v.y, v.w, v.h, v.round, v.round, 'F')
         else vDoc.rect(v.x, v.y, v.w, v.h, 'F')
       }
     }

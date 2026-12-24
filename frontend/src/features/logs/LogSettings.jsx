@@ -103,7 +103,7 @@ export default function LogSettings({ vLog, onClose }) {
       }
     >
       <Field sLabel={t('logName')} maxLength={40} value={sName} onChange={(e) => setName(e.target.value)} />
-      <PhaseSelect iProject={vProject.ProjectId} iPhase={iPhase} onChange={setPhase} />
+      {vLog.Type !== 'RISK' && <PhaseSelect iProject={vProject.ProjectId} iPhase={iPhase} onChange={setPhase} />}
       <div>
         <h3 className="form-head">{t('fieldNames')}</h3>
         <p className="mt-1.5 text-muted">{t('fieldNamesHint')}</p>

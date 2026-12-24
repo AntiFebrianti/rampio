@@ -1,7 +1,8 @@
 // =========================
 // SLIDE = daftar bentuk pada kertas 960 x 540 (16:9). Satu daftar digambar tiga kali: di layar (Slide.jsx), PDF (toPdf.js), dan PPT (toPptx.js),
 // jadi isi dan letaknya selalu sama.
-//   rect: x y w h fill round?      line: x1 y1 x2 y2 color width dash?
+//   rect: x y w h fill round?      diamond: x y w h fill
+//       line: x1 y1 x2 y2 color width dash?
 //   text: x y w h s size bold color align (left | center | right). Selalu satu baris, di tengah tingginya.
 // =========================
 export const nW = 960
@@ -11,6 +12,7 @@ export const vINK = { ink: '#1b2330', muted: '#5d6878', line: '#d9dee6', soft: '
 export const vSTATUS = { DONE: '#1c9a5b', PROGRESS: '#3b7bf0', LATE: '#e0632a', UPCOMING: '#a9b1be' }
 
 export const rect = (x, y, w, h, fill, round = 0) => ({ sKind: 'rect', x, y, w, h, fill, round })
+export const diamond = (x, y, w, h, fill) => ({ sKind: 'diamond', x, y, w, h, fill })
 export const line = (x1, y1, x2, y2, color, width = 1, dash = false) => ({ sKind: 'line', x1, y1, x2, y2, color, width, dash })
 export const text = (x, y, w, h, s, { size = 11, bold = false, color = vINK.ink, align = 'left' } = {}) => ({ sKind: 'text', x, y, w, h, s: fit(clean(s), size, bold, w), size, bold, color, align })
 

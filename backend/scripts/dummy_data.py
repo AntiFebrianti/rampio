@@ -17,13 +17,13 @@ from core.database import (get_db, sCOL_LINKS, sCOL_EDITS, sCOL_ISSUES, sCOL_LOG
 from core.sequence import next_seq
 from core.settings import get_settings, pick_database
 from core.timeutil import now_utc, to_wib
-from scripts.dummy_content import vLOGS, vPROJECTS
+from scripts.dummy_content import vLOGS, vPROJECTS, vRISKS
 from scripts.dummy_plan import drop_plan, make_plan, Plan, vSTAGES
 from services.file.file_service import drop_files
 from services.log.log_service import add_log
 from services.master.node_service import rows_under
 from services.master.value_service import count_used, is_locked, learn, seed_defaults, vDEFAULTS
-from services.record.kinds import aLEVELS, aRESULT, kind_of, values_of
+from services.record.kinds import aLEVELS, aRESULT, kind_of, sRISK, values_of
 from services.record.record_service import build_docs
 
 vSTATUS = {"P": "PASSED", "F": "FAILED", "O": "OPEN", "C": "OPEN"}
@@ -152,6 +152,16 @@ def _extra_rows(pContent: dict, pRows: list[tuple], pNow, pPlan: Plan | None, pT
     return aRows
 
 
+def _risk_rows(pContent: dict, pRows: list[tuple], pNow) -> list[tuple[dict, dict]]:
+    aOut = []
+    for n, (sType, sTitle, nAgo, nLeft, sImpact, sSolve, sPriority, sStatus) in enumerate(pRows):
+        dSince = pNow - timedelta(days=nAgo, minutes=n)
+        aOut.append(({"RiskType": sType, "Title": sTitle, "AssignedParty": "Client", "RaisedDate": _day(dSince), "TargetDate": _day(pNow + timedelta(days=nLeft)), "Impact": sImpact,
+                      "Solution": sSolve, "Priority": sPriority, "Status": sStatus, "PicSolving": pContent["People"][1]},
+                     {"DCREATED": dSince, "VENDDT": _day(pNow + timedelta(days=nLeft)) if sStatus == "CLOSED" else ""}))
+    return aOut
+
+
 def _edits(pProjectId: int, pUser: dict, pDocs: list[tuple]) -> list[dict]:
     """Riwayat yang cocok dengan data: dibuat, lalu Status berubah."""
     aEdits = []
@@ -190,6 +200,11 @@ def fill(pDb, pUser: dict, pProject: dict, pContent: dict) -> str:
     for sName, sCode, sType, aRows in vLOGS.get(pProject["VPROJCD"], []):
         vKind = _kind(pDb, iProject, sCode, sName, sType)
         aDocs.append((vKind, build(vKind, _extra_rows(pContent, aRows, dNow, vPlan, sType))))
+
+    if aRisks := vRISKS.get(pProject["VPROJCD"]):
+        vRisk = pDb[sCOL_LOGS].find_one({"IPROJID": iProject, "VTYPE": sRISK})
+        vKind = _kind(pDb, iProject, vRisk["VLOGCD"] if vRisk else "RSK", "Risk & Issue", sRISK)
+        aDocs.append((vKind, build(vKind, _risk_rows(pContent, aRisks, dNow))))
 
     # Master diisi dari data di atas; kombinasi yang sama cukup sekali
     vSeen = {}

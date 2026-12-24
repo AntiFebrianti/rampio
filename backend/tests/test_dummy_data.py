@@ -1,6 +1,6 @@
 # Data dummy: isinya konsisten, bisa diisi sekali, dan bisa dihapus tanpa menyentuh data buatan sendiri
 from core.database import sCOL_LOGS, sCOL_PROJECTS, sCOL_USERS
-from scripts.dummy_content import vLOGS, vPROJECTS
+from scripts.dummy_content import vLOGS, vPROJECTS, vRISKS
 from scripts import dummy_data
 from scripts.dummy_data import clear, fill, has_demo
 from scripts.dummy_plan import vSTAGES
@@ -18,7 +18,7 @@ def test_dummy_data_in_and_out(vDb, vAdmin, fnProject, fnAdd):  # noqa: F811
         assert has_demo(vDb, iProject)
         sUrl = f"/api/projects/{iProject}"
         vKinds = {v["VLOGCD"]: kind_of(v) for v in vDb[sCOL_LOGS].find({"IPROJID": iProject})}
-        assert list(vKinds) == ["SIT", "UAT", "ISS", *(v[1] for v in vLOGS.get(sCode, []))]
+        assert list(vKinds) == ["SIT", "UAT", "ISS", *(v[1] for v in vLOGS.get(sCode, [])), *(["RSK"] if sCode in vRISKS else [])]
         vRows = {s: data(vAdmin.get(f"{sUrl}/records/{s}"))["Rows"] for s in vKinds}
         assert [len(vRows[s]) for s in ("SIT", "UAT", "ISS")] == [len(vContent["Sit"]) + 1, len(vContent["Uat"]), len(vContent["Issues"])]
         for sKind, aRows in vRows.items():

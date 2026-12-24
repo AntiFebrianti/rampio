@@ -20,7 +20,7 @@ from services.excel import style as st
 from services.excel.columns import id_label, ordered_fields, sSTAMP_LABEL
 from services.excel.summary_sheet import split, sSUMMARY, write_summary
 from services.record.flow import final_status
-from services.record.kinds import base_kind, Kind, kind_of, values_of
+from services.record.kinds import base_kind, Kind, kind_of, sRISK, values_of
 
 nHOURS_PER_DAY = 8
 nEMPTY_ROWS = 300  # baris kosong di bawah data yang sudah memiliki dropdown
@@ -58,7 +58,7 @@ def auto_columns(pKind: Kind, pProject: dict) -> list[tuple[str, str, object]]:
         bUsed = v["VSTATUS"] == "FAILED" if pKind.bTest else v["VSTATUS"] not in ("OPEN", "CLOSED")
         return str(len(v.get("AROUNDS") or []) + 1) if bUsed else ""
 
-    aOut = [("Retest Round", "NUMBER", rounds)]
+    aOut = [("Retest Round", "NUMBER", rounds)] if pKind.sType != sRISK else []
     if pKind.bTest:
         aOut.append(("Final Status", "LINE", lambda v: final_status(v, True)))
     elif "Hours" not in pKind.aHidden:
@@ -233,13 +233,14 @@ def _build(pDb, pProject: dict, pLogs: list[tuple[dict, list[dict]]], pAll: bool
         sSheet, vParts = _sheet_name(vLog["VLOGNM"], aUsed), split(aRows, vKind.bTest)
         aFacts = [f"{len(aRows)} data", *(f"{s} {n}" for s, n in vParts.items() if n)] if aRows else ["Template"]
         _data_sheet(vBook, vLists, sSheet, vLog["VLOGNM"], f"{pProject['VPROJNM']}   |   {'   '.join(aFacts)}   |   {sWhen}   |   * = mandatory", vKind, aRows, vMaster, pProject, pAll)
-        aStats.append((sSheet, vParts))
+        if vKind.sType != sRISK:  # ringkasannya tentang testing
+            aStats.append((sSheet, vParts))
         aGuide += _guide_rows(vLog["VLOGNM"], vKind)
         aRounds += _round_rows(vKind, aRows)
     if aRounds:
         _table(vBook, "Retest Rounds", f"{pProject['VPROJNM']}   |   Every finished fix and retest round", [("ID", 16), ("Round", 8), ("Fixed By", 22), ("Fixed Date", 13), ("Retest By", 22), ("Retest Date", 13), ("Result", 14), ("Retest Note", 60)], aRounds, {7: st.vFINAL_COLORS})
     _table(vBook, "Field Guide", "What each field needs, and the values it accepts", [("Log", 24), ("Field", 26), ("Need", 16), ("Value", 90)], aGuide, {3: st.vNEED_COLORS})
-    if any(aRows for _, aRows in pLogs):
+    if aStats and any(aRows for _, aRows in pLogs):
         write_summary(vBook, pProject["VPROJNM"], f"Test summary   |   {sWhen}", aStats)
         if pAll:  # cadangan project dibuka dari ringkasannya; satu log langsung ke datanya
             vBook.move_sheet(sSUMMARY, -(len(vBook.sheetnames) - 1))

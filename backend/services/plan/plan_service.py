@@ -18,7 +18,7 @@ from services.plan import plan_calc, plan_logs
 from services.plan.workdays import aWEEK, Calendar
 from services.project import edit_log
 from services.project.project_service import vFIRST_LOGS as vNEW_LOGS
-from services.record.kinds import split_names
+from services.record.kinds import split_names, sRISK
 
 sITEM = "Timeline"
 nMAX_PHASES, nMAX_ACTS, nMAX_DAYS, nRETRY = 50, 200, 3660, 6
@@ -37,7 +37,7 @@ def get_plan(pDb, pProject: dict) -> dict:
     vLinks = plan_logs.linked_logs(pDb, pProject["IPROJID"])
     vStats = {v["IPHASEID"]: plan_logs.phase_logs(pDb, v, vLinks[v["IPHASEID"]]) for v in aPhases if v["IPHASEID"] in vLinks}
     return {"Settings": _settings_res(vPlan), "Today": today(), **plan_calc.build(Calendar(vPlan), vPlan, aPhases, _d(today()), vStats),
-            "Team": team_label(pDb), "LooseLogs": [{"Code": v["VLOGCD"], "Name": v["VLOGNM"], "Type": v["VTYPE"]} for v in vLinks.get(0, [])]}
+            "Team": team_label(pDb), "LooseLogs": [{"Code": v["VLOGCD"], "Name": v["VLOGNM"], "Type": v["VTYPE"]} for v in vLinks.get(0, []) if v["VTYPE"] != sRISK]}
 
 
 def _settings_res(pPlan: dict) -> dict:
@@ -262,7 +262,7 @@ def _link(pDb, pUser: dict, pProject: dict, pLogCode: str, pPhaseId: int) -> Non
     """pPhaseId 0 = lepas. Fase yang sudah lewat dan selesai tetap 100%: isi log yang baru dihubungkan ikut terkonfirmasi."""
     iProject = pProject["IPROJID"]
     vLog = pDb[sCOL_LOGS].find_one({"IPROJID": iProject, "VLOGCD": pLogCode})
-    if not vLog:
+    if not vLog or vLog["VTYPE"] == sRISK:
         raise AppError(404, "LOG_MISSING")
     iOld = vLog.get("IPHASEID") or 0
     if iOld == pPhaseId:

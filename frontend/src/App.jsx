@@ -7,6 +7,7 @@ import { Navigate, Route, Routes } from 'react-router-dom'
 import RegisterPage from './features/auth/RegisterPage.jsx'
 import ResetPage from './features/auth/ResetPage.jsx'
 import GuestLayout, { GuestHome } from './features/guest/GuestLayout.jsx'
+import RiskPage from './features/logs/RiskPage.jsx'
 import MasterPage from './features/master/MasterPage.jsx'
 import HistoryPage from './features/projects/HistoryPage.jsx'
 import ProjectLayout from './features/projects/ProjectLayout.jsx'
@@ -39,6 +40,7 @@ export default function App() {
               <Route index element={<ProjectPage />} />
               <Route path="timeline" element={<Suspense fallback={null}><TimelinePage /></Suspense>} />
               <Route path="report" element={<Suspense fallback={null}><ReportPage /></Suspense>} />
+              <Route path="risk" element={<RiskPage />} />
               <Route path="log/:sLog" element={<RecordPage />} />
               <Route path="master" element={<MasterPage />} />
               <Route path="history" element={<HistoryPage />} />

@@ -31,7 +31,7 @@ const vTABS = {
 export default function PropertiesPage() {
   const { t } = usePrefs()
   const { sTab = 'general' } = useParams()
-  const { vProject, aLogs } = useOutletContext()
+  const { vProject, aLogs, aAllLogs } = useOutletContext()
   const vTab = vTABS[sTab]
   if (vProject.Access !== 'MANAGE' || !vTab) return <Navigate to={`/p/${vProject.Code}`} replace />
   return (
@@ -49,7 +49,7 @@ export default function PropertiesPage() {
             </NavLink>
           ))}
         </nav>
-        <div className="min-w-0">{aLogs ? <vTab.View vProject={vProject} aLogs={aLogs} /> : <p className="text-muted">{t('loading')}</p>}</div>
+        <div className="min-w-0">{aLogs ? <vTab.View vProject={vProject} aLogs={sTab === 'backup' ? aAllLogs : aLogs} /> : <p className="text-muted">{t('loading')}</p>}</div>
       </div>
     </main>
   )

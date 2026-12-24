@@ -35,7 +35,7 @@ export default function RecordForm({ vRow, vProject, vKind, bEdit, bDelete, sBus
   const [bAsk, setAsk] = useState(false)
   const vChanges = Object.fromEntries(aInputs.filter((f) => vForm[f.sKey] !== vBase[f.sKey]).map((f) => [f.sKey, vForm[f.sKey]]))
   const bChanged = Object.keys(vChanges).length > 0 || aPending.length > 0
-  const bFix = vKind.bTest ? vForm.Status === 'FAILED' : !['OPEN', 'CLOSED'].includes(vForm.Status)
+  const bFix = vKind.bRisk ? false : vKind.bTest ? vForm.Status === 'FAILED' : !['OPEN', 'CLOSED'].includes(vForm.Status)
   const bFixed = bFix && ['DONE', 'PASSED', 'REOPENED'].includes(vKind.bTest ? vForm.RetestStatus : vForm.Status)
   // Client tidak perlu melihat field tim yang masih kosong
   const aShown = aInputs.filter((f) => (!f.show || f.show(vForm)) && (!bGuest || canWrite(f) || (vRow && vForm[f.sKey])))

@@ -1,10 +1,11 @@
 // =========================
 // REPORT TIMELINE: judul, durasi, persen, lalu fase dengan batang waktunya. Untuk ditunjukkan ke client, jadi
-// aktivitas, PIC, dan catatan internal (siapa yang mengonfirmasi, berapa yang belum PASSED) tidak ikut.
+// catatan internal (siapa yang mengonfirmasi, berapa yang belum PASSED) tidak pernah ikut. Aktivitas hanya di Detail, PIC hanya bila diminta.
 // =========================
 import { contrast } from '../projects/color.js'
 import { shortDate, toDay, toIso, weekday } from '../plan/workdays.js'
-import { line, nW, rect, text, tint, vINK, vSTATUS, widthOf } from './canvas.js'
+import { sREPORT_LANG as sLang, te as t } from './english.js'
+import { diamond, line, nW, rect, text, tint, vINK, vSTATUS, widthOf } from './canvas.js'
 
 const nPAD = 36
 const nTOP = 132 // atas tabel
@@ -14,36 +15,39 @@ const nMAX_ROW = 30
 const nROWS = 16 // baris per halaman
 
 // Fase beserta judul kelompoknya, dalam urutan yang sama dengan halaman Timeline
-export function rowsOf(vPlan) {
+export function rowsOf(vPlan, bDetail, bPic) {
   const aOut = []
   vPlan.Phases.forEach((p, i) => {
     if (p.Group && p.Group !== vPlan.Phases[i - 1]?.Group) aOut.push({ ...vPlan.Groups.find((g) => g.Name === p.Group), bGroup: true })
-    aOut.push({ Name: p.Name, Start: p.Start, End: p.End, Days: p.Days, Progress: p.Progress, Status: p.Status, bIn: Boolean(p.Group) })
+    aOut.push({ Name: p.Name, Start: p.Start, End: p.End, Days: p.Days, Progress: p.Progress, Status: p.Status, nIn: p.Group ? 1 : 0, bPhase: true })
+    if (bDetail) for (const v of p.Activities) aOut.push({ Name: bPic && v.Pic ? `${v.Name} (${v.Pic})` : v.Name, Start: v.Start, End: v.End, Days: v.Milestone ? '' : v.Days || '', Progress: v.Progress, Status: v.Status, nIn: p.Group ? 2 : 1, bMile: v.Milestone, bAct: true })
   })
   return aOut
 }
 
-// Satu halaman bila muat. Judul kelompok tidak pernah tertinggal sendirian di bawah halaman.
+// Satu halaman bila muat. Judul kelompok dan fase tidak pernah tertinggal sendirian di bawah halaman.
+// Aktivitas yang berlanjut ke halaman berikutnya didahului nama fasenya lagi.
 export function pagesOf(aRows) {
   const aOut = []
   for (let i = 0; i < aRows.length; ) {
-    let n = Math.min(nROWS, aRows.length - i)
-    if (i + n < aRows.length && aRows[i + n - 1].bGroup) n -= 1
-    aOut.push(aRows.slice(i, i + n))
+    const vPhase = aRows[i].bAct ? aRows.slice(0, i).findLast((v) => v.bPhase) : null
+    let n = Math.min(nROWS - (vPhase ? 1 : 0), aRows.length - i)
+    while (n > 1 && i + n < aRows.length && !aRows[i + n - 1].bAct && (aRows[i + n - 1].bGroup || aRows[i + n].bAct)) n -= 1
+    aOut.push([...(vPhase ? [{ ...vPhase, Name: `${vPhase.Name} (cont.)` }] : []), ...aRows.slice(i, i + n)])
     i += n
   }
   return aOut
 }
 
-export function timelineSlides({ vPlan, vProject, sLang, t, bPercent, bDays }) {
+export function timelineSlides({ vPlan, vProject, bPercent, bDays, bDetail, bPic }) {
   const { Settings, Summary, Today } = vPlan
-  const aPages = pagesOf(rowsOf(vPlan))
+  const aPages = pagesOf(rowsOf(vPlan, bDetail, bPic))
   const sColor = vProject.Color
   const sOnColor = contrast(sColor, '#ffffff') >= contrast(sColor, '#000000') ? '#ffffff' : '#000000'
-  const day = (s, bYear = true) => shortDate(s, sLang, bYear)
+  const day = (s, bYear = true) => shortDate(s, sLang, bYear).replace('Sept', 'Sep')
 
   // Kolom kiri menyesuaikan pilihan
-  const nName = 196
+  const nName = bDetail ? 236 : 196
   const nDate = 128
   const nDayW = bDays ? 40 : 0
   const nPct = bPercent ? 44 : 0
@@ -51,7 +55,7 @@ export function timelineSlides({ vPlan, vProject, sLang, t, bPercent, bDays }) {
   const nRight = nW - nPAD
 
   // Skala waktu: dari Senin pertama sampai Minggu terakhir
-  const aAll = [Settings, ...vPlan.Phases]
+  const aAll = [Settings, ...vPlan.Phases, ...(bDetail ? vPlan.Phases.flatMap((p) => p.Activities.filter((v) => v.Start)) : [])]
   const nMin = Math.min(...aAll.map((v) => toDay(v.Start)))
   const nMax = Math.max(...aAll.map((v) => toDay(v.End)))
   const nFrom = nMin - weekday(nMin)
@@ -71,7 +75,7 @@ export function timelineSlides({ vPlan, vProject, sLang, t, bPercent, bDays }) {
 
   return aPages.map((aRows, iPage) => {
     const a = [rect(0, 0, nW, 6, sColor)]
-    const nRow = Math.min(nMAX_ROW, (nBOTTOM - nTOP - nHEAD) / aRows.length)
+    const nRow = Math.min(nMAX_ROW, (nBOTTOM - nTOP - nHEAD) / (aPages.length > 1 ? nROWS : aRows.length)) // ukuran huruf sama di semua halaman
     const nEnd = nTOP + nHEAD + nRow * aRows.length
     const nSize = Math.min(12, nRow * 0.5)
 
@@ -102,7 +106,7 @@ export function timelineSlides({ vPlan, vProject, sLang, t, bPercent, bDays }) {
     for (const [n, nNext, y, m] of months()) {
       const nLong = (nNext - n) * nPx
       const vDate = new Date(Date.UTC(y, m - 1, 1))
-      const name = (vOpt) => vDate.toLocaleDateString(sLang === 'ID' ? 'id-ID' : 'en-GB', { ...vOpt, timeZone: 'UTC' })
+      const name = (vOpt) => vDate.toLocaleDateString('en-GB', { ...vOpt, timeZone: 'UTC' })
       const sFull = name({ month: 'short', year: 'numeric' })
       const sShort = name({ month: 'short' })
       const s = [sFull, sShort].find((x) => widthOf(x, 10, true) + 6 <= nLong)
@@ -117,13 +121,19 @@ export function timelineSlides({ vPlan, vProject, sLang, t, bPercent, bDays }) {
       const y = nTOP + nHEAD + i * nRow
       if (v.bGroup) a.push(rect(nPAD, y, nRight - nPAD, nRow, tint(sColor, 0.12)))
       a.push(line(nPAD, y + nRow, nRight, y + nRow, vINK.line, 0.75))
-      const nIn = v.bIn ? 14 : 0
-      a.push(text(nPAD + 8 + nIn, y, nName - 14 - nIn, nRow, v.Name, { size: nSize, bold: !v.bIn }))
-      a.push(text(nPAD + nName, y, nDate, nRow, `${day(v.Start, false)} - ${day(v.End)}`, { size: nSize - 1.5, color: vINK.muted }))
+      const nIn = v.nIn ? v.nIn * 14 : 0
+      a.push(text(nPAD + 8 + nIn, y, nName - 14 - nIn, nRow, v.Name, { size: nSize, bold: v.bGroup || (bDetail ? v.bPhase : !v.nIn), color: v.bAct ? vINK.muted : vINK.ink }))
+      a.push(text(nPAD + nName, y, nDate, nRow, !v.Start ? t('dateLater') : v.bMile || v.Start === v.End ? day(v.Start) : `${day(v.Start, false)} - ${day(v.End)}`, { size: nSize - 1.5, color: vINK.muted }))
       if (bDays && !v.bGroup) a.push(text(nPAD + nName + nDate, y, nDayW, nRow, v.Days, { size: nSize - 1, align: 'center' }))
-      if (bPercent) a.push(text(nPAD + nName + nDate + nDayW, y, nPct, nRow, `${v.Progress}%`, { size: nSize - 1, bold: true, align: 'center' }))
-      const nThick = v.bGroup ? Math.min(6, nRow * 0.25) : Math.min(14, nRow * 0.5)
+      if (bPercent && !v.bMile) a.push(text(nPAD + nName + nDate + nDayW, y, nPct, nRow, `${v.Progress}%`, { size: nSize - 1, bold: !v.bAct, align: 'center' }))
+      if (!v.Start) return
+      const nThick = v.bGroup ? Math.min(6, nRow * 0.25) : Math.min(14, nRow * (v.bAct ? 0.32 : 0.5))
       const nX = at(toDay(v.Start))
+      if (v.bMile) {
+        const n = Math.min(12, nRow * 0.5)
+        a.push(diamond(nX + nPx / 2 - n / 2, y + (nRow - n) / 2, n, n, vSTATUS[v.Status]))
+        return
+      }
       const nLong = Math.max(3, at(toDay(v.End) + 1) - nX)
       const nY = y + (nRow - nThick) / 2
       const nRound = Math.min(3, nLong / 2)
@@ -147,7 +157,7 @@ export function timelineSlides({ vPlan, vProject, sLang, t, bPercent, bDays }) {
 
     // Keterangan warna, hanya yang dipakai
     let x = nPAD
-    for (const s of Object.keys(vSTATUS).filter((k) => vPlan.Phases.some((p) => p.Status === k))) {
+    for (const s of Object.keys(vSTATUS).filter((k) => aPages.flat().some((v) => v.Status === k))) {
       const sText = t(`plan${s}`)
       const w = widthOf(sText, 10, false)
       a.push(rect(x, 517, 12, 8, vSTATUS[s], 2), text(x + 17, 513, w + 4, 16, sText, { size: 10, color: vINK.muted }))

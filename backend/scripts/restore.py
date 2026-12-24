@@ -8,7 +8,7 @@ from pathlib import Path
 
 from pymongo.errors import PyMongoError
 
-from core.database import get_client, sCOL_BLOBS, sCOL_FILES, sCOL_LINKS, sCOL_MEMBERS, sCOL_PROJECTS, sCOL_SEQS, sCOL_USERS
+from core.database import get_client, sCOL_BLOBS, sCOL_DAILY, sCOL_FILES, sCOL_LINKS, sCOL_MEMBERS, sCOL_PROJECTS, sCOL_SEQS, sCOL_USERS
 from core.settings import get_settings, pick_database, sAPP
 from core.timeutil import now_utc
 from scripts.backup import read_info, read_rows, reFILE, write_backup
@@ -76,7 +76,7 @@ def restore_project(pDb, pPath: Path, pCode: str) -> int:
         aUsers = {v["IUSERID"] for v in pDb[sCOL_USERS].find({}, {"IUSERID": 1})}
         delete_projects(pDb, [iProject])
         nDone, aFiles = 0, set()
-        for sName in (*(s for s in aBY_PROJECT if s != sCOL_PROJECTS), sCOL_LINKS, sCOL_MEMBERS):
+        for sName in (*(s for s in aBY_PROJECT if s != sCOL_PROJECTS), sCOL_LINKS, sCOL_MEMBERS, sCOL_DAILY):
             aRows = [v for v in fnRows(sName) if v["IPROJID"] == iProject and (sName != sCOL_MEMBERS or v["IUSERID"] in aUsers)]
             if sName == sCOL_FILES:
                 aFiles = {v["IFILEID"] for v in aRows}

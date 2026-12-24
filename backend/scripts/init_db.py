@@ -61,6 +61,9 @@ aSCHEMA = [
     ("TXNPHASES", "IPHASEID", "XFMPHASE_PK", True, [
         _ix("IX_TXNPHASES_FMESH_1", ["IPROJID", "DSTART"]),
     ]),
+    ("TXNDAILY", "VDAYCD", "XFMDAILY_PK", False, [
+        _ix("IX_TXNDAILY_FMESH_1", ["IPROJID", "DDAY"]),
+    ]),
     ("TXNEDITING", "VCLIENTID", "XFMEDITG_PK", False, [
         _ix("IX_TXNEDITING_FMESH_1", ["IPROJID", "DEXPIRES"]),
     ]),

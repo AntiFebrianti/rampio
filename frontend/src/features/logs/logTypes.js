@@ -21,4 +21,5 @@ export const vLOG_LOOK = {
   UAT_EXT: { sIcon: 'issue', sText: 'UAT External' },
   OTHER: { sIcon: 'book', sText: 'Issue log' },
   SUPPORT: { sIcon: 'support', sText: 'Support' },
+  RISK: { sIcon: 'warning', sText: 'Risk & Issue' },
 }

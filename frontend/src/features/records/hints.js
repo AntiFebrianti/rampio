@@ -62,7 +62,26 @@ const vISSUE_HINTS = {
   Aging: ['Umur issue: dari Raised Date sampai End Date, atau sampai hari ini.', 'Age of the issue: from Raised Date to End Date, or until today.'],
 }
 
-export function hintOf(bTest, sKey, sLang) {
-  const aText = (!bTest && vISSUE_HINTS[sKey]) || vHINTS[sKey]
+// Risk & Issue: hal yang ditunggu dari client
+const vRISK_HINTS = {
+  RiskType: ['Risk = belum terjadi, tetapi bisa menghambat. Issue = sudah menghambat.', 'Risk = has not happened but could block the project. Issue = already blocking.'],
+  Title: ['Apa yang ditunggu: data, keputusan, akses, atau persetujuan.', 'What you are waiting for: data, a decision, access or an approval.'],
+  Description: ['Penjelasan lengkapnya, bila perlu.', 'The full explanation, if needed.'],
+  AssignedParty: ['Pihak yang harus memberikannya.', 'Who has to provide it.'],
+  RaisedDate: ['Mulai ditunggu sejak kapan. Terisi otomatis, bisa diubah.', 'Waiting since when. Filled automatically and can be changed.'],
+  TargetDate: ['Paling lambat dibutuhkan tanggal berapa.', 'The latest date it is needed.'],
+  Due: ['Otomatis: OVERDUE bila sudah lewat Needed By, DUE SOON bila tinggal 3 hari.', 'Automatic: OVERDUE after Needed By, DUE SOON within 3 days.'],
+  Impact: ['Akibatnya bila terlambat, misalnya UAT dan go-live mundur.', 'What happens if it is late, such as UAT and go-live moving back.'],
+  Solution: ['Apa yang harus dilakukan supaya selesai, dan oleh siapa.', 'What has to be done to resolve it, and by whom.'],
+  Priority: ['Seberapa mendesak.', 'How urgent it is.'],
+  Status: ['OPEN = masih ditunggu, IN PROGRESS = sedang diproses, CLOSED = sudah diterima atau tidak diperlukan lagi.', 'OPEN = still waiting, IN PROGRESS = being handled, CLOSED = received or no longer needed.'],
+  PicSolving: ['Anggota tim yang menindaklanjuti.', 'The team member who follows it up.'],
+  Remarks: ['Catatan tambahan.', 'Extra notes.'],
+  Aging: ['Sudah berapa hari ditunggu.', 'How many days it has been waiting.'],
+  EndDate: ['Terisi otomatis saat CLOSED.', 'Filled automatically when CLOSED.'],
+}
+
+export function hintOf(vKind, sKey, sLang) {
+  const aText = (vKind.bRisk ? vRISK_HINTS[sKey] : !vKind.bTest && vISSUE_HINTS[sKey]) || vHINTS[sKey]
   return aText?.[sLang === 'EN' ? 1 : 0] ?? ''
 }

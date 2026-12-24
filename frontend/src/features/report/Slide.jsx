@@ -5,6 +5,7 @@ const vANCHOR = { left: ['start', 0], center: ['middle', 0.5], right: ['end', 1]
 
 function shape(v, i) {
   if (v.sKind === 'rect') return <rect key={i} x={v.x} y={v.y} width={v.w} height={v.h} rx={v.round} fill={v.fill} />
+  if (v.sKind === 'diamond') return <polygon key={i} points={`${v.x + v.w / 2},${v.y} ${v.x + v.w},${v.y + v.h / 2} ${v.x + v.w / 2},${v.y + v.h} ${v.x},${v.y + v.h / 2}`} fill={v.fill} />
   if (v.sKind === 'line') return <line key={i} x1={v.x1} y1={v.y1} x2={v.x2} y2={v.y2} stroke={v.color} strokeWidth={v.width} strokeDasharray={v.dash ? '4 3' : undefined} />
   const [sAnchor, nPart] = vANCHOR[v.align]
   return (

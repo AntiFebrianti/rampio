@@ -602,4 +602,11 @@ export default {
   duration: 'Project duration',
   daysShort: 'Days',
   fileSaved: '{name} downloaded',
+  riskNew: 'New risk or issue',
+  riskNone: 'No risks or issues yet',
+  riskNoneHint: 'Record what you are waiting for from the client and what happens if it is late. Application bugs still go in the test logs.',
+  reportSize: 'Report contents',
+  showPic: 'Show PIC',
+  reportLate: 'Past the end date but not confirmed, so shown as late in the report: {names}.',
+  dateLater: 'To be confirmed',
 }
