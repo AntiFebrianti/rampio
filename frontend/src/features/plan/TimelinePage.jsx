@@ -19,7 +19,7 @@ import PasteDialog from './PasteDialog.jsx'
 import PhaseDialog from './PhaseDialog.jsx'
 import PlanCards from './PlanCards.jsx'
 import PlanDialog from './PlanDialog.jsx'
-import ReopenDialog from './ReopenDialog.jsx'
+import ReopenDialog, { logPercent } from './ReopenDialog.jsx'
 import { makeCalendar, rangeOf, shortDate, vZOOM } from './workdays.js'
 
 const sZOOM = 'DFM_PLAN_ZOOM'
@@ -71,9 +71,10 @@ export default function TimelinePage() {
     if (pPic.split(',').some((s) => s.trim() && !aHave.includes(s.trim()))) loadMaster().catch(() => {})
   }
 
-  // Fase yang log-nya belum lulus semua ditanyakan dulu, begitu juga membuka fase yang sudah lewat.
+  // Selama masa fase persennya mengikuti log, jadi belum bisa dikonfirmasi. Setelah lewat, yang belum PASSED ditanyakan dulu. Begitu juga membuka lagi.
   function changeProgress(vPhase, vAct, nValue) {
-    const nLeft = vPhase.Logs.reduce((n, v) => n + (v.IsTest ? v.Open : 0), 0)
+    const nLeft = logPercent(vPhase).nOpen
+    if (!vAct && nValue >= 100 && nLeft && vPhase.End >= vPlan.Today) return toast(t('notPassedYet', { n: nLeft, date: shortDate(vPhase.End, sLang) }), 'warn')
     if (!vAct && nValue >= 100 && vPhase.Logs.some((v) => v.IsTest) && (nLeft || vPhase.Mode === 'OWN')) return setDialog({ sType: 'DONE', vPhase, nLeft })
     if (!vAct && nValue < 100 && (vPhase.Locked || (vPhase.Mode === 'LOG' && vPhase.Progress >= 100))) return setDialog({ sType: 'REOPEN', vPhase })
     return setProgress(vPhase, vAct, nValue)
@@ -96,7 +97,7 @@ export default function TimelinePage() {
     }
   }
 
-  const reopen = (vPhase, results) => change(vPhase, null, () => apiPost(`${sPath}/phases/${vPhase.PhaseId}/reopen`, { results }))
+  const reopen = (vPhase) => change(vPhase, null, () => apiPost(`${sPath}/phases/${vPhase.PhaseId}/reopen`))
 
   // Rencana yang dibuat sebelum log bisa dihubungkan: diusulkan dari nama fasenya
   const aMatch = (vPlan?.LooseLogs ?? []).flatMap((l) => {
@@ -202,7 +203,7 @@ export default function TimelinePage() {
             </div>
           )}
           {vPlan.Phases.length ? (
-            <Gantt sBase={`/p/${vProject.Code}`} vPlan={vPlan} vCal={vCal} sZoom={sZoom} bLanes={!bMobile || bChart} bEdit={bEdit} bManage={bManage} onPhase={(vPhase) => setDialog({ sType: 'PHASE', vPhase })} onReopen={(vPhase) => reopen(vPhase, true)} onAdd={(vPhase) => setDialog({ sType: 'ACT', vPhase })} onActivity={(vPhase, vAct) => setDialog({ sType: 'ACT', vPhase, vAct })} onProgress={changeProgress} />
+            <Gantt sBase={`/p/${vProject.Code}`} vPlan={vPlan} vCal={vCal} sZoom={sZoom} bLanes={!bMobile || bChart} bEdit={bEdit} bManage={bManage} onPhase={(vPhase) => setDialog({ sType: 'PHASE', vPhase })} onAdd={(vPhase) => setDialog({ sType: 'ACT', vPhase })} onActivity={(vPhase, vAct) => setDialog({ sType: 'ACT', vPhase, vAct })} onProgress={changeProgress} />
           ) : (
             <div className="card empty">
               <b>{t('noPhase')}</b>
@@ -216,10 +217,10 @@ export default function TimelinePage() {
       {vDialog?.sType === 'DONE' && (
         <ConfirmDialog sTitle={t('doneTitle', { phase: vDialog.vPhase.Name })} sButton={t('doneYes')} onYes={() => setProgress(vDialog.vPhase, null, 100)} onClose={close}>
           <p>{vDialog.nLeft ? t('doneLeft', { n: vDialog.nLeft }) : t('doneEmpty')}</p>
-          <p className="text-muted">{t('doneHint')}</p>
+          <p className="text-muted">{t(vDialog.vPhase.End < vPlan.Today ? 'doneLock' : 'doneHint')}</p>
         </ConfirmDialog>
       )}
-      {vDialog?.sType === 'REOPEN' && <ReopenDialog vPhase={vDialog.vPhase} onYes={(b) => reopen(vDialog.vPhase, b)} onClose={close} />}
+      {vDialog?.sType === 'REOPEN' && <ReopenDialog vPhase={vDialog.vPhase} onYes={() => reopen(vDialog.vPhase)} onClose={close} />}
       {vDialog?.sType === 'ACT' && <ActivityDialog sPath={sPath} vCal={vCal} vPhase={vDialog.vPhase} vAct={vDialog.vAct} bEdit={bEdit} aPics={listValues(vMaster, 'PIC')} onSaved={saved} onClose={close} />}
     </main>
   )

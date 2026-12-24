@@ -26,6 +26,11 @@
 .gantt-side { @apply sticky left-0 z-3 flex min-h-12 w-[390px] shrink-0 items-center gap-2.5 border-r-2 border-grid bg-card px-3 py-1.5; }
 .gantt-side.is-act { @apply pl-9; }
 .gantt-row.is-phase .gantt-side { @apply bg-hover; }
+/* Kelompok fase, misalnya Testing di atas SIT dan UAT */
+.gantt-row.is-group .gantt-side { @apply bg-tint text-tint-ink; }
+.gantt-row.is-group small { @apply text-tint-ink; }
+.gantt-row.is-phase.is-in .gantt-side { @apply pl-8; }
+.gantt-side.is-act.is-in { @apply pl-14; }
 .gantt-name { @apply grid min-w-0 flex-1; }
 .gantt-name button { @apply flex min-w-0 cursor-pointer items-center gap-1.5 text-left font-semibold break-words hover:text-primary hover:underline; }
 .gantt-name .icon { @apply size-3.5 shrink-0; }
@@ -63,6 +68,7 @@
 .gantt-logs a.is-open { @apply bg-(--c-orange-bg) text-(--c-orange-ink); }
 .gantt-bar { @apply absolute top-1/2 z-1 h-4 -translate-y-1/2 overflow-hidden rounded-md bg-[color-mix(in_srgb,var(--s)_35%,var(--c-card))]; }
 .gantt-bar.is-phase { @apply h-6; }
+.gantt-bar.is-group { @apply h-2.5; }
 .gantt-bar i { @apply block h-full bg-(--s); }
 .gantt-lane small { @apply absolute top-1/2 z-1 -translate-y-1/2 text-[11px] text-muted; }
 .gantt-mile { @apply absolute top-1/2 z-1 size-4 -translate-1/2 rotate-45 rounded-[3px] bg-(--s) ring-2 ring-card; }
@@ -76,6 +82,9 @@
   .gantt-back { @apply left-[150px]; }
   .gantt-month span { @apply left-[158px]; }
   .gantt.is-plain .gantt-side.is-act { @apply pl-6; }
+  .gantt:not(.is-plain) .gantt-row.is-phase.is-in .gantt-side { @apply pl-4; }
+  .gantt.is-plain .gantt-row.is-phase.is-in .gantt-side { @apply pl-5; }
+  .gantt.is-plain .gantt-side.is-act.is-in { @apply pl-8; }
   .gantt-done.field-input { @apply h-11 text-base; }
 }
 
@@ -85,11 +94,12 @@
 .plan-span > :nth-child(2) { @apply max-md:order-3; }
 .plan-off { @apply grid grid-cols-[1fr_1fr_auto] gap-2 md:grid-cols-[150px_150px_1fr_auto]; }
 .plan-off > :nth-child(3) { @apply max-md:order-4 max-md:col-span-3; }
-.plan-first { @apply grid grid-cols-[1fr_64px_auto] items-center gap-2 max-md:border-b max-md:border-line max-md:pb-2 md:grid-cols-[1fr_72px_180px_130px_auto]; }
-.plan-first > select { @apply max-md:order-4 max-md:col-span-3; }
-.plan-first > span { @apply text-[13px] max-md:order-5 max-md:col-span-3; }
+.plan-first { @apply grid grid-cols-[1fr_64px_auto] items-center gap-2 max-md:border-b max-md:border-line max-md:pb-2 md:grid-cols-[130px_1fr_60px_160px_125px_auto]; }
+.plan-first.is-head { @apply border-0 pb-0 text-[13px] font-semibold text-muted max-md:hidden; }
+.plan-first:not(.is-head) > :first-child { @apply max-md:order-4 max-md:col-span-3; }
+.plan-first > select { @apply max-md:order-5 max-md:col-span-3; }
+.plan-first > span { @apply block text-[13px] max-md:order-6 max-md:col-span-3; }
 .plan-logs { @apply grid gap-x-3 sm:grid-cols-2; }
-.gantt-link { @apply inline! text-primary underline; }
 .gantt-marks { @apply mt-0.5 flex flex-wrap gap-1.5; }
 .gantt-marks .chip { @apply px-2 text-xs; }
 

@@ -53,6 +53,7 @@ vTEXT = {
     "PROJECT_CODE": ("Kode project 2 sampai 5 huruf besar atau angka, diawali huruf",
                      "Project code must be 2 to 5 capital letters or numbers, starting with a letter"),
     "PROJECT_CODE_TAKEN": ("Kode project sudah dipakai", "This project code is already in use"),
+    "PLAN_NOT_PASSED": ("{n} skenario belum PASSED dan tanggal fasenya belum lewat, jadi persennya masih mengikuti log. Kalau memang selesai lebih awal, majukan tanggal selesai fasenya.", "{n} scenarios have not PASSED and the phase end date has not passed, so the percentage still follows the log. If it really finished early, bring the phase end date forward."),
     "PROJECT_CODE_DELETED": ("Kode ini dipakai project di Trash. Pulihkan atau hapus permanen project itu, atau pakai kode lain.", "This code belongs to a project in Trash. Restore or permanently delete it, or use another code."),
     "PROJECT_CODE_WRONG": ("Kode project yang diketik tidak cocok", "The project code you typed does not match"),
     "VIEW_ONLY": ("Anda hanya bisa melihat project ini", "You can only view this project"),

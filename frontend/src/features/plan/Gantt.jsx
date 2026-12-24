@@ -8,6 +8,7 @@ import Icon from '../../shared/Icon.jsx'
 import { usePrefs } from '../../shared/PrefsContext.jsx'
 import { Button } from '../../shared/ui.jsx'
 import ProgressSelect from './ProgressSelect.jsx'
+import { logPercent } from './ReopenDialog.jsx'
 import { rangeOf, shortDate, toDay, toIso, vZOOM, weekday } from './workdays.js'
 
 const nFLAG = 185 // ruang untuk label penanda, dalam piksel
@@ -24,7 +25,7 @@ function monthsOf(nFrom, nTo) {
   return aOut
 }
 
-export default function Gantt({ sBase, vPlan, vCal, sZoom, bLanes, bEdit, bManage, onPhase, onReopen, onActivity, onAdd, onProgress }) {
+export default function Gantt({ sBase, vPlan, vCal, sZoom, bLanes, bEdit, bManage, onPhase, onActivity, onAdd, onProgress }) {
   const { t, sLang } = usePrefs()
   const vBox = useRef(null)
   const vBefore = useRef(new Map()) // persen sebelum dicentang selesai, supaya salah klik bisa dibatalkan
@@ -60,6 +61,8 @@ export default function Gantt({ sBase, vPlan, vCal, sZoom, bLanes, bEdit, bManag
   const aDays = Array.from({ length: nTo - nFrom + 1 }, (_, i) => nFrom + i)
   const aTicks = sZoom === 'MONTH' ? [] : sZoom === 'DAY' ? aDays : aDays.filter((n) => weekday(n) === 0)
   const spanText = (v) => (!v.Start ? t('noDate') : v.Milestone || v.Start === v.End ? shortDate(v.Start, sLang) : `${shortDate(v.Start, sLang)} – ${shortDate(v.End, sLang)}`)
+
+  const toggle = (vKey) => setShut((a) => (a.includes(vKey) ? a.filter((x) => x !== vKey) : [...a, vKey])) // nomor fase atau nama kelompok
 
   function tick(vPhase, vAct, bOn) {
     const sKey = `${vPhase.PhaseId}-${vAct?.ActId ?? 0}`
@@ -139,20 +142,42 @@ export default function Gantt({ sBase, vPlan, vCal, sZoom, bLanes, bEdit, bManag
                 {bToday && <b className="is-today" style={{ left: at(nToday) + nPx / 2 }} />}
               </div>
             )}
-            {vPlan.Phases.map((p) => {
+            {vPlan.Phases.map((p, i) => {
               const bShut = aShut.includes(p.PhaseId)
+              const vGroup = p.Group && p.Group !== vPlan.Phases[i - 1]?.Group && vPlan.Groups.find((g) => g.Name === p.Group)
+              const bHide = aShut.includes(p.Group) // kelompoknya dilipat
+              if (bHide && !vGroup) return null
               return (
                 <div key={p.PhaseId}>
-                  <div className="gantt-row is-phase">
-                    <div className="gantt-side">
-                      {p.Activities.length > 0 ? (
-                        <button type="button" className="gantt-fold" aria-expanded={!bShut} aria-label={p.Name} onClick={() => setShut((a) => (bShut ? a.filter((n) => n !== p.PhaseId) : [...a, p.PhaseId]))}>
+                  {vGroup && (
+                    <div className="gantt-row is-group">
+                      <div className="gantt-side">
+                        <button type="button" className="gantt-fold" aria-expanded={!bHide} aria-label={vGroup.Name} onClick={() => toggle(vGroup.Name)}>
                           <Icon sName="down" />
                         </button>
-                      ) : (
-                        check(p)
+                        <div className="gantt-name">
+                          <b>{vGroup.Name}</b>
+                          <small>{spanText(vGroup)}</small>
+                        </div>
+                        <span className="gantt-done">{vGroup.Progress}%</span>
+                      </div>
+                      {bLanes && (
+                        <div className="gantt-lane" style={{ width: nLane }}>
+                          {bar(vGroup, 'is-group')}
+                        </div>
                       )}
-                      {p.Mode === 'ACTS' && (p.Reopened || p.Locked) && check(p)}
+                    </div>
+                  )}
+                  {!bHide && (
+                    <>
+                  <div className={`gantt-row is-phase ${p.Group ? 'is-in' : ''}`}>
+                    <div className="gantt-side">
+                      {p.Activities.length > 0 && (
+                        <button type="button" className="gantt-fold" aria-expanded={!bShut} aria-label={p.Name} onClick={() => toggle(p.PhaseId)}>
+                          <Icon sName="down" />
+                        </button>
+                      )}
+                      {(p.Mode !== 'ACTS' || p.Reopened || p.Locked) && check(p)}
                       <div className="gantt-name">
                         {bManage ? (
                           <button type="button" onClick={() => onPhase(p)}>
@@ -164,16 +189,10 @@ export default function Gantt({ sBase, vPlan, vCal, sZoom, bLanes, bEdit, bManag
                         <small>
                           {spanText(p)}, {t('nDays', { n: p.Days })}
                           {p.Closed && `, ${t('closedBy', { name: p.Closed.By })}`}
+                          {p.Closed && logPercent(p).nOpen > 0 && `, ${t('leftOpen', { n: logPercent(p).nOpen })}`}
+                          {p.Mode === 'LOG' && p.Status === 'LATE' && <span className="text-danger">, {t('notConfirmed')}</span>}
                           {p.Reopened && <span className="text-danger">, {t('reopened')}</span>}
                         </small>
-                        {p.Assumed && bEdit && (
-                          <small>
-                            {t('assumed')}{' '}
-                            <button type="button" className="gantt-link" onClick={() => onReopen(p)}>
-                              {t('followResults')}
-                            </button>
-                          </small>
-                        )}
                         {p.Logs.length > 0 && (
                           <span className="gantt-logs">
                             {p.Logs.map((v) => (
@@ -200,7 +219,7 @@ export default function Gantt({ sBase, vPlan, vCal, sZoom, bLanes, bEdit, bManag
                   {!bShut &&
                     p.Activities.map((v) => (
                       <div key={v.ActId} className="gantt-row">
-                        <div className="gantt-side is-act">
+                        <div className={`gantt-side is-act ${p.Group ? 'is-in' : ''}`}>
                           {check(p, v)}
                           <div className="gantt-name">
                             <button type="button" onClick={() => onActivity(p, v)}>
@@ -229,6 +248,8 @@ export default function Gantt({ sBase, vPlan, vCal, sZoom, bLanes, bEdit, bManag
                         )}
                       </div>
                     ))}
+                    </>
+                  )}
                 </div>
               )
             })}

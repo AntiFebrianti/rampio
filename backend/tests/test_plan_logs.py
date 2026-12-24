@@ -73,36 +73,56 @@ def test_progress_from_results(vSit, vAdmin, fnAdd):  # noqa: F811
     assert vDone["Progress"] == 100 and vDone["Closed"]["By"] == "Admin Satu" and not vDone["Locked"]
     # Waktunya masih ada: boleh ditambah, dan persennya turun menurut jumlahnya
     vNew = fnAdd(iOne, Title="Tambahan")["Row"]
-    assert fnSit()["Progress"] == 75
+    assert (fnSit()["Progress"], fnSit()["Closed"]) == (75, None)
     data(edit(vAdmin, iOne, vNew, Status="PASSED"))
     assert fnSit()["Progress"] == 99
     assert phase(data(vAdmin.put(f"{sUrl}/progress", json={"phaseId": v["SIT"], "progress": 100})), "SIT")["Progress"] == 100
 
 
-def test_closed_by_hand(vSit, vAdmin, fnAdd):  # noqa: F811
+def test_confirm_only_counts_after_the_end(vSit, vAdmin, fnToday, fnAdd):  # noqa: F811
+    """Aturan Anti: selama masa fase mengikuti log, setelah lewat mengikuti konfirmasi."""
+    iOne, sUrl, v = vSit
+    fnSit = lambda: phase(data(vAdmin.get(sUrl)), "SIT")
+    fnClose = lambda: vAdmin.put(f"{sUrl}/progress", json={"phaseId": v["SIT"], "progress": 100})
+    aRows = [fnAdd(iOne, Title=f"T{n}")["Row"] for n in range(10)]
+    for n in range(8):
+        aRows[n] = data(edit(vAdmin, iOne, aRows[n], Status="PASSED"))["Row"]
+    assert fnSit()["Progress"] == 80 and code(fnClose()) == "PLAN_NOT_PASSED"
+    fnToday("2027-01-15")  # hari terakhir belum lewat
+    assert code(fnClose()) == "PLAN_NOT_PASSED"
+    fnToday("2027-01-16")
+    assert (fnSit()["Progress"], fnSit()["Status"]) == (80, "LATE")  # belum dikonfirmasi: tetap dari log
+    p = phase(data(fnClose()), "SIT")
+    assert (p["Progress"], p["Status"], p["Locked"], p["Logs"][0]["Open"]) == (100, "DONE", True, 2)
+    # Log yang diubah belakangan tidak lagi memengaruhi
+    data(edit(vAdmin, iOne, aRows[0], Status="FAILED", Actual="x"))
+    assert fnSit()["Progress"] == 100
+    # Tanggal selesai dimundurkan: kembali mengikuti log, dan setelah lewat lagi harus dikonfirmasi lagi
+    data(vAdmin.put(f"{sUrl}/phases/{v['SIT']}", json=act("SIT", "2027-01-11", "2027-01-20", ver=1)))
+    assert fnSit()["Progress"] == 70
+    fnToday("2027-01-21")
+    assert (fnSit()["Progress"], fnSit()["Status"]) == (70, "LATE")
+
+
+def test_confirmed_early_then_failed(vSit, vAdmin, fnToday, fnAdd):  # noqa: F811
     iOne, sUrl, v = vSit
     fnSit = lambda: phase(data(vAdmin.get(sUrl)), "SIT")["Progress"]
-    fnClose = lambda s: data(vAdmin.put(f"{sUrl}/progress", json={"phaseId": v[s], "progress": 100}))
-    fnClose("SIT")  # tidak ada yang dicatat
+    a, b = (data(edit(vAdmin, iOne, fnAdd(iOne, Title=s)["Row"], Status="PASSED"))["Row"] for s in "AB")
+    data(vAdmin.put(f"{sUrl}/progress", json={"phaseId": v["SIT"], "progress": 100}))
     assert fnSit() == 100
-    fnAdd(iOne)
-    assert fnSit() == 50  # yang sudah selesai dihitung satu, jadi tidak jatuh ke 0
-    for n in range(4):
-        fnAdd(iOne, Title=f"T{n}")
-    fnClose("SIT")  # lima tercatat, belum ada yang PASSED
-    fnAdd(iOne, Title="Baru")
-    assert fnSit() == 83
+    data(edit(vAdmin, iOne, a, Status="FAILED", Actual="x"))
+    assert fnSit() == 50
+    fnToday("2027-02-01")  # konfirmasi lama dibuat sebelum gagal, jadi tidak berlaku diam-diam
+    assert fnSit() == 50
 
 
 def test_locked_after_the_end(vSit, vAdmin, fnToday, fnMember, fnAdd):  # noqa: F811
     iOne, sUrl, v = vSit
     _, vSari = fnMember("sari", iOne)
     vRow = fnAdd(iOne)["Row"]
-    data(vAdmin.put(f"{sUrl}/progress", json={"phaseId": v["SIT"], "progress": 100}))
-    fnToday("2027-01-15")
-    fnAdd(iOne, Title="Hari terakhir masih boleh")
-    data(vAdmin.put(f"{sUrl}/progress", json={"phaseId": v["SIT"], "progress": 100}))
     fnToday("2027-01-16")
+    fnAdd(iOne, Title="Belum dikonfirmasi, jadi masih boleh")
+    data(vAdmin.put(f"{sUrl}/progress", json={"phaseId": v["SIT"], "progress": 100}))
     sSit = f"/api/projects/{iOne}/records/SIT"
     vBody = {"values": {"Title": "Telat", "Steps": "1", "Expected": "2", "Application": "Telat App", "Module": "B", "Priority": "High"}}
     for c in (vSari, vAdmin):
@@ -112,12 +132,12 @@ def test_locked_after_the_end(vSit, vAdmin, fnToday, fnMember, fnAdd):  # noqa: 
     data(edit(vSari, iOne, vRow, Status="PASSED"))  # hasil tes data lama tetap bisa diubah
     # Menurunkan persen dan membuka lagi hanya oleh Manage
     assert code(vSari.put(f"{sUrl}/progress", json={"phaseId": v["SIT"], "progress": 0})) == "PLAN_LOCKED"
-    assert vSari.post(f"{sUrl}/phases/{v['SIT']}/reopen", json={"results": False}).status_code == 403
-    vOpen = phase(data(vAdmin.post(f"{sUrl}/phases/{v['SIT']}/reopen", json={"results": False})), "SIT")
-    assert (vOpen["Progress"], vOpen["Reopened"], vOpen["Locked"]) == (99, True, False)
-    assert code(vAdmin.post(f"{sUrl}/phases/{v['SIT']}/reopen", json={"results": False})) == "PLAN_NOT_DONE"
+    assert vSari.post(f"{sUrl}/phases/{v['SIT']}/reopen").status_code == 403
+    vOpen = phase(data(vAdmin.post(f"{sUrl}/phases/{v['SIT']}/reopen")), "SIT")
+    assert (vOpen["Progress"], vOpen["Reopened"], vOpen["Locked"]) == (50, True, False)
+    assert code(vAdmin.post(f"{sUrl}/phases/{v['SIT']}/reopen")) == "PLAN_NOT_DONE"
     data(vSari.post(sSit, json=vBody))
-    assert phase(data(vAdmin.get(sUrl)), "SIT")["Progress"] == 66
+    assert phase(data(vAdmin.get(sUrl)), "SIT")["Progress"] == 33
     data(vSari.put(f"{sUrl}/progress", json={"phaseId": v["SIT"], "progress": 100}))
     assert code(vSari.post(sSit, json=vBody)) == "LOG_DONE"
     # Tanggal fase diperpanjang: otomatis terbuka
@@ -140,7 +160,7 @@ def test_import_and_copy_are_locked(vSit, vAdmin, fnToday, fnAdd):  # noqa: F811
     assert data(fnSave(vOld))["Updated"] == 1  # hanya mengubah yang lama: boleh
 
 
-def test_issue_log_does_not_change_progress(vSit, vAdmin):
+def test_issue_log_does_not_change_progress(vSit, vAdmin, fnAdd):  # noqa: F811
     iOne, sUrl, v = vSit
     add_log(vAdmin, iOne, "CHK", "OTHER", "Checkpoint")
     data(vAdmin.put(f"{sUrl}/logs", json={"links": {"CHK": v["Development"]}}))
@@ -148,9 +168,13 @@ def test_issue_log_does_not_change_progress(vSit, vAdmin):
     add_issue(vAdmin, iOne, "CHK")
     p = phase(data(vAdmin.get(sUrl)), "Development")
     assert (p["Mode"], p["Progress"], p["Logs"][0]["Open"], p["Logs"][0]["IsTest"]) == ("OWN", 60, 1, False)
-    # Aktivitas selalu didahulukan daripada hasil tes
-    data(vAdmin.post(f"{sUrl}/phases/{v['SIT']}/activities", json=act("Persiapan", "2027-01-11", "2027-01-11", progress=40)))
-    assert phase(data(vAdmin.get(sUrl)), "SIT")["Mode"] == "ACTS"
+    # Fase dengan log tes tidak pernah dihitung dari aktivitasnya, walaupun log-nya masih kosong
+    data(vAdmin.post(f"{sUrl}/phases/{v['SIT']}/activities", json=act("Persiapan", "2027-01-11", "2027-01-11", progress=100)))
+    p = phase(data(vAdmin.get(sUrl)), "SIT")
+    assert (p["Mode"], p["Progress"], len(p["Activities"])) == ("OWN", 0, 1)
+    fnAdd(iOne)
+    p = phase(data(vAdmin.get(sUrl)), "SIT")
+    assert (p["Mode"], p["Progress"]) == ("LOG", 0)
 
 
 def test_insert_phase(vSit, vAdmin):
@@ -170,7 +194,7 @@ def test_insert_phase(vSit, vAdmin):
     assert fnDates(data(vAdmin.get(sUrl))) == a
 
 
-def test_links_change_and_phase_delete_keeps_log(vSit, vAdmin, fnAdd):  # noqa: F811
+def test_links_change_and_phase_delete_keeps_log(vSit, vAdmin, fnToday, fnAdd):  # noqa: F811
     iOne, sUrl, v = vSit
     fnAdd(iOne)
     vPlan = data(vAdmin.put(f"{sUrl}/phases/{v['Development']}", json={**act("Development", "2027-01-04", "2027-01-08", ver=1), "logs": ["SIT"]}))
@@ -179,16 +203,18 @@ def test_links_change_and_phase_delete_keeps_log(vSit, vAdmin, fnAdd):  # noqa: 
     assert phase(vPlan, "Dev")["Logs"]  # logs tidak dikirim = tidak diubah
     vPlan = data(vAdmin.delete(f"{sUrl}/phases/{v['Development']}"))
     assert [x["Code"] for x in vPlan["LooseLogs"]] == ["SIT"] and len(data(vAdmin.get(f"/api/projects/{iOne}/records/SIT"))["Rows"]) == 1
-    # Fase lain yang sudah 100% tetap 100% saat log berisi dihubungkan
+    # Fase lain yang sudah lewat dan dikonfirmasi tetap 100% saat log berisi dihubungkan
+    fnToday("2027-01-20")
     data(vAdmin.put(f"{sUrl}/progress", json={"phaseId": v["SIT"], "progress": 100}))
     assert phase(data(vAdmin.put(f"{sUrl}/logs", json={"links": {"SIT": v["SIT"]}})), "SIT")["Progress"] == 100
     assert code(vAdmin.put(f"{sUrl}/logs", json={"links": {"SIT": 999}})) == "PLAN_MISSING"
     assert code(vAdmin.put(f"{sUrl}/logs", json={"links": {"XX": 0}})) == "LOG_MISSING"
 
 
-def test_copy_online_keeps_links(vSit, vAdmin, vDb, fnAdd):  # noqa: F811
+def test_copy_online_keeps_links(vSit, vAdmin, vDb, fnToday, fnAdd):  # noqa: F811
     iOne, sUrl, v = vSit
     fnAdd(iOne)
+    fnToday("2027-01-20")
     data(vAdmin.put(f"{sUrl}/progress", json={"phaseId": v["SIT"], "progress": 100}))
     vOnline = get_client()["DBMYDFM"]
     setup_collections(vOnline)
@@ -202,26 +228,55 @@ def test_copy_online_keeps_links(vSit, vAdmin, vDb, fnAdd):  # noqa: F811
 
 
 def test_reopen_follows_results(vSit, vAdmin, fnToday, fnMember, fnAdd):  # noqa: F811
-    """Kasus nyata: 3 dari 6 PASSED, ditutup manual, lalu dibuka lagi karena testing belum selesai."""
     iOne, sUrl, v = vSit
     _, vSari = fnMember("sari", iOne)
     aRows = [fnAdd(iOne, Title=f"T{n}")["Row"] for n in range(6)]
     for r in aRows[:3]:
         data(edit(vAdmin, iOne, r, Status="PASSED"))
-    fnClose = lambda: data(vAdmin.put(f"{sUrl}/progress", json={"phaseId": v["SIT"], "progress": 100}))
-    fnOpen = lambda c, b: c.post(f"{sUrl}/phases/{v['SIT']}/reopen", json={"results": b})
-    fnClose()
-    p = phase(data(fnOpen(vAdmin, False)), "SIT")
-    assert (p["Progress"], p["Assumed"]) == (99, True)
-    p = phase(data(fnOpen(vAdmin, True)), "SIT")  # yang terlanjur 99% bisa dialihkan
-    assert (p["Progress"], p["Assumed"], p["Reopened"]) == (50, False, True)
-    fnClose()
-    assert phase(data(fnOpen(vSari, True)), "SIT")["Progress"] == 50  # selama tanggalnya belum lewat, Edit juga boleh
-    fnClose()
     fnToday("2027-01-20")
-    assert code(fnOpen(vSari, True)) == "PLAN_LOCKED"
-    assert phase(data(fnOpen(vAdmin, True)), "SIT")["Progress"] == 50
+    data(vAdmin.put(f"{sUrl}/progress", json={"phaseId": v["SIT"], "progress": 100}))
+    fnOpen = lambda c: c.post(f"{sUrl}/phases/{v['SIT']}/reopen")
+    assert code(fnOpen(vSari)) == "PLAN_LOCKED"
+    p = phase(data(fnOpen(vAdmin)), "SIT")
+    assert (p["Progress"], p["Reopened"], p["Locked"]) == (50, True, False)
     fnAdd(iOne, Title="Boleh lagi")
+    assert phase(data(vAdmin.put(f"{sUrl}/progress", json={"phaseId": v["SIT"], "progress": 100})), "SIT")["Progress"] == 100
+
+
+def test_groups(vSit, vAdmin):
+    iOne, sUrl, v = vSit
+    for s, a in (("SIT", ("2027-01-11", "2027-01-15")), ("UAT", ("2027-01-18", "2027-01-22"))):
+        data(vAdmin.put(f"{sUrl}/phases/{v[s]}", json={**act(s, *a), "ver": 1, "group": " Testing "}))
+    data(vAdmin.put(f"{sUrl}/settings", json=settings(holidays=[], method="DAYS", ver=1)))
+    data(vAdmin.post(f"{sUrl}/phases", json=act("Training", "2027-01-12", "2027-01-13")))  # barengan, tetapi tidak memecah kelompok
+    vPlan = data(vAdmin.put(f"{sUrl}/progress", json={"phaseId": v["SIT"], "progress": 60}))
+    assert [(p["Name"], p["Group"]) for p in vPlan["Phases"]] == [("Development", ""), ("SIT", "Testing"), ("UAT", "Testing"), ("Training", "")]
+    assert vPlan["Groups"] == [{"Name": "Testing", "Start": "2027-01-11", "End": "2027-01-22", "Progress": 30, "Status": "PROGRESS"}]
+    assert vPlan["Summary"]["Progress"] == 17  # 60 * 5 / (5 + 5 + 5 + 2)
+    vPlan = data(vAdmin.put(f"{sUrl}/phases/{v['UAT']}", json=act("UAT", "2027-01-18", "2027-01-22", ver=2)))
+    assert phase(vPlan, "UAT")["Group"] == "Testing"  # tidak dikirim = tidak diubah
+
+
+def test_templates(vSit, vAdmin, fnProject, fnMember, vDb):
+    iOne, sUrl, v = vSit
+    _, vSari = fnMember("sari", iOne, pAccess="MANAGE")
+    _, vBudi = fnMember("budi", iOne, pAccess="EDIT")
+    assert vBudi.get(f"{sUrl}/templates").status_code == 403
+    vStd, = data(vSari.get(f"{sUrl}/templates"))
+    assert [p["Name"] for p in vStd["Phases"] if p["Group"] == "Testing"] == ["SIT", "UAT"] and not vStd["Mine"]
+    data(vAdmin.post(f"{sUrl}/phases/{v['Development']}/activities", json=act("Rahasia client", "2027-01-04", "2027-01-05", pic="Pak Client")))
+    _, vNew = data(vAdmin.post(f"{sUrl}/templates", json={"name": "Paket kecil"}))
+    assert vNew["Phases"] == [{"Group": "", "Name": "Development", "Days": 5, "LogType": ""}, {"Group": "", "Name": "SIT", "Days": 5, "LogType": "SIT"}, {"Group": "", "Name": "UAT", "Days": 5, "LogType": "UAT_INT"}]
+    vRow = str(vDb["MYDFMESH_MSTCONFIGS"].find_one({"VNAME": "Paket kecil"}))
+    assert not any(s in vRow for s in ("Rahasia", "Pak Client", "PT Contoh", "2027-01"))
+    assert code(vSari.post(f"{sUrl}/templates", json={"name": "paket KECIL"})) == "NODE_EXISTS"
+    assert vSari.delete(f"{sUrl}/templates/{vNew['Id']}").status_code == 403
+    assert len(data(vAdmin.delete(f"{sUrl}/templates/{vNew['Id']}"))) == 1
+    # Dipakai di project baru, dengan kelompoknya
+    sTwo = f"/api/projects/{fnProject('TWO')}/plan"
+    aRows = [{"name": p["Name"], "days": p["Days"], "group": p["Group"], "log": "SIT" if p["LogType"] == "SIT" else ""} for p in vStd["Phases"]]
+    vPlan = data(vAdmin.put(f"{sTwo}/settings", json=settings(end="2027-06-30", phases=aRows)))
+    assert [g["Name"] for g in vPlan["Groups"]] == ["Foundation", "Testing"] and len(vPlan["Phases"]) == 9
 
 
 def test_undated_and_deliverables(vSit, vAdmin):

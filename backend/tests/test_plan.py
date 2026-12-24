@@ -92,9 +92,9 @@ def test_progress_methods(vPlan, vAdmin, fnToday):
     assert v["Summary"]["Milestone"] == {"Name": "Tanda tangan", "Date": "2027-01-07", "Late": False}
     # AVERAGE: (100 + 50 + 0 + 0) / 4 = 37,5 dibulatkan ke bawah. Milestone tidak ikut.
     assert (v["Phases"][0]["Progress"], v["Summary"]["Progress"]) == (75, 37)
-    # DAYS: (1*100 + 3*50) / (1 + 3 + 5 + 2) = 22,7. Fase: 250 / 4 = 62,5
+    # DAYS: fase (1*100 + 3*50) / 4 = 62,5. Project: 62,5 * 3 hari / (3 + 5 + 2) = 18,75, berapa pun jumlah aktivitasnya
     v = data(vAdmin.put(f"{sUrl}/settings", json=settings(method="DAYS", ver=1)))
-    assert (v["Phases"][0]["Progress"], v["Summary"]["Progress"]) == (62, 22)
+    assert (v["Phases"][0]["Progress"], v["Summary"]["Progress"]) == (62, 18)
     # MANUAL: fase 75, 0, 0 dengan bobot 2, 1, 1
     data(vAdmin.put(f"{sUrl}/settings", json=settings(method="MANUAL", ver=2)))
     v = data(vAdmin.put(f"{sUrl}/phases/{iReq}", json=act("Requirement", "2027-01-04", "2027-01-07", weight=2, ver=1)))

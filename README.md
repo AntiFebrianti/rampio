@@ -84,15 +84,17 @@ Dua project dari repo yang sama: API (Root Directory `backend`) dan website (Roo
 Menu **Planning > Timeline** di setiap project: fase, aktivitas, milestone, dan Gantt.
 
 - **Tempel dari Excel** (Manage): salin selnya di Excel, tempel, periksa, simpan. Hanya menambah.
-- Fase selesai yang dibuka lagi: "Testing belum selesai" mengikuti hasil tes, "Hanya menambah skenario" menganggap yang lama selesai.
-
-- Pengaturan dan fase: Admin dan Manage. Aktivitas dan progress: Edit. Client belum bisa melihatnya.
+- **Persen fase yang punya log SIT, UAT, atau UT**: selama tanggalnya belum lewat, selalu mengikuti hasil tes. Setelah lewat, mengikuti konfirmasi (centang). Belum dikonfirmasi = tetap dari log dan ditandai terlambat. Aktivitasnya hanya jadwal.
+- **Kelompok**: fase dengan kelompok yang sama tampil di bawah satu judul, dan tanggal serta persennya dihitung dari fase di dalamnya.
+- **Template**: dipilih saat Timeline dibuat, disimpan dari Pengaturan rencana. Hanya nama fase, kelompok, lama hari, dan jenis log. Yang bawaan ada di `backend/services/plan/plan_templates.py`.
+- Client tidak bisa membuka Timeline.
+- Pengaturan dan fase: Admin dan Manage. Aktivitas dan progress: Edit.
 - Lama fase dihitung dalam hari kerja. Hari kerja dan libur diatur per project.
-- Progress project: rata-rata aktivitas, bobot lama hari, atau bobot manual per fase. Milestone tidak ikut dihitung.
+- Progress project: berdasarkan hari kerja setiap fase (bawaan), rata-rata aktivitas, atau bobot manual per fase. Milestone tidak ikut dihitung.
 - "Rencana sampai hari ini" menghitung hari kerja yang sudah lewat. Hari ini belum ikut.
 - Satu fase bisa berisi beberapa log, dan satu log paling banyak di satu fase. Diatur dari dialog fase, **Log baru**, atau **Atur log**.
-- Persen fase: dari aktivitas bila ada. Kalau tidak, dari hasil tes log SIT / UAT Internal / UT yang terhubung, dan berhenti di 99% sampai fasenya dicentang selesai. Kalau log-nya kosong, diisi sendiri. Log issue tidak mengubah persen.
-- Fase yang dicentang selesai: selama tanggalnya belum lewat, log-nya masih bisa ditambah dan persennya turun. Setelah lewat, log terkunci untuk data baru sampai Manage membuka lagi fasenya. Hasil dan retest data lama selalu bisa diubah.
+- Fase lain: persennya dari aktivitas bila ada, kalau tidak diisi sendiri. Hasil tes berhenti di 99% sampai dikonfirmasi. Log yang masih kosong diisi sendiri. Log issue tidak mengubah persen.
+- Fase yang sudah lewat dan dikonfirmasi: log terkunci untuk data baru sampai Manage membuka lagi fasenya. Hasil dan retest data lama selalu bisa diubah.
 - Rumus hari kerja ada di dua tempat dan harus sama: `backend/services/plan/workdays.py` dan `frontend/src/features/plan/workdays.js`.
 
 ## Cadangan database

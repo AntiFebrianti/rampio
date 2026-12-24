@@ -1,7 +1,7 @@
 # =========================
 # HUBUNGAN LOG DAN FASE. Disimpan di log (MSTLOGS.IPHASEID): satu log paling banyak di satu fase, satu fase boleh punya beberapa log.
 # Hasil tes mengalir satu arah ke Timeline. Timeline tidak pernah mengubah isi log.
-# Fase yang ditandai selesai menyimpan OCLOSE = {IBASE: jumlah yang dianggap selesai, OLAST: {kode log: nomor data terakhir}, VNAME, DAT}
+# Fase yang ditandai selesai menyimpan OCLOSE = {OLAST: {kode log: nomor data terakhir}, BFINAL: dikonfirmasi setelah tanggalnya lewat, VNAME, DAT}
 # =========================
 from datetime import date
 
@@ -43,7 +43,7 @@ def _last(pDb, pLog: dict) -> int:
 
 def phase_logs(pDb, pPhase: dict, pLogs: list[dict]) -> dict:
     """Bahan hitungan satu fase untuk plan_calc.build"""
-    aOut, vSum, vClose = [], {"nAll": 0, "nOk": 0, "nNewAll": 0, "nNewOk": 0}, pPhase.get("OCLOSE")
+    aOut, vSum, vClose = [], {"nAll": 0, "nOk": 0, "nNew": 0}, pPhase.get("OCLOSE")
     for vLog in pLogs:
         bTest, v = vLog["VTYPE"] in aTEST_TYPES, _count(pDb, vLog)
         aOut.append({"Code": vLog["VLOGCD"], "Name": vLog["VLOGNM"], "Type": vLog["VTYPE"], "IsTest": bTest, "Total": v["nAll"], "Passed": v["nOk"], "Open": v["nAll"] - v["nOk"]})
@@ -53,16 +53,13 @@ def phase_logs(pDb, pPhase: dict, pLogs: list[dict]) -> dict:
         vSum["nOk"] += v["nOk"]
         if vClose:
             nLast = vClose["OLAST"].get(vLog["VLOGCD"], 0)
-            vNew = _count(pDb, vLog, nLast) if nLast else v
-            vSum["nNewAll"] += vNew["nAll"]
-            vSum["nNewOk"] += vNew["nOk"]
+            vSum["nNew"] += (_count(pDb, vLog, nLast) if nLast else v)["nAll"]
     return {"aLogs": aOut, **vSum}
 
 
-def close_info(pDb, pName: str, pDate, pLogs: list[dict]) -> dict:
-    """Yang tercatat saat ditutup dianggap selesai. Log kosong dihitung satu, supaya satu skenario baru tidak menjatuhkannya ke 0%."""
-    aTests = [v for v in pLogs if v["VTYPE"] in aTEST_TYPES]
-    return {"IBASE": max(1, sum(_count(pDb, v)["nAll"] for v in aTests)), "OLAST": {v["VLOGCD"]: _last(pDb, v) for v in aTests}, "VNAME": pName, "DAT": pDate}
+def close_info(pDb, pName: str, pDate, pLogs: list[dict], pFinal: bool) -> dict:
+    """Mencatat sampai data nomor berapa konfirmasinya berlaku."""
+    return {"OLAST": {v["VLOGCD"]: _last(pDb, v) for v in pLogs if v["VTYPE"] in aTEST_TYPES}, "BFINAL": pFinal, "VNAME": pName, "DAT": pDate}
 
 
 def locked_logs(pDb, pProject: dict) -> set[str]:

@@ -2,8 +2,8 @@
 // PENGATURAN RENCANA (Manage): client, tanggal, hari kerja, libur, dan cara hitung persen.
 // Pertama kali: sekaligus menyusun fase awal dari jumlah harinya.
 // =========================
-import { useState } from 'react'
-import { apiPut } from '../../shared/api.service.js'
+import { useEffect, useState } from 'react'
+import { apiDelete, apiFetch, apiPost, apiPut } from '../../shared/api.service.js'
 import Modal from '../../shared/Modal.jsx'
 import { usePrefs } from '../../shared/PrefsContext.jsx'
 import { useToast } from '../../shared/ToastContext.jsx'
@@ -12,8 +12,7 @@ import Icon from '../../shared/Icon.jsx'
 import useAction from '../../shared/useAction.js'
 import { isDate, makeCalendar, shortDate, toDay, toIso } from './workdays.js'
 
-const aMETHODS = ['AVERAGE', 'DAYS', 'MANUAL']
-const aFIRST = [['Requirement', 10], ['Development', 20], ['SIT', 10, 'SIT'], ['UAT', 10, 'UAT_INT', 'UAT_EXT'], ['Go Live', 2], ['Hypercare', 10, 'SUPPORT']]
+const aMETHODS = ['DAYS', 'AVERAGE', 'MANUAL']
 const vNEW = { SIT: ['SIT', 'SIT'], UAT_INT: ['UAT Internal', 'UAT'], UAT_EXT: ['UAT External', 'ISS'] } // jenis: [tulisan, kode]. Sama dengan vFIRST_LOGS di backend
 let iKey = 0
 const withKey = (v) => ({ ...v, iKey: ++iKey }) // supaya baris yang dihapus di tengah tidak menukar isian
@@ -34,12 +33,52 @@ function layOut(vCal, sStart, aPhases) {
 export default function PlanDialog({ sPath, vSettings, sToday, aLogs, bSkip, onPaste, onSaved, onClose }) {
   const { t, sLang } = usePrefs()
   const toast = useToast()
-  const { bBusy, sError, run } = useAction()
+  const { bBusy, sError, run, runLoad } = useAction()
   const bFirst = !vSettings
   const [bPaste, setPaste] = useState(false) // fasenya ditempel dari Excel setelah ini
-  const [v, setV] = useState(vSettings ?? { Client: '', ClientLabel: '', Start: sToday, End: '', Workdays: [0, 1, 2, 3, 4], Method: 'AVERAGE', Ver: 0 })
+  const [v, setV] = useState(vSettings ?? { Client: '', ClientLabel: '', Start: sToday, End: '', Workdays: [0, 1, 2, 3, 4], Method: 'DAYS', Ver: 0 })
   const [aOff, setOff] = useState((vSettings?.Holidays ?? []).map(withKey))
-  const [aList, setPhases] = useState(aFIRST.map(([sName, n, ...aTypes]) => withKey({ sName, sDays: String(n), sLog: aLogs.find((x) => aTypes.includes(x.Type))?.Code ?? '' })))
+  const [aList, setPhases] = useState([])
+  const [aTemplates, setTemplates] = useState([])
+  const [sTemplate, setTemplate] = useState('')
+  const [sSaveAs, setSaveAs] = useState(null) // nama template yang akan disimpan, null = tertutup
+  const vTemplate = aTemplates.find((x) => x.Id === sTemplate)
+
+  // Fase dari template. Log yang jenisnya sama langsung dihubungkan, satu log untuk satu fase.
+  function fill(pTemplate) {
+    const aUsed = []
+    setTemplate(pTemplate.Id)
+    setPhases(
+      pTemplate.Phases.map((p) => {
+        const vLog = p.LogType && aLogs.find((x) => !aUsed.includes(x.Code) && (x.Type === p.LogType || (p.LogType === 'UAT_INT' && x.Type === 'UAT_EXT')))
+        if (vLog) aUsed.push(vLog.Code)
+        return withKey({ sName: p.Name, sGroup: p.Group, sDays: String(p.Days), sLog: vLog?.Code ?? '' })
+      }),
+    )
+  }
+  useEffect(() => {
+    if (!bFirst) return
+    runLoad(async () => {
+      const a = await apiFetch(`${sPath}/templates`)
+      setTemplates(a)
+      fill(a[0])
+    })
+    // Hanya sekali saat dibuka, supaya isian yang sudah diubah tidak tertimpa
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  const dropTemplate = () =>
+    run(async () => {
+      const a = await apiDelete(`${sPath}/templates/${sTemplate}`)
+      toast(t('deleted', { id: vTemplate.Name }))
+      setTemplates(a)
+      setTemplate('') // isi yang sudah ada di layar tetap
+    })
+  const saveTemplate = () =>
+    run(async () => {
+      await apiPost(`${sPath}/templates`, { name: sSaveAs })
+      toast(t('savedWhat', { what: sSaveAs.trim() }))
+      setSaveAs(null)
+    })
   const set = (vNew) => setV((x) => ({ ...x, ...vNew }))
   const change = (fnSet, i, vNew) => fnSet((a) => a.map((x, n) => (n === i ? { ...x, ...vNew } : x)))
   const drop = (fnSet, i) => fnSet((a) => a.filter((_, n) => n !== i))
@@ -59,7 +98,7 @@ export default function PlanDialog({ sPath, vSettings, sToday, aLogs, bSkip, onP
       onSaved(
         await apiPut(`${sPath}/settings`, {
         client: v.Client, clientLabel: v.ClientLabel, start: v.Start, end: v.End, workdays: v.Workdays, method: v.Method, ver: v.Ver,
-        holidays: aOff.map((x) => ({ from: x.From, to: x.To, name: x.Name })), phases: bFirst ? aPhases.map((x) => ({ name: x.sName, days: Number(x.sDays), log: x.sLog })) : [],
+        holidays: aOff.map((x) => ({ from: x.From, to: x.To, name: x.Name })), phases: bFirst ? aPhases.map((x) => ({ name: x.sName, days: Number(x.sDays), log: x.sLog, group: x.sGroup })) : [],
         }),
       )
       toast(t('savedWhat', { what: 'Timeline' }))
@@ -135,8 +174,37 @@ export default function PlanDialog({ sPath, vSettings, sToday, aLogs, bSkip, onP
               <span className="block text-muted">{t('pasteInsteadHint')}</span>
             </span>
           </label>
+          {!bPaste && aTemplates.length > 0 && (
+            <div className="flex flex-wrap items-end gap-2">
+              <div className="min-w-0 flex-1 basis-60">
+                <Select sLabel="Template" value={sTemplate} onChange={(e) => fill(aTemplates.find((x) => x.Id === e.target.value))}>
+                  {aTemplates.map((x) => (
+                    <option key={x.Id} value={x.Id}>
+                      {x.Name} ({t('phaseCount', { n: x.Phases.length })})
+                    </option>
+                  ))}
+                </Select>
+              </div>
+              {vTemplate?.Mine && (
+                <Button sKind="danger" disabled={bBusy} onClick={dropTemplate}>
+                  {t('templateDelete')}
+                </Button>
+              )}
+            </div>
+          )}
+          {aPhases.length > 0 && (
+            <div className="plan-first is-head" aria-hidden="true">
+              <span>{t('phaseGroup')}</span>
+              <span>{t('phaseName')}</span>
+              <span className="first-letter:uppercase">{t('days')}</span>
+              <span>Log</span>
+              <span>{t('date')}</span>
+              <span className="w-10" />
+            </div>
+          )}
           {aPhases.map((x, i) => (
             <div key={x.iKey} className="plan-first">
+              <input className="field-input" aria-label={`${t('phaseGroup')} ${x.sName}`} placeholder={t('phaseGroup')} maxLength={60} value={x.sGroup} onChange={(e) => change(setPhases, i, { sGroup: e.target.value })} />
               <input className="field-input" aria-label={t('phaseName')} maxLength={100} value={x.sName} onChange={(e) => change(setPhases, i, { sName: e.target.value })} />
               <input className="field-input" aria-label={`${t('workdaysCount')} ${x.sName}`} inputMode="numeric" maxLength={4} aria-invalid={bCanCount && !aDates[i]} value={x.sDays} onChange={(e) => change(setPhases, i, { sDays: e.target.value })} />
               <select className="field-input" aria-label={`Log ${x.sName}`} value={x.sLog} onChange={(e) => change(setPhases, i, { sLog: e.target.value })}>
@@ -158,7 +226,7 @@ export default function PlanDialog({ sPath, vSettings, sToday, aLogs, bSkip, onP
               <IconButton sIcon="close" sLabel={`${t('delete')} ${x.sName}`} onClick={() => drop(setPhases, i)} />
             </div>
           ))}
-          {!bPaste && <Button bSmall sKind="add" className="justify-self-start" onClick={() => setPhases([...aList, withKey({ sName: '', sDays: '5', sLog: '' })])}>
+          {!bPaste && <Button bSmall sKind="add" className="justify-self-start" onClick={() => setPhases([...aList, withKey({ sName: '', sGroup: '', sDays: '5', sLog: '' })])}>
             <Icon sName="plus" />
             {t('phase')}
           </Button>}
@@ -167,6 +235,24 @@ export default function PlanDialog({ sPath, vSettings, sToday, aLogs, bSkip, onP
             <Button bSmall sKind="plain" className="justify-self-start" onClick={() => set({ End: sLast })}>
               {t('useLast', { date: shortDate(sLast, sLang, true) })}
             </Button>
+          )}
+        </div>
+      )}
+      {!bFirst && (
+        <div className="field">
+          <span className="plan-label">Template</span>
+          <p className="field-hint">{t('templateHint')}</p>
+          {sSaveAs === null ? (
+            <Button bSmall sKind="plain" className="justify-self-start" onClick={() => setSaveAs('')}>
+              {t('templateSave')}
+            </Button>
+          ) : (
+            <div className="flex flex-wrap gap-2">
+              <input className="field-input min-w-0 flex-1 basis-52" aria-label={t('templateName')} placeholder={t('templateName')} maxLength={60} value={sSaveAs} onChange={(e) => setSaveAs(e.target.value)} />
+              <Button disabled={bBusy || !sSaveAs.trim()} onClick={saveTemplate}>
+                {t('templateSave')}
+              </Button>
+            </div>
           )}
         </div>
       )}

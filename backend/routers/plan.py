@@ -1,6 +1,6 @@
 # =========================
 # ENDPOINT TIMELINE (/api/projects/{iProject}/plan). Semua perubahan membalas Timeline terbaru.
-# Pengaturan dan fase: Admin atau Manage. Aktivitas dan kemajuan: Edit. Client belum bisa membukanya.
+# Pengaturan dan fase: Admin atau Manage. Aktivitas dan kemajuan: Edit. Client tidak bisa membukanya.
 # =========================
 from datetime import date
 from typing import Literal
@@ -13,6 +13,7 @@ from core.database import get_db
 from core.i18n import tr
 from core.response import res
 from services.plan import plan_service as svc
+from services.plan import plan_templates
 
 router = APIRouter(prefix="/api/projects/{iProject}/plan", tags=["plan"])
 
@@ -27,6 +28,7 @@ class FirstPhaseIn(BaseModel):
     name: str = Field(max_length=200)
     days: int = Field(ge=1, le=1000)
     log: str = Field("", max_length=10)
+    group: str = Field("", max_length=100)
 
 
 class SettingsIn(BaseModel):
@@ -36,7 +38,7 @@ class SettingsIn(BaseModel):
     end: date
     workdays: list[int] = Field(max_length=7)
     holidays: list[HolidayIn] = Field([], max_length=200)
-    method: Literal["AVERAGE", "DAYS", "MANUAL"] = "AVERAGE"
+    method: Literal["AVERAGE", "DAYS", "MANUAL"] = "DAYS"
     phases: list[FirstPhaseIn] = Field([], max_length=svc.nMAX_PHASES)
     ver: int = Field(0, ge=0)
 
@@ -55,6 +57,7 @@ class PhaseIn(BaseModel):
     moveNext: bool = False
     logs: list[str] | None = Field(None, max_length=30)  # kosong (null) = tidak diubah
     newLog: NewLogIn | None = None
+    group: str | None = Field(None, max_length=100)  # kosong (null) = tidak diubah
     ver: int = 0
 
 
@@ -87,8 +90,8 @@ class PasteIn(BaseModel):
     phases: list[PastePhaseIn] = Field(min_length=1, max_length=svc.nMAX_PHASES)
 
 
-class ReopenIn(BaseModel):
-    results: bool = True  # persennya kembali mengikuti hasil tes
+class TemplateIn(BaseModel):
+    name: str = Field(max_length=100)
 
 
 class ProgressIn(BaseModel):
@@ -104,6 +107,21 @@ def _new_log(pBody: PhaseIn) -> dict | None:
 @router.get("")
 def get_plan(vProject: dict = Depends(get_project)):
     return res(1, tr("OK"), svc.get_plan(get_db(), vProject))
+
+
+@router.get("/templates")
+def list_templates(vProject: dict = Depends(get_project_manage), vUser: dict = Depends(get_user)):
+    return res(1, tr("OK"), plan_templates.list_templates(get_db(), vUser))
+
+
+@router.post("/templates")
+def save_template(vBody: TemplateIn, vProject: dict = Depends(get_project_manage), vUser: dict = Depends(get_user)):
+    return res(1, tr("OK"), plan_templates.save_template(get_db(), vUser, vProject, vBody.name))
+
+
+@router.delete("/templates/{sTemplate}")
+def delete_template(sTemplate: str, vProject: dict = Depends(get_project_manage), vUser: dict = Depends(get_user)):
+    return res(1, tr("OK"), plan_templates.delete_template(get_db(), vUser, sTemplate))
 
 
 @router.put("/settings")
@@ -122,8 +140,8 @@ def link_logs(vBody: LinksIn, vProject: dict = Depends(get_project_manage), vUse
 
 
 @router.post("/phases/{iPhase}/reopen")
-def reopen_phase(iPhase: int, vBody: ReopenIn, vProject: dict = Depends(get_project_edit), vUser: dict = Depends(get_user)):
-    return res(1, tr("OK"), svc.reopen_phase(get_db(), vUser, vProject, iPhase, vBody.results))
+def reopen_phase(iPhase: int, vProject: dict = Depends(get_project_edit), vUser: dict = Depends(get_user)):
+    return res(1, tr("OK"), svc.reopen_phase(get_db(), vUser, vProject, iPhase))
 
 
 @router.post("/paste")
@@ -133,12 +151,12 @@ def paste_rows(vBody: PasteIn, vProject: dict = Depends(get_project_manage), vUs
 
 @router.post("/phases")
 def add_phase(vBody: PhaseIn, vProject: dict = Depends(get_project_manage), vUser: dict = Depends(get_user)):
-    return res(1, tr("OK"), svc.add_phase(get_db(), vUser, vProject, vBody.name, vBody.start, vBody.end, vBody.weight, vBody.moveNext, vBody.logs, _new_log(vBody)))
+    return res(1, tr("OK"), svc.add_phase(get_db(), vUser, vProject, vBody.name, vBody.start, vBody.end, vBody.weight, vBody.moveNext, vBody.logs, _new_log(vBody), vBody.group))
 
 
 @router.put("/phases/{iPhase}")
 def update_phase(iPhase: int, vBody: PhaseIn, vProject: dict = Depends(get_project_manage), vUser: dict = Depends(get_user)):
-    return res(1, tr("OK"), svc.update_phase(get_db(), vUser, vProject, iPhase, vBody.ver, vBody.name, vBody.start, vBody.end, vBody.weight, vBody.moveNext, vBody.logs, _new_log(vBody)))
+    return res(1, tr("OK"), svc.update_phase(get_db(), vUser, vProject, iPhase, vBody.ver, vBody.name, vBody.start, vBody.end, vBody.weight, vBody.moveNext, vBody.logs, _new_log(vBody), vBody.group))
 
 
 @router.delete("/phases/{iPhase}")

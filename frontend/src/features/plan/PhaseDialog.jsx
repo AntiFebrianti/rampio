@@ -2,6 +2,7 @@
 // Perubahan tanggalnya bisa ikut menggeser fase setelahnya. Tanpa itu, fasenya berjalan barengan.
 import { useState } from 'react'
 import { apiDelete, apiPost, apiPut } from '../../shared/api.service.js'
+import Combo from '../../shared/Combo.jsx'
 import Modal from '../../shared/Modal.jsx'
 import { usePrefs } from '../../shared/PrefsContext.jsx'
 import { useToast } from '../../shared/ToastContext.jsx'
@@ -9,6 +10,7 @@ import { Button, Field, Notice, Select } from '../../shared/ui.jsx'
 import useAction from '../../shared/useAction.js'
 import DateSpan from './DateSpan.jsx'
 import PhaseLogs from './PhaseLogs.jsx'
+import { logPercent } from './ReopenDialog.jsx'
 import { freeCode } from './phaseCode.js'
 import { isDate, toDay, toIso } from './workdays.js'
 
@@ -21,6 +23,7 @@ export default function PhaseDialog({ sPath, vPlan, vCal, vPhase, aLogs, onSaved
   const [sPlace, setPlace] = useState(vLast ? `AFTER:${vLast.PhaseId}` : '') // fase baru: setelah atau barengan dengan fase mana
   const [sName, setName] = useState(vPhase?.Name ?? '')
   const [aSpan, setSpan] = useState(vPhase ? [vPhase.Start, vPhase.End] : [toIso(nFirst), toIso(vCal.finish(nFirst, 5))])
+  const [sGroup, setGroup] = useState(vPhase?.Group ?? '')
   const [sWeight, setWeight] = useState(String(vPhase?.Weight ?? 1))
   const [bMove, setMove] = useState(Boolean(vPhase)) // fase baru: yang lain tidak diubah, kecuali diminta
   const aBefore = vPhase?.Logs.map((v) => v.Code) ?? []
@@ -31,6 +34,9 @@ export default function PhaseDialog({ sPath, vPlan, vCal, vPhase, aLogs, onSaved
   const aNext = vPlan.Phases.filter((v) => v.Status !== 'DONE' && (vPhase ? bEndMoved && v.PhaseId !== vPhase.PhaseId && v.Start > vPhase.End : v.Start >= aSpan[0]))
   const sNewName = (vNew.sName ?? sName).trim()
   const sNewCode = vNew.sType ? freeCode(sNewName, aLogs) : ''
+  // Sudah dikonfirmasi walaupun ada yang belum PASSED, lalu tanggalnya dimundurkan: persennya kembali mengikuti log
+  const vLogs = vPhase && logPercent(vPhase)
+  const bDrop = Boolean(vPhase?.Closed && vLogs.nOpen && aSpan[1] >= vPlan.Today)
   const bWeight = vPlan.Settings.Method === 'MANUAL'
   const bOk = sName.trim() && isDate(aSpan[0]) && isDate(aSpan[1]) && aSpan[1] >= aSpan[0] && /^\d{1,3}$/.test(sWeight) && (!vNew.sType || sNewCode)
 
@@ -50,7 +56,7 @@ export default function PhaseDialog({ sPath, vPlan, vCal, vPhase, aLogs, onSaved
       onClose()
     })
   function submit() {
-    const vBody = { name: sName, start: aSpan[0], end: aSpan[1], weight: Number(sWeight), moveNext: aNext.length > 0 && bMove, ver: vPhase?.Ver ?? 0, logs: aPicked, ...(vNew.sType && { newLog: { type: vNew.sType, name: sNewName, code: sNewCode } }) }
+    const vBody = { name: sName, start: aSpan[0], end: aSpan[1], weight: Number(sWeight), group: sGroup, moveNext: aNext.length > 0 && bMove, ver: vPhase?.Ver ?? 0, logs: aPicked, ...(vNew.sType && { newLog: { type: vNew.sType, name: sNewName, code: sNewCode } }) }
     send(() => (vPhase ? apiPut(`${sPath}/phases/${vPhase.PhaseId}`, vBody) : apiPost(`${sPath}/phases`, vBody)), t('savedWhat', { what: sName.trim() }))
   }
 
@@ -76,6 +82,11 @@ export default function PhaseDialog({ sPath, vPlan, vCal, vPhase, aLogs, onSaved
       }
     >
       <Field sLabel={t('phaseName')} maxLength={100} value={sName} onChange={(e) => setName(e.target.value)} />
+      <div className="field">
+        <label htmlFor="phase-group">{t('phaseGroup')}</label>
+        <Combo id="phase-group" sValue={sGroup} onChange={setGroup} aOptions={vPlan.Groups.map((g) => g.Name)} maxLength={60} />
+        <p className="field-hint">{t('phaseGroupHint')}</p>
+      </div>
       {!vPhase && vPlan.Phases.length > 0 && (
         <Select sLabel={t('placeAt')} value={sPlace} onChange={(e) => place(e.target.value)}>
           {['AFTER', 'WITH'].map((sHow) => (
@@ -90,6 +101,7 @@ export default function PhaseDialog({ sPath, vPlan, vCal, vPhase, aLogs, onSaved
         </Select>
       )}
       <DateSpan vCal={vCal} sStart={aSpan[0]} sEnd={aSpan[1]} onChange={(a, b) => setSpan([a, b])} />
+      {bDrop && <Notice sType="warn">{t('dropWarn', { a: vPhase.Progress, b: vLogs.nPercent, n: vLogs.nOpen })}</Notice>}
       {vPhase && aSpan[0] !== vPhase.Start && vPhase.Activities.length > 0 && <p className="text-muted">{t('actsMove')}</p>}
       {aNext.length > 0 && (
         <label className="check">

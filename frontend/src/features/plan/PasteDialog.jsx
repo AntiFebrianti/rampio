@@ -35,7 +35,6 @@ export default function PasteDialog({ sPath, vPlan, onSaved, onClose }) {
   const nActs = aPhases.reduce((n, p) => n + p.activities.length, 0)
   const aBad = aRows.filter((v) => v.sBad && v.sType !== 'SKIP')
   const aGuess = aPhases.filter((p) => p.bGuess)
-  const aTested = vPlan.Phases.filter((x) => x.Mode === 'LOG' && aPhases.some((p) => p.activities.some((a) => !a.milestone) && p.name.toLowerCase() === x.Name.toLowerCase()))
   const bLoose = aRows.find((v) => v.sType !== 'SKIP')?.sType !== 'PHASE' && aRows.some((v) => v.sType !== 'SKIP')
 
   function paste(s) {
@@ -122,7 +121,6 @@ export default function PasteDialog({ sPath, vPlan, onSaved, onClose }) {
           {bNoPhase && <Notice sType="warn">{t('pasteNoPhase')}</Notice>}
           {aBad.length > 0 && <Notice sType="warn">{t('pasteBad', { n: aBad.length })}</Notice>}
           {aGuess.length > 0 && <Notice sType="warn">{t('pasteGuess', { names: aGuess.map((p) => p.name).join(', ') })}</Notice>}
-          {aTested.length > 0 && <Notice sType="warn">{t('actsOverLog', { phase: aTested.map((p) => p.Name).join(', ') })}</Notice>}
           <div className="paste-box" tabIndex={0} role="region" aria-label={t('pasteCheck')}>
             <table className="paste-table">
               <thead>

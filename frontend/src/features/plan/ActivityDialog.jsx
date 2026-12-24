@@ -88,7 +88,7 @@ export default function ActivityDialog({ sPath, vCal, vPhase, vAct, bEdit, aPics
           <input type="checkbox" checked={bNone} onChange={(e) => undated(e.target.checked)} />
           {t('undated')}
         </label>
-        {!vAct && !v.Milestone && vPhase.Mode === 'LOG' && <Notice sType="warn">{t('actsOverLog', { phase: vPhase.Name })}</Notice>}
+        {vPhase.Logs.some((x) => x.IsTest) && <p className="text-muted">{t('actsOnlyPlan', { phase: vPhase.Name })}</p>}
         {bOutside && <Notice sType="warn">{t('outside', { phase: vPhase.Name, a: vPhase.Start, b: vPhase.End })}</Notice>}
         <div className="field">
           <label htmlFor="act-pic">PIC</label>
