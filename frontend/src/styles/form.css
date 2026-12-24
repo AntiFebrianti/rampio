@@ -20,4 +20,4 @@
 .rules .icon { @apply size-4; }
 
 /* Edge menambah ikon mata sendiri di isian password: disembunyikan supaya tidak dobel */
-.field-input::-ms-reveal, .field-input::-ms-clear { display: none; }
+.field-input::-ms-reveal, .field-input::-ms-clear { @apply hidden; }

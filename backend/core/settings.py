@@ -24,6 +24,7 @@ class Settings(BaseSettings):
     FRONTEND_ORIGIN: str = "http://localhost:5200"
     FILES_MAX_MB: int = 300  # batas semua gambar bukti. Atlas gratis hanya 512 MB untuk seluruh isi database
     CLOUDINARY_URL: str = ""  # gambar bukti, diisi oleh: python -m scripts.connect_cloud. Kosong = gambar disimpan di database
+    BACKUP_DIR: str = ""  # folder cadangan di laptop, diisi oleh: python -m scripts.backup
     APP_TIMEZONE: str = "Asia/Jakarta"
 
     @field_validator("APP_ENV")

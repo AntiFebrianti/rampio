@@ -83,6 +83,8 @@ export default {
   changedBy: 'Diubah oleh',
   dateFrom: 'Dari tanggal',
   dateTo: 'Sampai tanggal',
+  dbLate: 'Database terakhir dicadangkan {date}. Di laptop, dari folder backend, jalankan: .venv\\Scripts\\python -m scripts.backup',
+  dbNever: 'Database online belum pernah dicadangkan. Di laptop, dari folder backend, jalankan: .venv\\Scripts\\python -m scripts.backup',
   viewAs: 'Tampilan',
   viewCARDS: 'Kartu',
   viewTABLE: 'Tabel',

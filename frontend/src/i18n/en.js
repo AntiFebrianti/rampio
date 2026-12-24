@@ -83,6 +83,8 @@ export default {
   changedBy: 'Changed by',
   dateFrom: 'From date',
   dateTo: 'To date',
+  dbLate: 'The database was last backed up on {date}. On the laptop, from the backend folder, run: .venv\\Scripts\\python -m scripts.backup',
+  dbNever: 'The online database has never been backed up. On the laptop, from the backend folder, run: .venv\\Scripts\\python -m scripts.backup',
   viewAs: 'View',
   viewCARDS: 'Cards',
   viewTABLE: 'Table',

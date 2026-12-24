@@ -11,7 +11,7 @@ from core.auth_deps import get_admin, get_project, get_project_manage, get_user
 from core.database import get_db
 from core.i18n import tr
 from core.response import res
-from services.project import edit_log
+from services.project import backup_status, edit_log
 from services.project import project_service as svc
 
 router = APIRouter(prefix="/api/projects", tags=["projects"])
@@ -61,6 +61,11 @@ def update_project(vBody: ProjectEditIn, vProject: dict = Depends(get_project), 
 def _find(item: str | None = Query(None, max_length=40), q: str = Query("", max_length=100), since: datetime | None = None, until: datetime | None = None,
           Id: list[str] = Query([], max_length=200), Field: list[str] = Query([], max_length=200), User: list[str] = Query([], max_length=200)) -> dict:
     return {"item": item, "q": q, "since": since, "until": until, "picks": {"Id": Id, "Field": Field, "User": User}}
+
+
+@router.get("/backup/status")
+def backup_state(vAdmin: dict = Depends(get_admin)):
+    return res(1, tr("OK"), backup_status.read_status(get_db()))
 
 
 @router.get("/{iProject}/edits")

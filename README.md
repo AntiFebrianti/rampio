@@ -77,6 +77,21 @@ Dua project dari repo yang sama: API (Root Directory `backend`) dan website (Roo
 - `scripts.reset_data` menghapus project beserta gambarnya, di online, laptop, atau keduanya. Akun tetap ada.
 - Setelah online, data laptop dan data online terpisah. Gambar di Cloudinary dipakai bersama untuk project yang disalin, jadi menghapus gambar di satu tempat menghilangkannya di keduanya.
 
+## Cadangan database
+
+Atlas gratis tidak punya cadangan otomatis. Dari folder backend, di laptop:
+
+```
+.venv\Scripts\python -m scripts.backup
+```
+
+- Pertama kali: pilih folder, lalu pilih `y` supaya dijalankan sendiri setiap hari jam 12:00 (atau begitu laptop menyala). Mengatur ulang jadwalnya: tambahkan `--jadwal`.
+- Isinya semua tabel `DBMYDFM` dalam satu ZIP yang sudah diperiksa ulang. Disimpan: 14 hari terakhir, dan satu per bulan selama 12 bulan. Hasil setiap kali jalan ada di `backup.log`.
+- ZIP ini berisi data client dan password yang sudah diacak. Jangan dibagikan.
+- File gambar di Cloudinary tidak ikut. Cadangannya: Properties > Picture backup.
+- Admin diingatkan di halaman Projects bila sudah lebih dari 3 hari tidak dicadangkan.
+- Mengembalikan: `.venv\Scripts\python -m scripts.restore`. Bisa satu project saja atau semuanya, ke online atau ke laptop. Isi yang sekarang disimpan dulu di folder `Sebelum restore`.
+
 ## Sync otomatis ke Excel atau Google Sheets
 
 Halaman log > **Excel > Sync otomatis** (Admin dan Manage). Satu arah: website ke Excel. Langkah pemasangannya ada di dialog itu.

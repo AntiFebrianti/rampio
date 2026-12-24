@@ -18,7 +18,7 @@
 .log-card { @apply grid content-start gap-4 p-4 transition-shadow hover:border-(--p) hover:shadow-lg; }
 .log-card-head { @apply flex items-center gap-2.5; }
 .log-card-head b { @apply text-base; }
-.log-icon { @apply grid size-9 shrink-0 place-items-center rounded-[10px]; color: color-mix(in srgb, var(--p) 60%, var(--c-ink)); background: color-mix(in srgb, var(--p) 14%, var(--c-card)); }
+.log-icon { @apply grid size-9 shrink-0 place-items-center rounded-[10px] bg-tint text-tint-ink; }
 .log-card-body { @apply grid grid-cols-[104px_1fr] items-center gap-5; }
 .log-none { @apply py-6 text-center text-muted; }
 .log-rate { @apply relative grid size-[104px] place-items-center text-center; }
@@ -26,13 +26,13 @@
 .log-rate b { @apply block text-xl leading-tight; }
 .log-rate small { @apply block text-[11px] text-muted; }
 .log-ring { @apply size-full -rotate-90; }
-.log-ring circle { fill: none; stroke-width: 7; }
-.ring-empty { stroke: var(--c-hover); }
-.ring-pass { stroke: var(--c-s-pass); }
-.ring-wait { stroke: var(--c-s-wait); }
-.ring-problem { stroke: var(--c-s-problem); }
-.ring-none { stroke: var(--c-s-none); }
-.ring-closed { stroke: var(--c-s-closed); }
+.log-ring circle { @apply fill-none stroke-[7]; }
+.ring-empty { @apply stroke-hover; }
+.ring-pass { @apply stroke-(--c-s-pass); }
+.ring-wait { @apply stroke-(--c-s-wait); }
+.ring-problem { @apply stroke-(--c-s-problem); }
+.ring-none { @apply stroke-(--c-s-none); }
+.ring-closed { @apply stroke-(--c-s-closed); }
 .log-rows { @apply grid gap-1.5 text-[13px]; }
 .log-rows > span { @apply flex items-center; }
 .log-rows b { @apply ml-auto text-sm; }

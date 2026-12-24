@@ -10,6 +10,7 @@ import { usePrefs } from '../../shared/PrefsContext.jsx'
 import { useProjects } from '../../shared/ProjectsContext.jsx'
 import { Button, Notice } from '../../shared/ui.jsx'
 import { colorStyle } from './color.js'
+import DatabaseNotice from './DatabaseNotice.jsx'
 import NewProjectDialog from './NewProjectDialog.jsx'
 
 export default function ProjectsPage() {
@@ -26,6 +27,7 @@ export default function ProjectsPage() {
         <h1 className="page-title">{t(bEmpty ? 'noProjects' : 'chooseProject')}</h1>
         <p className="text-muted">{t(!bEmpty ? 'chooseHint' : bAdmin ? 'noProjectsAdmin' : 'noProjectsMember')}</p>
       </div>
+      {bAdmin && <DatabaseNotice />}
       {sError && (
         <div className="flex flex-wrap items-center gap-3">
           <Notice>{sError}</Notice>

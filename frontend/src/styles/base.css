@@ -27,6 +27,7 @@ body { @apply m-0 bg-bg font-sans text-sm text-ink antialiased; }
 .notice { @apply rounded-xl px-3.5 py-2.5 leading-relaxed; }
 .notice-error { @apply bg-(--c-red-bg) text-(--c-red-ink); }
 .notice-ok { @apply bg-(--c-green-bg) text-(--c-green-ink); }
+.notice-warn { @apply bg-(--c-yellow-bg) text-(--c-yellow-ink); }
 .notice-info { @apply bg-primary-soft text-ink; }
 
 .field-input[aria-invalid="true"] { @apply border-danger; }
@@ -34,12 +35,13 @@ body { @apply m-0 bg-bg font-sans text-sm text-ink antialiased; }
 /* Notifikasi di kanan atas. Yang hijau tidak menghalangi klik di bawahnya */
 .toasts { @apply pointer-events-none fixed top-[68px] right-4 z-50 grid w-[min(380px,calc(100vw-32px))] justify-items-end gap-2; }
 .toast-list { @apply grid justify-items-end gap-2; }
-.toast { --t: var(--c-green-ink); --t-bg: var(--c-green-bg); @apply flex max-w-full items-start gap-2.5 rounded-xl border border-l-4 px-4 py-3 text-(--t) shadow-xl; border-color: color-mix(in srgb, var(--t) 35%, transparent); border-left-color: var(--t); background: linear-gradient(var(--t-bg), var(--t-bg)), var(--c-card); }
+.toast { @apply flex max-w-full items-start gap-2.5 rounded-xl border border-l-4 px-4 py-3 shadow-xl; }
+.toast-ok { @apply border-(--c-green-ink)/35 border-l-(--c-green-ink) bg-(--c-green-bg) text-(--c-green-ink); }
 .toast p { @apply min-w-0 break-words; }
 .toast .icon { @apply mt-px size-[18px] shrink-0; }
 .toast button { @apply pointer-events-auto -my-1 -mr-2 grid size-8 shrink-0 cursor-pointer place-items-center rounded-lg; }
-.toast-error { --t: var(--c-red-ink); --t-bg: var(--c-red-bg); }
-.toast-warn { --t: var(--c-yellow-ink); --t-bg: var(--c-yellow-bg); }
+.toast-error { @apply border-(--c-red-ink)/35 border-l-(--c-red-ink) bg-(--c-red-bg) text-(--c-red-ink); }
+.toast-warn { @apply border-(--c-yellow-ink)/35 border-l-(--c-yellow-ink) bg-(--c-yellow-bg) text-(--c-yellow-ink); }
 
 .table { @apply w-full border-collapse; }
 .table th { @apply border-b border-line bg-(--c-gray-bg) px-4 py-2.5 text-left text-[13px] font-semibold text-(--c-gray-ink); }

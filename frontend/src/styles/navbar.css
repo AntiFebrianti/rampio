@@ -19,7 +19,7 @@
 .project-code { @apply rounded-[7px] bg-(--p) px-2.5 py-0.5 font-bold text-(--p-ink); }
 .project-shell { @apply md:flex md:items-start; }
 
-.side { @apply flex w-60 shrink-0 flex-col gap-3 overflow-y-auto border-r border-line bg-card p-3 md:sticky md:top-[58px] md:h-[calc(100dvh-58px)]; box-shadow: inset 0 3px 0 var(--p); }
+.side { @apply flex w-60 shrink-0 flex-col gap-3 overflow-y-auto border-r border-line bg-card p-3 md:sticky md:top-[58px] md:h-[calc(100dvh-58px)] shadow-[inset_0_3px_0_var(--p)]; }
 .side.is-slim { @apply w-16 items-center px-2; }
 .side-head { @apply flex items-center gap-2; }
 .is-slim .side-head { @apply flex-col; }
@@ -29,7 +29,7 @@
 .side-menu hr { @apply my-1.5 border-line; }
 .side-menu a, .side-new { @apply flex min-h-11 cursor-pointer items-center gap-2.5 rounded-[9px] px-2.5 text-left font-semibold text-muted hover:bg-hover hover:text-ink md:min-h-[38px]; }
 .is-slim .side-menu a, .is-slim .side-new { @apply justify-center px-0; }
-.side-menu a.active { @apply text-ink; background: color-mix(in srgb, var(--p) 14%, var(--c-card)); box-shadow: inset 3px 0 0 var(--p); }
+.side-menu a.active { @apply bg-tint text-ink shadow-[inset_3px_0_0_var(--p)]; }
 .side-new { @apply text-primary hover:text-primary; }
 .side-short { @apply text-xs; }
 .side-badge { @apply rounded-full bg-(--c-orange-bg) px-2 text-xs leading-5 text-(--c-orange-ink); }
@@ -40,7 +40,7 @@
 .side-section span:last-child { @apply ml-auto font-normal; }
 
 /* HP: bar kecil dengan tombol menu, dan sidebar menjadi laci */
-.side-top { @apply sticky top-[58px] z-10 flex items-center gap-2.5 border-b-2 border-(--p) px-2.5 py-1.5 md:hidden; background: color-mix(in srgb, var(--p) 12%, var(--c-card)); }
+.side-top { @apply sticky top-[58px] z-10 flex items-center gap-2.5 border-b-2 border-(--p) bg-tint px-2.5 py-1.5 md:hidden; }
 .side-back { @apply fixed inset-0 z-30 bg-black/50 md:hidden; }
 @variant max-md {
   .side { @apply invisible fixed inset-y-0 left-0 z-40 w-72 max-w-[85vw] -translate-x-full transition-transform; }
