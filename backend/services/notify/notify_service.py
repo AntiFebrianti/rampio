@@ -1,7 +1,7 @@
 # =========================
 # NOTIFIKASI (MYDFMESH_TXNNOTIFS). Satu baris untuk satu penerima, kalimatnya disusun browser menurut bahasanya.
 #   Admin      : RESET (lupa password), REGISTER (menunggu persetujuan), STORAGE (ruang hampir penuh)
-#   Edit ke atas: NEW (data baru di log issue dan Risk & Issue), REOPEN (dibuka lagi atau gagal lagi), DUE (lewat Due Date), LATE (fase tes lewat, belum dikonfirmasi)
+#   Edit ke atas: NEW (data baru di log issue dan Risk & Issue), FAILED (skenario gagal, oleh siapa pun), REOPEN (yang sudah selesai dibuka lagi), DUE (lewat Due Date), LATE (fase tes lewat, belum dikonfirmasi)
 # Kejadian yang sama digabung selama belum dibaca, supaya import 100 baris tidak menjadi 100 notifikasi.
 # Gagal membuat notifikasi tidak pernah menggagalkan pekerjaan utamanya.
 # =========================
@@ -76,24 +76,28 @@ def _row_event(pDb, pUser: dict, pProject: dict, pKind: Kind, pType: str, pId: s
 
 
 def rows_added(pDb, pUser: dict, pProject: dict, pKind: Kind, pDocs: list[dict]) -> None:
-    """Skenario tes tidak dihitung: tim menulisnya puluhan sekaligus, dan tidak ada yang perlu ditindaklanjuti."""
-    if not pKind.bTest and pDocs:
-        _safe(lambda: _row_event(pDb, pUser, pProject, pKind, "NEW", pDocs[-1][pKind.sCodeDb], pDocs[-1]["VTITLE"], len(pDocs)))
+    """Skenario tes hanya dihitung bila langsung FAILED: tim menulisnya puluhan sekaligus, dan sisanya tidak perlu ditindaklanjuti."""
+    aTell = [v for v in pDocs if v["VSTATUS"] == "FAILED"] if pKind.bTest else pDocs
+    if aTell:
+        _safe(lambda: _row_event(pDb, pUser, pProject, pKind, "FAILED" if pKind.bTest else "NEW", aTell[-1][pKind.sCodeDb], aTell[-1]["VTITLE"], len(aTell)))
 
 
-def went_back(pKind: Kind, pNow: dict, pAll: dict, pGuest: bool) -> bool:
-    """Yang sudah dianggap selesai ternyata belum. Skenario yang dinilai FAILED oleh client selalu dikabarkan, juga yang pertama kali."""
+def event_of(pKind: Kind, pNow: dict, pAll: dict) -> str:
+    """FAILED = skenario baru saja gagal. REOPEN = yang sudah dianggap selesai ternyata belum. Kosong = tidak perlu dikabarkan."""
     sOld, sNew = pNow.get("Status") or "", pAll["Status"]
     if pKind.sType == sRISK:
-        return sOld == "CLOSED" and sNew != "CLOSED"
+        return "REOPEN" if sOld == "CLOSED" and sNew != "CLOSED" else ""
     if pKind.bTest:
-        return (sNew == "FAILED" and (sOld == "PASSED" or (pGuest and sOld != "FAILED"))) or (pAll["RetestStatus"] == "REOPENED" and pNow.get("RetestStatus") != "REOPENED")
-    return sNew == "REOPENED" and sOld != "REOPENED"
+        if sNew == "FAILED" and sOld != "FAILED":
+            return "FAILED"
+        return "REOPEN" if pAll["RetestStatus"] == "REOPENED" and pNow.get("RetestStatus") != "REOPENED" else ""
+    return "REOPEN" if sNew == "REOPENED" and sOld != "REOPENED" else ""
 
 
 def row_changed(pDb, pUser: dict, pProject: dict, pKind: Kind, pRow: dict, pNow: dict, pAll: dict) -> None:
-    if went_back(pKind, pNow, pAll, "sGuest" in pUser):
-        _safe(lambda: _row_event(pDb, pUser, pProject, pKind, "REOPEN", pRow[pKind.sCodeDb], pAll["Title"], 1))
+    sEvent = event_of(pKind, pNow, pAll)
+    if sEvent:
+        _safe(lambda: _row_event(pDb, pUser, pProject, pKind, sEvent, pRow[pKind.sCodeDb], pAll["Title"], 1))
 
 
 # =========================

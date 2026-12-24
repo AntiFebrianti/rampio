@@ -89,14 +89,20 @@ def test_only_what_matters(vTeam, fnAdd):  # noqa: F811
     r = fnAdd(iOne)["Row"]
     assert kinds(c["edit"]) == []
     r = data(edit(c["admin"], iOne, r, Status="FAILED", Actual="x"))["Row"]
-    assert kinds(c["edit"]) == []  # FAILED pertama kali oleh tim sendiri
+    assert kinds(c["edit"]) == kinds(c["manage"]) == [("FAILED", 1, r["Id"])] and kinds(c["admin"]) == kinds(c["view"]) == []
+    for s in ("edit", "manage"):
+        c[s].put(f"{sURL}/read", json={})
+    r = data(edit(c["admin"], iOne, r, Actual="Lebih jelas"))["Row"]
+    assert kinds(c["edit"]) == []  # tetap FAILED, hanya diperbaiki tulisannya
     r = data(edit(c["admin"], iOne, r, RetestStatus="DONE", Solution="x"))["Row"]
     r = data(edit(c["admin"], iOne, r, RetestStatus="REOPENED", RetestNote="Masih"))["Row"]
     assert kinds(c["edit"]) == [("REOPEN", 1, r["Id"])] and kinds(c["admin"]) == []
     v = fnAdd(iOne, Title="Kedua")["Row"]
     v = data(edit(c["edit"], iOne, v, Status="PASSED"))["Row"]
     data(edit(c["edit"], iOne, v, Status="FAILED", Actual="Rusak lagi"))
-    assert kinds(c["admin"]) == [("REOPEN", 1, v["Id"])]
+    assert kinds(c["admin"]) == [("FAILED", 1, v["Id"])]
+    vNew = fnAdd(iOne, Title="Langsung gagal", Status="FAILED", Actual="x")["Row"]
+    assert kinds(c["edit"])[0] == ("FAILED", 1, vNew["Id"])
     i = add_issue(c["edit"], iOne)
     i = data(edit(c["edit"], iOne, i, pKind="ISS", Status="DONE", Solution="x"))["Row"]
     data(edit(c["edit"], iOne, i, pKind="ISS", Status="REOPENED", RetestNote="x"))

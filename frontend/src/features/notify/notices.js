@@ -6,6 +6,7 @@ export const vNOTICES = {
   RESET: { sIcon: 'lock', sColor: 'yellow', text: (t, v) => t('ntReset', { user: v.Args.User }), sub: (t) => t('ntResetSub'), link: (v) => `/users?reset=${v.Args.UserId}` },
   REGISTER: { sIcon: 'user-check', sColor: 'blue', text: (t, v) => t('ntRegister', { user: v.Args.User }), sub: (t) => t('ntRegisterSub'), link: (v) => `/users?approve=${v.Args.UserId}` },
   NEW: { sIcon: 'plus', sColor: 'blue', text: many('ntNew', 'ntNewMany'), sub: (t, v) => v.Args.Title, link: record },
+  FAILED: { sIcon: 'issue', sColor: 'red', text: many('ntFailed', 'ntFailedMany'), sub: (t, v) => v.Args.Title, link: record },
   REOPEN: { sIcon: 'warning', sColor: 'orange', text: many('ntReopen', 'ntReopenMany'), sub: (t, v) => v.Args.Title, link: record },
   DUE: { sIcon: 'clock', sColor: 'red', text: many('ntDue', 'ntDueMany'), sub: (t, v) => v.Args.Title, link: record },
   LATE: { sIcon: 'calendar', sColor: 'red', text: (t, v) => t('ntLate', { name: v.Args.Title, n: v.Args.Percent }), sub: (t) => t('ntLateSub'), link: (v) => `/p/${v.Project}/timeline` },

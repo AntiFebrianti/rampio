@@ -134,7 +134,7 @@ Setiap dini hari Vercel memanggil `/api/cron/daily` (jadwal di `backend/vercel.j
 Lonceng di sebelah tombol tema. Satu baris per penerima di `MYDFMESH_TXNNOTIFS`, dihapus setelah 30 hari. Client tidak mendapat notifikasi.
 
 - **Admin**: lupa password, pendaftaran baru, ruang simpan mulai penuh.
-- **Edit, Manage, Admin**: data baru di log issue dan Risk & Issue, yang dibuka lagi atau gagal lagi, yang melewati Due Date, dan fase tes yang lewat jadwal tetapi belum 100% dikonfirmasi. Skenario baru tidak dikabarkan. Kejadian yang sama digabung selama belum dibaca.
+- **Edit, Manage, Admin**: data baru di log issue dan Risk & Issue, skenario yang menjadi FAILED (oleh siapa pun), yang dibuka lagi, yang melewati Due Date, dan fase tes yang lewat jadwal tetapi belum 100% dikonfirmasi. Skenario baru tidak dikabarkan, kecuali langsung FAILED. Kejadian yang sama digabung selama belum dibaca.
 - Due Date, jadwal, dan ruang simpan diperiksa sekali sehari oleh `/api/cron/daily`.
 
 ## Usage dan History
