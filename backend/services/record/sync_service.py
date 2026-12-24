@@ -34,5 +34,7 @@ def sync(pDb, pUser: dict, pProject: dict, pKind: Kind, pClientId: str, pSince: 
         "Reload": len(aRows) > nMAX_CHANGES,  # terlalu banyak perubahan: frontend memuat ulang semuanya
         "Rows": [row_res(pKind, v) for v in aRows[:nMAX_CHANGES]],
         "Editing": [{"RowId": v["IROWID"], "Field": v["VFIELD"], "User": v["VUSERNM"]}
-                    for v in pDb[sCOL_EDITING].find({"IPROJID": iProject, "VKIND": pKind.sKind, "VCLIENTID": {"$ne": sClient}})],
+                    for v in pDb[sCOL_EDITING].find({"IPROJID": iProject, "VKIND": pKind.sKind, "VCLIENTID": {"$ne": sClient}})
+                    # Tab lain milik orang yang sama bukan "orang lain". Client di satu link berbagi IUSERID, jadi namanya ikut dilihat.
+                    if (v["IUSERID"], v["VUSERNM"]) != (pUser["IUSERID"], pUser["VDISPNAME"])],
     }

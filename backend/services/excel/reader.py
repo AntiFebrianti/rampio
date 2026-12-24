@@ -27,7 +27,7 @@ def _text(pValue) -> str:
     if isinstance(pValue, date):
         return pValue.isoformat()
     if isinstance(pValue, float):
-        return f"{pValue:.10g}"
+        return f"{pValue:.10f}".rstrip("0").rstrip(".")  # 0.1 + 0.2 di Excel = 0.30000000000000004
     return str(pValue).strip()
 
 

@@ -42,8 +42,12 @@ def list_logs(pDb, pProject: dict) -> list[dict]:
     iProject = pProject["IPROJID"]
     vCount: dict[str, Counter] = {}
     for vTable in aTABLES:
-        for v in pDb[vTable.sCol].find({"IPROJID": iProject, "BACTIVE": "Y"}, {"VKIND": 1, "VSTATUS": 1, "VRETSTAT": 1}):
-            vCount.setdefault(v["VKIND"], Counter())[final_status(v, vTable is aTABLES[0])] += 1
+        # Dihitung oleh database per kelompok status, jadi ribuan baris tidak perlu dikirim ke sini
+        for v in pDb[vTable.sCol].aggregate([
+            {"$match": {"IPROJID": iProject, "BACTIVE": "Y"}},
+            {"$group": {"_id": {"VKIND": "$VKIND", "VSTATUS": "$VSTATUS", "VRETSTAT": "$VRETSTAT"}, "N": {"$sum": 1}}},
+        ]):
+            vCount.setdefault(v["_id"]["VKIND"], Counter())[final_status(v["_id"], vTable is aTABLES[0])] += v["N"]
     return [log_res(v, vCount.get(v["VLOGCD"], Counter())) for v in pDb[sCOL_LOGS].find({"IPROJID": iProject}).sort("ILOGID", 1)]
 
 

@@ -2,9 +2,12 @@
 // PENCARIAN, FILTER, URUTAN, DAN HALAMAN untuk semua tabel data.
 // aColumns = [{ sKey, sLabel, get(baris) -> teks, aOrder? }]. aOrder dipakai untuk nilai yang punya urutan sendiri (Critical, High, ...).
 // =========================
-import { useMemo, useState } from 'react'
+import { useDeferredValue, useMemo, useState } from 'react'
 
-const compare = (a, b) => a.localeCompare(b, 'id', { numeric: true, sensitivity: 'base' })
+const vCollator = new Intl.Collator('id', { numeric: true, sensitivity: 'base' }) // satu untuk semua: jauh lebih cepat daripada localeCompare
+const reNUMBER = /^\d+(\.\d+)?$/
+// Angka dibandingkan sebagai angka, supaya 0.25 ada sebelum 0.5. ID dan teks lain memakai urutan abjad yang mengenal nomor.
+const compare = (a, b) => (reNUMBER.test(a) && reNUMBER.test(b) ? Number(a) - Number(b) : vCollator.compare(a, b))
 
 // Huruf besar/kecil dan spasi ganda dianggap sama: BUTTON = Button = bUTton
 export const keyOf = (s) => s.trim().replace(/\s+/g, ' ').toLowerCase()
@@ -34,15 +37,22 @@ export default function useTable(aRows, aColumns) {
   const [nSize, setSizeValue] = useState(25)
   const [nMore, setMore] = useState(0)
 
+  // Pencarian ditunda sedikit supaya mengetik tetap lancar, dan teks tiap baris hanya disusun sekali
+  const sLater = useDeferredValue(sQuery)
+  const vTexts = useMemo(() => new WeakMap(), [aColumns]) // eslint-disable-line react-hooks/exhaustive-deps
   // pSkip: untuk menghitung pilihan filter, kolom itu sendiri tidak ikut disaring
   const matches = useMemo(() => {
-    const sFind = sQuery.trim().toLowerCase()
+    const sFind = sLater.trim().toLowerCase()
+    const textOf = (pRow) => {
+      if (!vTexts.has(pRow)) vTexts.set(pRow, aColumns.map((c) => c.get(pRow)).join('\n').toLowerCase())
+      return vTexts.get(pRow)
+    }
     const aActive = aColumns.filter((c) => vFilters[c.sKey]?.length)
     const vPicked = Object.fromEntries(aActive.map((c) => [c.sKey, new Set(vFilters[c.sKey].map(keyOf))]))
     return (pRow, pSkip) =>
       aActive.every((c) => c.sKey === pSkip || vPicked[c.sKey].has(keyOf(c.get(pRow)))) &&
-      (!sFind || aColumns.some((c) => c.get(pRow).toLowerCase().includes(sFind)))
-  }, [aColumns, vFilters, sQuery])
+      (!sFind || textOf(pRow).includes(sFind))
+  }, [aColumns, vFilters, sLater, vTexts])
 
   const aFound = useMemo(() => {
     const a = aRows.filter((v) => matches(v))

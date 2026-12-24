@@ -5,10 +5,12 @@
 # =========================
 import logging
 import traceback
+from time import perf_counter
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from pymongo.errors import ConnectionFailure
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
@@ -57,6 +59,7 @@ def create_app() -> FastAPI:
     # =========================
     @vApp.middleware("http")
     async def _guard(vRequest: Request, call_next):
+        nStart = perf_counter()
         vLangCtx.set(norm_lang(vRequest.headers.get("X-DFM-Lang")))
 
         # Proteksi CSRF: request yang mengubah data wajib membawa header X-DFM-Client
@@ -68,10 +71,13 @@ def create_app() -> FastAPI:
         except ConnectionFailure as vError:
             vLog.error(f"Database | {vRequest.method} {vRequest.url.path} | {type(vError).__name__}")
             return res(0, tr("DB_DOWN"), {"Code": "DB_DOWN"}, 503)
+        except OverflowError:  # nomor di alamat atau isian lebih besar dari yang bisa disimpan database
+            return res(0, tr("INVALID_REQUEST"), {"Code": "INVALID_REQUEST"}, 422)
         except Exception as vError:
             vLog.error(f"Unhandled | {vRequest.method} {vRequest.url.path} | {vError!r}\n{traceback.format_exc()}")
             return res(0, tr("SERVER_ERROR"), {"Code": "SERVER_ERROR"}, 500)
 
+        vResponse.headers["Server-Timing"] = f"app;dur={(perf_counter() - nStart) * 1000:.0f}"  # lama kerja server, terlihat di DevTools > Network > Timing
         vResponse.headers.setdefault("Cache-Control", "no-store")
         vResponse.headers.setdefault("X-Content-Type-Options", "nosniff")
         vResponse.headers.setdefault("X-Frame-Options", "DENY")
@@ -84,6 +90,8 @@ def create_app() -> FastAPI:
             vResponse.delete_cookie(sCOOKIE_SESSION, path="/")
         return vResponse
 
+    # Daftar data menyusut sekitar 90%, jadi juga jauh dari batas 4,5 MB per jawaban di Vercel
+    vApp.add_middleware(GZipMiddleware, minimum_size=2000, compresslevel=5)
     vApp.add_middleware(
         CORSMiddleware,
         allow_origins=[vCfg.FRONTEND_ORIGIN],

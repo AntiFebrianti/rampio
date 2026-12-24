@@ -80,10 +80,10 @@ def fnProject(vAdmin):
 @pytest.fixture()
 def fnMember(vDb, vAdmin, fnRegister, fnLogin):
     """Daftar -> disetujui untuk project tertentu -> masuk."""
-    def _member(pUsername: str, *pProjects: int):
+    def _member(pUsername: str, *pProjects: int, pAccess: str = "EDIT"):
         assert fnRegister(pUsername).status_code == 200
         iUser = vDb["MYDFMESH_MSTUSERS"].find_one({"VUSERNAME": pUsername})["IUSERID"]
-        vResp = vAdmin.put(f"/api/users/{iUser}/access", json={"changes": {i: "EDIT" for i in pProjects}})
+        vResp = vAdmin.put(f"/api/users/{iUser}/access", json={"changes": {i: pAccess for i in pProjects}})
         assert vResp.status_code == 200, vResp.text
         return iUser, fnLogin(pUsername)
     return _member

@@ -1,6 +1,7 @@
 # =========================
 # EXPORT KE EXCEL. File hasilnya bisa diedit lalu diimport lagi: ID dan waktu terakhir diubah ikut disimpan.
 # =========================
+import math
 import re
 from collections.abc import Iterable
 from datetime import date
@@ -46,6 +47,11 @@ def _put(pCell, pType: str, pValue: str) -> None:
             pCell.hyperlink = pValue
 
 
+def mandays(pHours: str | None) -> str:
+    """Tiga angka di belakang koma, setengah dibulatkan ke atas. Rumusnya harus sama persis dengan mandays() di frontend (issueFields.js)."""
+    return str(math.floor(float(pHours) * 1000 / nHOURS_PER_DAY + 0.5) / 1000).removesuffix(".0") if pHours else ""
+
+
 def auto_columns(pKind: Kind, pProject: dict) -> list[tuple[str, str, object]]:
     """Kolom yang dihitung website: (judul, jenis, isi)."""
     def rounds(v: dict) -> str:
@@ -56,7 +62,7 @@ def auto_columns(pKind: Kind, pProject: dict) -> list[tuple[str, str, object]]:
     if pKind.bTest:
         aOut.append(("Final Status", "LINE", lambda v: final_status(v, True)))
     elif "Hours" not in pKind.aHidden:
-        aOut.append(("Mandays", "NUMBER", lambda v: str(round(float(v["VHOURS"]) / nHOURS_PER_DAY, 3)) if v.get("VHOURS") else ""))
+        aOut.append(("Mandays", "NUMBER", lambda v: mandays(v.get("VHOURS"))))
     # Gambar tetap di website; Excel berisi link ke datanya, yang hanya bisa dibuka user dengan akses
     sSite = f"{get_settings().FRONTEND_ORIGIN.split(',')[0].rstrip('/')}/p/{pProject['VPROJCD']}/log/{pKind.sKind}?open="
     aOut.append(("Evidence (link)", "LINK", lambda v: (f"View {v['IFILES']} picture{'s' if v['IFILES'] > 1 else ''}", sSite + v[pKind.sCodeDb]) if v.get("IFILES") else ""))

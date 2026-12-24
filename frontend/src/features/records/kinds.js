@@ -1,6 +1,7 @@
 // =========================
 // MENYUSUN FIELD SEBUAH LOG: field dasar + pengaturan log dari server (nama, field tersembunyi, field buatan sendiri)
 // =========================
+import { percentOf } from '../logs/logStats.js'
 import { formatDate } from '../../shared/format.js'
 import { aISSUE_FIELDS, vISSUE_STATUS } from './issueFields.js'
 import { aTEST_FIELDS, finalStatus, vFINAL_STATUS } from './testFields.js'
@@ -59,7 +60,7 @@ export function readIds(pText) {
   })
 }
 
-// Angka ringkasan di atas tabel, menurut hasil akhir. Dibulatkan ke bawah, sama dengan passRate di features/logs/logStats.js. Pass rate = PASSED dibagi semua yang dikerjakan (CLOSED tidak dihitung).
+// Angka ringkasan di atas tabel, menurut hasil akhir. Dibulatkan ke bawah, sama dengan passRate di Overview. Pass rate = PASSED dibagi semua yang dikerjakan (CLOSED tidak dihitung).
 export function summarize(vLog, aRows) {
   const vColors = vLog.IsTest ? vFINAL_STATUS : vISSUE_STATUS
   const vCount = Object.fromEntries(Object.keys(vColors).map((s) => [s, 0]))
@@ -67,5 +68,5 @@ export function summarize(vLog, aRows) {
   if (!vLog.Choices.Status.includes('CLOSED')) delete vCount.CLOSED
   const nWorked = aRows.length - (vCount.CLOSED ?? 0)
   if (!vLog.IsTest) return { vCount, vColors, sValue: String(nWorked - vCount.PASSED), sName: 'Still Open', sHow: 'Total − PASSED − CLOSED' }
-  return { vCount, vColors, sValue: nWorked ? `${Math.floor((vCount.PASSED / nWorked) * 100)}%` : '–', sName: 'Pass Rate', sHow: 'Final Status PASSED ÷ (Total − CLOSED)' }
+  return { vCount, vColors, sValue: nWorked ? `${percentOf(vCount.PASSED, nWorked)}%` : '–', sName: 'Pass Rate', sHow: 'Final Status PASSED ÷ (Total − CLOSED)' }
 }

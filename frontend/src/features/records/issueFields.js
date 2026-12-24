@@ -7,6 +7,8 @@ export const vISSUE_STATUS = { OPEN: 'red', 'IN PROGRESS': 'yellow', DONE: 'blue
 export const vSEVERITY = { Critical: 'red', Major: 'orange', Minor: 'yellow', Low: 'green', 'N/A': 'gray' }
 
 const nHOURS_PER_DAY = 8
+// Rumusnya harus sama persis dengan mandays() di backend (export_service.py)
+export const mandays = (sHours) => (sHours ? String(Math.floor((Number(sHours) * 1000) / nHOURS_PER_DAY + 0.5) / 1000) : '')
 const isStarted = (v) => v.Status !== 'OPEN'
 const isFixed = (v) => ['DONE', 'PASSED', 'REOPENED'].includes(v.Status)
 const isRetested = (v) => v.Status === 'PASSED' || v.Status === 'REOPENED'
@@ -41,7 +43,7 @@ export const aISSUE_FIELDS = [
   { sKey: 'TargetDate', sLabel: 'Target Date', sType: 'date', nWidth: 140, bMain: true },
   { sKey: 'Activity', sLabel: 'Activity', sType: 'text', nMax: 5000, nWidth: 240, bMain: true },
   { sKey: 'Hours', sLabel: 'Hours', sType: 'number', nMax: 8, nWidth: 90, bMain: true },
-  { sKey: 'Mandays', sLabel: 'Mandays', sNeed: 'A', nWidth: 110, bMain: true, sWith: 'Hours', get: (v) => (v.Hours ? String(Math.round((Number(v.Hours) / nHOURS_PER_DAY) * 1000) / 1000) : '') },
+  { sKey: 'Mandays', sLabel: 'Mandays', sNeed: 'A', nWidth: 110, bMain: true, sWith: 'Hours', get: (v) => mandays(v.Hours) },
   { sKey: 'RootCauseCategory', sLabel: 'Root Cause Category', sType: 'combo', sList: 'ROOTCAUSE', nMax: 80, nWidth: 180 },
   { sKey: 'Resolution', sLabel: 'Resolution', sType: 'combo', sList: 'RESOLUTION', nMax: 80, nWidth: 150 },
   { sKey: 'DuplicateOf', sLabel: 'Duplicate Of', sNeed: 'C', need: (v) => v.Resolution === 'Duplicate', sType: 'issue', nMax: 20, nWidth: 140, bLink: true, show: (v) => v.Resolution === 'Duplicate' || Boolean(v.DuplicateOf) },

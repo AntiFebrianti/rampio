@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, Query
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
-from core.auth_deps import get_project, get_project_edit, get_project_manage, get_user
+from core.auth_deps import get_admin, get_project, get_project_edit, get_project_manage, get_user
 from core.body import raw_body
 from core.database import get_db
 from core.i18n import tr
@@ -27,7 +27,7 @@ class PurgeIn(BaseModel):
 
 
 @router.get("/files-usage")
-def usage(vProject: dict = Depends(get_project)):
+def usage(vProject: dict = Depends(get_project), vAdmin: dict = Depends(get_admin)):
     return res(1, tr("OK"), svc.usage(get_db(), vProject))
 
 

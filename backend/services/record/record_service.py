@@ -4,6 +4,7 @@
 # =========================
 import re
 from datetime import date
+from decimal import Decimal
 
 from core.errors import AppError
 from core.parallel import together
@@ -25,6 +26,12 @@ _reURL = re.compile(r"^https?://\S+$", re.IGNORECASE)  # hanya http(s), supaya l
 # =========================
 # PEMERIKSAAN ISIAN
 # =========================
+def plain_number(pNumber: Decimal) -> str:
+    """1000.50 -> 1000.5, dan 1234567 tetap 1234567 (bukan 1.23457e+06)."""
+    sNumber = f"{pNumber:f}"
+    return sNumber.rstrip("0").rstrip(".") if "." in sNumber else sNumber.lstrip("0") or "0"
+
+
 def clean_one(pType: str, pValue: str) -> str | None:
     """Merapikan satu nilai. None = bentuknya salah."""
     if pType == "TEXT":
@@ -40,7 +47,8 @@ def clean_one(pType: str, pValue: str) -> str | None:
         except ValueError:
             return None
     if pType == "NUMBER":
-        return f"{float(sValue.replace(',', '.')):g}" if re.fullmatch(r"\d{1,9}([.,]\d{1,4})?", sValue) else None
+        # Hasil rumus Excel bisa 0,3333333333: dibulatkan ke 4 angka di belakang koma
+        return plain_number(round(Decimal(sValue.replace(",", ".")), 4)) if re.fullmatch(r"\d{1,9}([.,]\d{1,12})?", sValue) else None
     if pType == "URL":
         return sValue if _reURL.match(sValue) else None
     return sValue

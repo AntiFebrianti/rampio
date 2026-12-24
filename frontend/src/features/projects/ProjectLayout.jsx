@@ -28,8 +28,8 @@ export default function ProjectLayout() {
     setLogs(null)
     if (!iProject) return
     runLoad(async () => {
-      put(await apiFetch(`/projects/${iProject}`))
-      await Promise.all([loadLogs(), loadMaster()])
+      const [vOpened] = await Promise.all([apiFetch(`/projects/${iProject}`), loadLogs(), loadMaster()])
+      put(vOpened)
     })
   }, [iProject, put, runLoad, loadMaster, loadLogs])
 

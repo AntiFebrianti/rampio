@@ -18,8 +18,11 @@ export function logStats(vLog) {
 
 export const sumStats = (aStats) => Object.fromEntries(aGROUPS.map(({ sKey }) => [sKey, aStats.reduce((n, v) => n + v[sKey], 0)]))
 
+// Dikali 100 dulu baru dibagi: 29 / 100 * 100 di komputer = 28,999... sehingga tampil 28%
+export const percentOf = (nPart, nAll) => Math.floor((nPart * 100) / nAll)
+
 // CLOSED = tidak akan dikerjakan, jadi tidak ikut dihitung. Dibulatkan ke bawah supaya 99,6% tidak tampil sebagai 100%.
 export function passRate(vStats) {
   const nWorked = vStats.nPassed + vStats.nWaiting + vStats.nProblem + vStats.nUntested
-  return nWorked ? Math.floor((vStats.nPassed / nWorked) * 100) : null
+  return nWorked ? percentOf(vStats.nPassed, nWorked) : null
 }
