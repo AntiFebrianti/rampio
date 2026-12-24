@@ -14,6 +14,7 @@ import useMobile from '../../shared/useMobile.js'
 import { logStats } from '../logs/logStats.js'
 import { vLOG_LOOK } from '../logs/logTypes.js'
 import NewLogDialog from '../logs/NewLogDialog.jsx'
+import ProjectPicker from './ProjectPicker.jsx'
 
 const sSLIM = 'DFM_SIDE_SLIM'
 const sFOLD = 'DFM_SIDE_FOLD'
@@ -85,16 +86,10 @@ export default function ProjectMenu({ vProject, aLogs, vRisk, setLogs }) {
           {bMobile ? <IconButton sIcon="close" sLabel={t('close')} onClick={() => setDrawer(false)} /> : <IconButton sIcon="panel" sLabel={t(bSlim ? 'sideWide' : 'sideSlim')} onClick={toggleSlim} />}
         </div>
         {!bSlim && (
-          <select className="field-input font-semibold" aria-label={t('changeProject')} value={vProject.Code} onChange={(e) => {
+          <ProjectPicker vProject={vProject} aProjects={aProjects ?? []} onPick={(v) => {
               setDrawer(false)
-              navigate(`/p/${e.target.value}`)
-            }}>
-            {aProjects.map((v) => (
-              <option key={v.ProjectId} value={v.Code}>
-                {v.Name}
-              </option>
-            ))}
-          </select>
+              navigate(`/p/${v.Code}`)
+            }} />
         )}
         <nav className="side-menu" aria-label={vProject.Name}>
           {item(sBase, 'overview', 'Overview')}

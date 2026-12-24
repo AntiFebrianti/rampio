@@ -8,14 +8,16 @@ import Icon from '../../shared/Icon.jsx'
 import { usePrefs } from '../../shared/PrefsContext.jsx'
 import { useProjects } from '../../shared/ProjectsContext.jsx'
 import { readLocal, writeLocal } from '../../shared/storage.js'
-import { Button, IconButton, Notice } from '../../shared/ui.jsx'
+import { Button, Notice } from '../../shared/ui.jsx'
 import CategoryDialog from './CategoryDialog.jsx'
+import CategoryGroup from './CategoryGroup.jsx'
 import DatabaseNotice from './DatabaseNotice.jsx'
 import { groupProjects, sNONE, vSORTS } from './groups.js'
 import NewProjectDialog from './NewProjectDialog.jsx'
-import ProjectCard from './ProjectCard.jsx'
 import ProjectTable from './ProjectTable.jsx'
 import Trash from './Trash.jsx'
+
+const sCLOSED = 'DFM_PROJ_CLOSED'
 
 // Pilihan yang diingat di browser ini
 function useSaved(sKey, aAllowed) {
@@ -34,11 +36,18 @@ export default function ProjectsPage() {
   const [sPick, setPick] = useState('')
   const [sSort, setSort] = useSaved('DFM_PROJ_SORT', Object.keys(vSORTS))
   const [sView, setView] = useSaved('DFM_PROJ_VIEW', ['CARDS', 'TABLE'])
+  const [aClosed, setClosed] = useState(() => (readLocal(sCLOSED) ?? '').split(',').filter(Boolean)) // kategori yang ditutup, diingat di browser ini
   const bEmpty = aProjects?.length === 0
+  const bSearch = Boolean(sQuery.trim()) // hasil pencarian selalu terlihat
   const aAll = useMemo(() => groupProjects(aProjects ?? [], '', 'NAME'), [aProjects])
   const aFound = useMemo(() => groupProjects(aProjects ?? [], sQuery, sSort), [aProjects, sQuery, sSort])
   const sOnly = aAll.some((v) => v.Id === sPick) ? sPick : '' // kategorinya bisa sudah kosong
   const aShown = sOnly ? aFound.filter((v) => v.Id === sOnly) : aFound
+  const bAllClosed = aAll.length > 0 && aAll.every((v) => aClosed.includes(v.Id))
+  const close = (a) => {
+    setClosed(a)
+    writeLocal(sCLOSED, a.join(','))
+  }
   const catName = (v) => (v.Id === sNONE ? t('catNone') : v.Name)
 
   return (
@@ -88,9 +97,14 @@ export default function ProjectsPage() {
               )}
             </>
           )}
-          <div className="flex items-center gap-2.5 md:ml-auto">
+          <div className="flex items-center gap-2.5 max-md:w-full md:ml-auto">
+            {sView === 'CARDS' && aAll.length > 1 && !bSearch && (
+              <button type="button" className="link whitespace-nowrap" onClick={() => close(bAllClosed ? [] : aAll.map((v) => v.Id))}>
+                {t(bAllClosed ? 'catOpenAll' : 'catCloseAll')}
+              </button>
+            )}
             {sView === 'CARDS' && (
-              <select className="field-input w-auto" aria-label={t('catSort')} value={sSort} onChange={(e) => setSort(e.target.value)}>
+              <select className="field-input min-w-0 max-md:flex-1 md:w-auto" aria-label={t('catSort')} value={sSort} onChange={(e) => setSort(e.target.value)}>
                 {Object.keys(vSORTS).map((s) => (
                   <option key={s} value={s}>
                     {t(`catSort${s}`)}
@@ -112,18 +126,15 @@ export default function ProjectsPage() {
       {aProjects && !bEmpty && sView === 'CARDS' && (
         <div className="project-groups">
           {aShown.map((g) => (
-            <section key={g.Id} className={`project-group ${g.aRows.length > 3 ? 'is-4' : `is-${g.aRows.length}`}`}>
-              <div className="project-group-head">
-                <Icon sName="folder" />
-                <h2>{catName(g)}</h2>
-                <span className="text-muted">{g.aRows.length}</span>
-                {bAdmin && g.Id !== sNONE && <IconButton sIcon="plus" sLabel={t('catNewIn', { name: g.Name })} onClick={() => setNew({ sCategory: g.Id })} />}
-              </div>
-              {bAdmin && g.Id === sNONE && <p className="project-group-hint">{t('catNoneHint')}</p>}
-              {g.aRows.map((v) => (
-                <ProjectCard key={v.ProjectId} v={v} />
-              ))}
-            </section>
+            <CategoryGroup
+              key={g.Id}
+              sName={catName(g)}
+              aRows={g.aRows}
+              bOpen={bSearch || !aClosed.includes(g.Id)}
+              onToggle={() => close(aClosed.includes(g.Id) ? aClosed.filter((s) => s !== g.Id) : [...aClosed, g.Id])}
+              onNew={bAdmin && g.Id !== sNONE ? () => setNew({ sCategory: g.Id }) : undefined}
+              sHint={bAdmin && g.Id === sNONE ? t('catNoneHint') : ''}
+            />
           ))}
         </div>
       )}

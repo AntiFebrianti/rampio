@@ -1,7 +1,11 @@
 # =========================
 # TES KATEGORI PROJECT DAN PROJECT CATEGORY ID
 # =========================
-from core.database import sCOL_PROJECTS, sCOL_SEQS
+from datetime import date, timedelta
+
+from core.database import sCOL_PHASES, sCOL_PROJECTS, sCOL_SEQS
+from core.timeutil import now_utc, today
+from tests.test_plan_logs import fnToday, vSit  # noqa: F401
 from tests.test_records import code, data, edit, fnAdd  # noqa: F401
 
 sURL = "/api/projects"
@@ -80,14 +84,51 @@ def test_number_already_restored_from_a_backup(vDb, vAdmin):
     assert vDb[sCOL_PROJECTS].count_documents({"VCATID": "FNC"}) == 3
 
 
-def test_members_and_progress(vAdmin, fnMember, fnAdd):  # noqa: F811
+def test_members_see_only_theirs(vAdmin, fnMember):
     vMine, vOther = data(make(vAdmin, "MYF", "FNC")), data(make(vAdmin, "NGT", "SLS"))
-    iOne = vMine["ProjectId"]
+    _, vSari = fnMember("sari", vMine["ProjectId"])
+    v, = data(vSari.get(sURL))
+    assert (v["CategoryId"], v["Phase"]) == ("FNC-00001", None)
+    assert vSari.get(f"{sURL}/categories").status_code == 403 and vOther["Code"] not in vSari.get(sURL).text
+
+
+# =========================
+# FASE HARI INI. Harus selalu sama dengan halaman Timeline
+# =========================
+def _day(n):
+    return (date.fromisoformat(today()) + timedelta(days=n)).isoformat()
+
+
+def _set(pDb, pPhase, a, b, **p):
+    pDb[sCOL_PHASES].update_one({"IPHASEID": pPhase}, {"$set": {"DSTART": _day(a), "DEND": _day(b), **p}})
+
+
+def test_phase_today(vDb, vSit, vAdmin, fnAdd):  # noqa: F811
+    iOne, _, v = vSit
+    fnPhase = lambda: next(x for x in data(vAdmin.get(sURL)) if x["ProjectId"] == iOne)["Phase"]
+    fnTimeline = lambda s: next(x for x in data(vAdmin.get(f"{sURL}/{iOne}/plan"))["Phases"] if x["Name"] == s)["Progress"]
+    aIds = [x["IPHASEID"] for x in vDb[sCOL_PHASES].find({"IPROJID": iOne})]
+    for i in aIds:
+        _set(vDb, i, 10, 12)
+    sSit = vDb[sCOL_PHASES].find_one({"IPHASEID": v["SIT"]})["VNAME"]
+    assert fnPhase()["State"] == "NEXT" and fnPhase()["Start"] == _day(10)
+    _set(vDb, v["SIT"], -2, 2)
     aRows = [fnAdd(iOne, Title=f"S{n}")["Row"] for n in range(3)]
     data(edit(vAdmin, iOne, aRows[0], Status="PASSED"))
-    r = data(edit(vAdmin, iOne, aRows[1], Status="FAILED", Actual="x"))["Row"]
-    data(edit(vAdmin, iOne, r, RetestStatus="PASSED", Solution="x"))  # lulus setelah diperbaiki
-    _, vSari = fnMember("sari", iOne)
-    v, = data(vSari.get(sURL))
-    assert (v["CategoryId"], v["Tests"]) == ("FNC-00001", {"Passed": 2, "Total": 3}) and one(vAdmin, "NGT")["Tests"] == {"Passed": 0, "Total": 0}
-    assert vSari.get(f"{sURL}/categories").status_code == 403 and vOther["Code"] not in vSari.get(sURL).text
+    x = fnPhase()
+    assert (x["State"], x["Name"], x["Progress"], x["Late"], x["Others"]) == ("RUN", sSit, 33, [], []) and fnTimeline(sSit) == 33
+    # Lewat tanpa selesai. Fase lain yang berjalan tetap yang tampil, dengan catatan terlambat
+    _set(vDb, v["SIT"], -5, -1)
+    assert (fnPhase()["State"], fnPhase()["Name"], [y["Name"] for y in fnPhase()["Late"]]) == ("LATE", sSit, [sSit])
+    iUat = next(i for i in aIds if i != v["SIT"])
+    _set(vDb, iUat, -1, 3)
+    assert fnPhase()["State"] == "RUN" and fnPhase()["Name"] != sSit and [y["Name"] for y in fnPhase()["Late"]] == [sSit]
+    # Dikonfirmasi selesai, lalu ada skenario yang lebih baru dari konfirmasinya
+    for nLast, nDone in ((3, 100), (2, 33)):
+        _set(vDb, v["SIT"], -5, -1, OCLOSE={"OLAST": {"SIT": nLast}, "BFINAL": True, "VNAME": "A", "DAT": now_utc()})
+        assert fnTimeline(sSit) == nDone and len(fnPhase()["Late"]) == (nDone < 100)
+    _set(vDb, v["SIT"], -5, -1, OCLOSE={"OLAST": {"SIT": 3}, "BFINAL": True, "VNAME": "A", "DAT": now_utc()})
+    for i in aIds:
+        if i != v["SIT"]:
+            vDb[sCOL_PHASES].delete_one({"IPHASEID": i})
+    assert (fnPhase()["State"], fnPhase()["Progress"]) == ("DONE", 100)

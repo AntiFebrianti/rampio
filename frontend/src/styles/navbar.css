@@ -25,6 +25,13 @@
 .side-head { @apply flex items-center gap-2; }
 .is-slim .side-head { @apply flex-col; }
 .is-slim .project-code { @apply px-1.5 text-xs; }
+.picker { @apply flex cursor-pointer items-center gap-2 text-left font-semibold; }
+.picker .icon { @apply shrink-0 text-muted; }
+.picker-list { @apply fixed z-50 flex flex-col gap-2 rounded-xl border border-line bg-card p-2 shadow-xl; }
+.picker-rows { @apply min-h-0 overflow-y-auto; }
+.picker-rows button { @apply flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-left hover:bg-hover aria-selected:bg-primary-soft; }
+.picker-rows .icon { @apply shrink-0 text-primary; }
+.picker-group { @apply px-2 pt-2 pb-1 text-[13px] font-bold text-muted; }
 .side-menu { @apply grid content-start gap-0.5; }
 .is-slim .side-menu { @apply w-full; }
 .side-menu hr { @apply my-1.5 border-line; }

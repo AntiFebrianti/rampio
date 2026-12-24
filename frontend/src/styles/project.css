@@ -5,19 +5,21 @@
 .project-chips { @apply flex gap-2 max-md:w-full max-md:overflow-x-auto max-md:[scrollbar-width:none] md:flex-wrap; }
 .project-chips button { @apply min-h-10 whitespace-nowrap cursor-pointer rounded-full border border-line bg-card px-3.5 font-semibold text-muted hover:bg-hover aria-pressed:border-primary aria-pressed:bg-primary-soft aria-pressed:text-primary md:min-h-8; }
 /* Lebar tiap kategori mengikuti jumlah project-nya, jadi kategori kecil berbagi baris */
-.project-groups { @apply grid grid-cols-1 items-start gap-x-4 gap-y-7 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4; }
+.project-groups { @apply grid grid-cols-1 items-start gap-x-4 gap-y-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4; }
 .project-group { @apply grid min-w-0 grid-cols-subgrid content-start gap-x-4 gap-y-3; }
 .project-group.is-2 { @apply sm:col-span-2; }
 .project-group.is-3 { @apply sm:col-span-2 lg:col-span-3; }
 .project-group.is-4 { @apply sm:col-span-2 lg:col-span-3 xl:col-span-4; }
 .project-group-head { @apply col-span-full flex min-h-11 items-center gap-2 border-b border-line pb-1 md:min-h-10; }
+.project-group-head > button:first-child { @apply flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-2 text-left md:min-h-9; }
 .project-group-head h2 { @apply min-w-0 truncate text-base font-bold; }
-.project-group-head .btn { @apply ml-auto; }
-.project-group-head > .icon { @apply text-muted; }
+.project-group-head button .icon { @apply transition-transform; }
+.project-group-head button[aria-expanded="false"] .icon { @apply -rotate-90; }
+.project-group-more { @apply col-span-full flex justify-center gap-2.5; }
 .project-group-hint { @apply col-span-full text-muted; }
-.project-card { @apply grid cursor-pointer content-start gap-1 overflow-hidden rounded-2xl border border-t-4 border-line border-t-(--p) bg-card px-4 pt-3 pb-3.5 text-left hover:border-(--p) hover:shadow-lg; }
+.project-card { @apply grid min-w-0 cursor-pointer content-start gap-1.5 overflow-hidden rounded-2xl border border-t-4 border-line border-t-(--p) bg-card px-4 pt-3 pb-3.5 text-left hover:border-(--p) hover:shadow-lg; }
 .project-card-name { @apply min-w-0 text-base font-bold leading-snug break-words; }
-.project-bar { @apply mb-1 h-1.5 overflow-hidden rounded-full bg-(--c-gray-bg); }
+.project-bar { @apply block h-1.5 overflow-hidden rounded-full bg-(--c-gray-bg); }
 .project-bar i { @apply block h-full rounded-full bg-(--p); }
 .cat-rows { @apply grid grid-cols-[1fr_84px_44px] items-center gap-2; }
 

@@ -740,8 +740,11 @@ export default {
   // Project categories
   categories: 'Categories', category: 'Category', catNone: 'Uncategorized', catNoneHint: 'Open the project, then choose a category in Properties > General.', catNoId: 'No category ID yet', catNewIn: 'New project in {name}',
   catFind: 'Search name, code or category ID', catSort: 'Sort', catSortUSED: 'Last used', catSortNAME: 'Name', catSortID: 'Category ID', catView: 'View', catViewCARDS: 'Cards', catViewTABLE: 'Table',
-  catPassed: '{n}% Passed', catOf: '{a} / {b} scenarios', catNoTests: 'No scenarios yet', catNoMatch: 'No matching projects.', catUsedColumn: 'Last used', catCodeColumn: 'Code',
+  catNoMatch: 'No matching projects.', catUsedColumn: 'Last used', catCodeColumn: 'Code',
   catPick: 'Choose a category', catPickHint: 'Sets the Project Category ID, for example FNC-00001.', catNext: 'Project Category ID: {id}', catCreated: 'Project created: {id}', catMoveHint: 'The project ID follows the new category. Row IDs such as MYF-SIT-0001 stay the same.',
   catHint: 'The code is used in the Project Category ID, for example FNC-00001. Categories without projects are not shown on the Projects page.', catName: 'Name', catCode: 'Code', catAdd: 'Add category', catDelete: 'Delete {name}', catUsed: 'Used by {n} projects, so it cannot be deleted',
   catCodeWarn: 'The Project Category ID of every project in these categories changes too: {list}. Old IDs already written in other documents will no longer match.',
+  // Phase today
+  phNONE: 'No Timeline yet', phRUN: '{name}', phLATE: '{name}', phNEXT: 'Next: {name}, {date}', phDONE: 'All phases done', phColumn: 'Phase today', phOthers: '+{n} more phases', phLate: '{n} phases late', phLateOne: '{name} {n}%, was due {date}',
+  catOpenAll: 'Expand all', catCloseAll: 'Collapse all', catTypeMore: 'Type to find other projects.',
 }

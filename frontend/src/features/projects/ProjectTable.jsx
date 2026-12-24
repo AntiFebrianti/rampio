@@ -5,10 +5,8 @@ import { formatDate } from '../../shared/format.js'
 import { usePrefs } from '../../shared/PrefsContext.jsx'
 import DataTable from '../../shared/table/DataTable.jsx'
 import useTable from '../../shared/table/useTable.js'
-import { percentOf } from '../logs/logStats.js'
 import { colorStyle } from './color.js'
-
-const percent = (v) => (v.Tests?.Total ? percentOf(v.Tests.Passed, v.Tests.Total) : null)
+import PhaseToday, { phaseText } from './PhaseToday.jsx'
 
 export default function ProjectTable({ aProjects }) {
   const { t } = usePrefs()
@@ -17,7 +15,7 @@ export default function ProjectTable({ aProjects }) {
     { sKey: 'Code', sLabel: t('catCodeColumn'), get: (v) => v.Code, render: (v) => <span className="project-code" style={colorStyle(v.Color)}>{v.Code}</span> },
     { sKey: 'Name', sLabel: 'Project', get: (v) => v.Name, render: (v) => <Link className="link" to={`/p/${v.Code}`}>{v.Name}</Link> },
     { sKey: 'Category', sLabel: t('category'), get: (v) => v.Category?.Name ?? '', render: (v) => v.Category?.Name ?? t('catNone') },
-    { sKey: 'Passed', sLabel: 'Passed', bNoFilter: true, get: (v) => String(percent(v) ?? ''), render: (v) => (percent(v) === null ? <span className="text-muted">{t('catNoTests')}</span> : `${percent(v)}% (${v.Tests.Passed}/${v.Tests.Total})`) },
+    { sKey: 'Phase', sLabel: t('phColumn'), get: (v) => phaseText(t, v.Phase), render: (v) => <span style={colorStyle(v.Color)}><PhaseToday v={v.Phase} /></span> },
     { sKey: 'LastUsed', sLabel: t('catUsedColumn'), bNoFilter: true, get: (v) => formatDate(v.LastUsed) },
   ], [t])
   const vTable = useTable(aProjects, aColumns)

@@ -7,13 +7,14 @@ from pymongo.errors import DuplicateKeyError
 
 from core.audit import write_audit
 from core.auth_deps import member_access
-from core.database import sCOL_MEMBERS, sCOL_PROJECTS, sCOL_SCENARIOS
+from core.database import sCOL_MEMBERS, sCOL_PROJECTS
 from core.errors import AppError
 from core.parallel import together
 from core.sequence import next_seq
 from core.timeutil import now_utc
-from services.log.log_service import add_log, final_status, nLOG_VERSION
+from services.log.log_service import add_log, nLOG_VERSION
 from services.master.value_service import seed_defaults
+from services.plan import plan_today
 from services.project import category_service, edit_log
 
 # Warna awal, urut ICOLOR. Harus sama dengan aPRESETS di frontend (features/projects/color.js). Warna pilihan sendiri disimpan di VCOLOR.
@@ -80,24 +81,9 @@ def list_projects(pDb, pUser: dict) -> list[dict]:
         vMine = {v["IPROJID"]: member_access(v) for v in pDb[sCOL_MEMBERS].find({"IUSERID": pUser["IUSERID"], "BACTIVE": "Y"})}
         vFilter["IPROJID"] = {"$in": list(vMine)}
     aRows, aCats = together(lambda: list(pDb[sCOL_PROJECTS].find(vFilter)), lambda: category_service.load(pDb))
-    vTests = _tests(pDb, [v["IPROJID"] for v in aRows])
-    return [{**project_res(pDb, {**v, "sAccess": vMine.get(v["IPROJID"], "MANAGE")}, aCats), "Tests": vTests.get(v["IPROJID"], {"Passed": 0, "Total": 0})}
+    vToday = plan_today.read(pDb, aRows)
+    return [{**project_res(pDb, {**v, "sAccess": vMine.get(v["IPROJID"], "MANAGE")}, aCats), "Phase": vToday.get(v["IPROJID"])}
             for v in sorted(aRows, key=lambda v: v["VPROJNM"].lower())]
-
-
-def _tests(pDb, pIds: list[int]) -> dict[int, dict]:
-    """Skenario yang lulus menurut hasil akhirnya, dari semua log tes. CLOSED tidak dihitung, sama seperti Overview (logStats.js)."""
-    vOut: dict[int, dict] = {}
-    for v in pDb[sCOL_SCENARIOS].aggregate([
-        {"$match": {"IPROJID": {"$in": pIds}, "BACTIVE": "Y"}},
-        {"$group": {"_id": {"IPROJID": "$IPROJID", "VSTATUS": "$VSTATUS", "VRETSTAT": "$VRETSTAT"}, "N": {"$sum": 1}}},
-    ]):
-        sStatus = final_status(v["_id"], True)
-        if sStatus != "CLOSED":
-            vNow = vOut.setdefault(v["_id"]["IPROJID"], {"Passed": 0, "Total": 0})
-            vNow["Total"] += v["N"]
-            vNow["Passed"] += v["N"] if sStatus == "PASSED" else 0
-    return vOut
 
 
 vFIRST_LOGS = {"SIT": ("SIT", "SIT"), "UAT_INT": ("UAT", "UAT"), "UAT_EXT": ("List Issue", "ISS")}  # jenis: (nama, kode). Log lain dibuat lewat menu Log baru
