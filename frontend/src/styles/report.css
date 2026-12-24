@@ -1,0 +1,8 @@
+/* =========================
+   REPORT (features/report). Slide selalu berlatar putih, juga di tema gelap, karena itulah yang dilihat client.
+   ========================= */
+.report-list { @apply grid max-w-[1200px] gap-5; }
+.report-slide { @apply block w-full rounded-xl border border-grid bg-white; }
+.report-present { @apply fixed inset-0 z-100 grid cursor-pointer place-items-center bg-black; }
+.report-present .report-slide { @apply h-auto max-h-dvh w-[min(100vw,177.78dvh)] rounded-none border-0; }
+.report-exit { @apply absolute top-3 right-3 opacity-0 transition-opacity focus-within:opacity-100 hover:opacity-100 pointer-coarse:opacity-100; }

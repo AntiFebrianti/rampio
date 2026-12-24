@@ -18,7 +18,7 @@ import NewLogDialog from '../logs/NewLogDialog.jsx'
 const sSLIM = 'DFM_SIDE_SLIM'
 const sFOLD = 'DFM_SIDE_FOLD'
 
-const vPAGES = { timeline: 'Timeline', master: 'Master', history: 'History', properties: 'Properties' }
+const vPAGES = { timeline: 'Timeline', report: 'Report', master: 'Master', history: 'History', properties: 'Properties' }
 
 // Saklar yang diingat di browser ini
 function useSwitch(pKey) {
@@ -100,6 +100,7 @@ export default function ProjectMenu({ vProject, aLogs, setLogs }) {
           {item(sBase, 'overview', 'Overview')}
           {bSlim ? <hr /> : <p className="side-title">Planning</p>}
           {item(`${sBase}/timeline`, 'calendar', 'Timeline')}
+          {item(`${sBase}/report`, 'report', 'Report')}
           {bSlim ? (
             <hr />
           ) : (

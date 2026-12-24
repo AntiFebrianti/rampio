@@ -87,18 +87,21 @@ export default function Gantt({ sBase, vPlan, vCal, sZoom, bLanes, bEdit, bManag
     )
   }
 
+  // Fase 100% yang sudah lewat hanya bisa diubah Manage. Server menolaknya juga.
+  const isShut = (vPhase) => vPhase.Locked && !bManage
+
   const progress = (vPhase, vAct) => {
     const v = vAct ?? vPhase
     if (v.Milestone) return null
     const bOwn = vAct || (vPhase.Mode === 'OWN' && !vPhase.Locked)
-    return bEdit && bOwn ? (
+    return bEdit && bOwn && !(isShut(vPhase) && v.Progress >= 100) ? (
       <ProgressSelect className="gantt-done" aria-label={`Progress ${v.Name}`} nValue={v.Progress} onChange={(n) => onProgress(vPhase, vAct, n)} />
     ) : (
       <span className="gantt-done">{v.Progress}%</span>
     )
   }
 
-  const check = (vPhase, vAct) => <input type="checkbox" className="gantt-check" aria-label={t('markDone', { name: (vAct ?? vPhase).Name })} checked={(vAct ?? vPhase).Progress >= 100} disabled={!bEdit || (!vAct && vPhase.Locked && !bManage)} onChange={(e) => tick(vPhase, vAct, e.target.checked)} />
+  const check = (vPhase, vAct) => <input type="checkbox" className="gantt-check" aria-label={t('markDone', { name: (vAct ?? vPhase).Name })} checked={(vAct ?? vPhase).Progress >= 100} title={isShut(vPhase) ? t('phaseShut') : undefined} disabled={!bEdit || (isShut(vPhase) && (vAct ?? vPhase).Progress >= 100)} onChange={(e) => tick(vPhase, vAct, e.target.checked)} />
 
   return (
     <>
@@ -203,7 +206,12 @@ export default function Gantt({ sBase, vPlan, vCal, sZoom, bLanes, bEdit, bManag
                           </span>
                         )}
                       </div>
-                      {bEdit && (
+                      {bEdit && isShut(p) && (
+                        <span className="gantt-shut" title={t('phaseShut')}>
+                          <Icon sName="lock" />
+                        </span>
+                      )}
+                      {bEdit && !isShut(p) && (
                         <button type="button" className="gantt-add" title={t('actNew', { phase: p.Name })} aria-label={t('actNew', { phase: p.Name })} onClick={() => onAdd(p)}>
                           <Icon sName="plus" />
                         </button>

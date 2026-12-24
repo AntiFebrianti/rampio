@@ -39,6 +39,8 @@
 .gantt-fold { @apply grid size-6 shrink-0 cursor-pointer place-items-center rounded-md text-muted hover:bg-card; }
 .gantt-fold[aria-expanded="false"] .icon { @apply -rotate-90; }
 .gantt-add { @apply grid size-8 shrink-0 cursor-pointer place-items-center rounded-lg text-primary hover:bg-primary-soft; }
+.gantt-shut { @apply grid size-8 shrink-0 place-items-center text-muted; }
+.gantt-shut .icon { @apply size-4; }
 .gantt-check { @apply mx-0.5 size-5 shrink-0 cursor-pointer accent-(--c-s-pass) disabled:cursor-default; }
 .gantt-done { @apply ml-auto w-[76px] shrink-0 text-right; }
 .gantt-done.field-input { @apply h-9 min-h-9 px-2 text-left text-[13px]; }
@@ -77,7 +79,7 @@
 
 @variant max-md {
   .gantt:not(.is-plain) .gantt-side { @apply w-[150px] px-2; }
-  .gantt:not(.is-plain) :is(.gantt-check, .gantt-done, .gantt-add) { @apply hidden; }
+  .gantt:not(.is-plain) :is(.gantt-check, .gantt-done, .gantt-add, .gantt-shut) { @apply hidden; }
   .gantt:not(.is-plain) .gantt-side.is-act { @apply pl-4; }
   .gantt-back { @apply left-[150px]; }
   .gantt-month span { @apply left-[158px]; }

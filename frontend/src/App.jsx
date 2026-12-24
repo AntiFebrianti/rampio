@@ -20,6 +20,7 @@ import RequireAuth, { RequireAdmin } from './shared/RequireAuth.jsx'
 
 // Dimuat saat dibuka saja, supaya halaman lain tetap ringan
 const TimelinePage = lazy(() => import('./features/plan/TimelinePage.jsx'))
+const ReportPage = lazy(() => import('./features/report/ReportPage.jsx'))
 
 export default function App() {
   return (
@@ -37,6 +38,7 @@ export default function App() {
             <Route path="/p/:sCode" element={<ProjectLayout />}>
               <Route index element={<ProjectPage />} />
               <Route path="timeline" element={<Suspense fallback={null}><TimelinePage /></Suspense>} />
+              <Route path="report" element={<Suspense fallback={null}><ReportPage /></Suspense>} />
               <Route path="log/:sLog" element={<RecordPage />} />
               <Route path="master" element={<MasterPage />} />
               <Route path="history" element={<HistoryPage />} />

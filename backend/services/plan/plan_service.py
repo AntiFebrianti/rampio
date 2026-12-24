@@ -11,7 +11,7 @@ from core.database import sCOL_LOGS, sCOL_PHASES, sCOL_PROJECTS
 from core.errors import AppError
 from core.sequence import next_seq
 from core.timeutil import now_utc, today
-from services.auth.pic_service import pic_name
+from services.auth.pic_service import pic_name, team_label
 from services.log.log_service import create_log
 from services.master.value_service import ensure_value
 from services.plan import plan_calc, plan_logs
@@ -32,12 +32,12 @@ _d = date.fromisoformat
 def get_plan(pDb, pProject: dict) -> dict:
     vPlan = (pDb[sCOL_PROJECTS].find_one({"IPROJID": pProject["IPROJID"]}, {"OPLAN": 1}) or {}).get("OPLAN")
     if not vPlan:
-        return {"Settings": None, "Today": today(), "Phases": [], "Groups": [], "Summary": None, "LooseLogs": []}
+        return {"Settings": None, "Today": today(), "Phases": [], "Groups": [], "Summary": None, "Team": "", "LooseLogs": []}
     aPhases = list(pDb[sCOL_PHASES].find({"IPROJID": pProject["IPROJID"]}))
     vLinks = plan_logs.linked_logs(pDb, pProject["IPROJID"])
     vStats = {v["IPHASEID"]: plan_logs.phase_logs(pDb, v, vLinks[v["IPHASEID"]]) for v in aPhases if v["IPHASEID"] in vLinks}
     return {"Settings": _settings_res(vPlan), "Today": today(), **plan_calc.build(Calendar(vPlan), vPlan, aPhases, _d(today()), vStats),
-            "LooseLogs": [{"Code": v["VLOGCD"], "Name": v["VLOGNM"], "Type": v["VTYPE"]} for v in vLinks.get(0, [])]}
+            "Team": team_label(pDb), "LooseLogs": [{"Code": v["VLOGCD"], "Name": v["VLOGNM"], "Type": v["VTYPE"]} for v in vLinks.get(0, [])]}
 
 
 def _settings_res(pPlan: dict) -> dict:
@@ -442,6 +442,7 @@ def delete_activity(pDb, pUser: dict, pProject: dict, pPhaseId: int, pActId: int
 
     def work(v: dict) -> None:
         vAct = _act(v, pActId)
+        _check_unlocked(pDb, pProject, v)
         vWas.update(sText=f"{v['VNAME']} / {vAct['VNAME']}: {_span(vAct)}")
         v["AACTS"].remove(vAct)
 

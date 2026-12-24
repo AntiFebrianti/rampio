@@ -312,3 +312,15 @@ def test_paste(vSit, vAdmin):
     # Aktivitas baru tidak memakai nomor yang sama
     a = data(vAdmin.post(f"{sUrl}/phases/{phase(vPlan, 'Go-live')['PhaseId']}/activities", json=act("Migrasi", "2027-01-25", "2027-01-25")))
     assert sorted(x["ActId"] for x in phase(a, "Go-live")["Activities"]) == [1, 2]
+
+
+def test_locked_activity_needs_manage(vSit, vAdmin, fnToday, fnMember):
+    """Fase yang terkunci: Edit tidak bisa menurunkan, menambah, atau menghapus aktivitasnya."""
+    iOne, sUrl, v = vSit
+    _, vSari = fnMember("sari", iOne)
+    sActs = f"{sUrl}/phases/{v['Development']}/activities"
+    data(vSari.post(sActs, json=act("Modul", "2027-01-04", "2027-01-05", progress=100)))
+    fnToday("2027-01-20")
+    for vReply in (vSari.delete(f"{sActs}/1"), vSari.post(sActs, json=act("Lagi", "2027-01-04", "2027-01-05")), vSari.put(f"{sUrl}/progress", json={"phaseId": v["Development"], "actId": 1, "progress": 50})):
+        assert code(vReply) == "PLAN_LOCKED"
+    assert phase(data(vAdmin.delete(f"{sActs}/1")), "Development")["Activities"] == []

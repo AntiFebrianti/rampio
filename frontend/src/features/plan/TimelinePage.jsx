@@ -221,7 +221,7 @@ export default function TimelinePage() {
         </ConfirmDialog>
       )}
       {vDialog?.sType === 'REOPEN' && <ReopenDialog vPhase={vDialog.vPhase} onYes={() => reopen(vDialog.vPhase)} onClose={close} />}
-      {vDialog?.sType === 'ACT' && <ActivityDialog sPath={sPath} vCal={vCal} vPhase={vDialog.vPhase} vAct={vDialog.vAct} bEdit={bEdit} aPics={listValues(vMaster, 'PIC')} onSaved={saved} onClose={close} />}
+      {vDialog?.sType === 'ACT' && <ActivityDialog sPath={sPath} vCal={vCal} vPhase={vDialog.vPhase} vAct={vDialog.vAct} bEdit={bEdit} bManage={bManage} aPics={listValues(vMaster, 'PIC')} onSaved={saved} onClose={close} />}
     </main>
   )
 }

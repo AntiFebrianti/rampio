@@ -18,7 +18,7 @@ function firstDay(vCal, vPhase) {
   return toIso(Math.min(nDay, toDay(vPhase.End)))
 }
 
-export default function ActivityDialog({ sPath, vCal, vPhase, vAct, bEdit, aPics, onSaved, onClose }) {
+export default function ActivityDialog({ sPath, vCal, vPhase, vAct, bEdit, bManage, aPics, onSaved, onClose }) {
   const { t } = usePrefs()
   const toast = useToast()
   const { bBusy, sError, run } = useAction()
@@ -28,6 +28,8 @@ export default function ActivityDialog({ sPath, vCal, vPhase, vAct, bEdit, aPics
   })
   const [bNone, setNone] = useState(Boolean(vAct && !vAct.Start)) // tanggalnya belum pasti
   const [bAsk, setAsk] = useState(false)
+  const bShut = vPhase.Locked && !bManage // persennya tidak bisa diturunkan dan aktivitasnya tidak bisa dihapus
+  const bFixed = Boolean(bShut && vAct?.Progress >= 100)
   const set = (vNew) => setV((x) => ({ ...x, ...vNew }))
   const sEnd = v.Milestone ? v.Start : v.End
   const bOk = v.Name.trim() && (bNone || (isDate(v.Start) && isDate(sEnd) && sEnd >= v.Start))
@@ -58,7 +60,7 @@ export default function ActivityDialog({ sPath, vCal, vPhase, vAct, bEdit, aPics
       onSubmit={bEdit ? submit : undefined}
       vFoot={
         <>
-          {vAct && bEdit && (
+          {vAct && bEdit && !bShut && (
             <Button sKind="danger" className="mr-auto" disabled={bBusy} onClick={() => (bAsk ? send(() => apiDelete(`${sActs}/${vAct.ActId}`), t('deleted', { id: vAct.Name })) : setAsk(true))}>
               {t(bAsk ? 'deleteSure' : 'delete')}
             </Button>
@@ -75,9 +77,10 @@ export default function ActivityDialog({ sPath, vCal, vPhase, vAct, bEdit, aPics
       }
     >
       <fieldset disabled={!bEdit} className="contents">
+        {bEdit && bShut && <Notice sType="info">{t('phaseShut')}</Notice>}
         <Field sLabel={t(v.Milestone ? 'milestoneName' : 'actName')} maxLength={100} value={v.Name} onChange={(e) => set({ Name: e.target.value })} />
         <label className="check">
-          <input type="checkbox" checked={v.Milestone} onChange={(e) => set({ Milestone: e.target.checked, Progress: v.Progress >= 100 ? 100 : e.target.checked ? 0 : v.Progress })} />
+          <input type="checkbox" disabled={bFixed} checked={v.Milestone} onChange={(e) => set({ Milestone: e.target.checked, Progress: v.Progress >= 100 ? 100 : e.target.checked ? 0 : v.Progress })} />
           <span>
             Milestone
             <span className="block text-muted">{t('milestoneHint')}</span>
@@ -96,13 +99,13 @@ export default function ActivityDialog({ sPath, vCal, vPhase, vAct, bEdit, aPics
         </div>
         {v.Milestone ? (
           <label className="check">
-            <input type="checkbox" checked={v.Progress >= 100} onChange={(e) => set({ Progress: e.target.checked ? 100 : 0 })} />
+            <input type="checkbox" disabled={bFixed} checked={v.Progress >= 100} onChange={(e) => set({ Progress: e.target.checked ? 100 : 0 })} />
             {t('reached')}
           </label>
         ) : (
           <div className="field">
             <label htmlFor="act-done">Progress</label>
-            <ProgressSelect id="act-done" nValue={v.Progress} onChange={(Progress) => set({ Progress })} />
+            <ProgressSelect id="act-done" disabled={bFixed} nValue={v.Progress} onChange={(Progress) => set({ Progress })} />
           </div>
         )}
         <div className="field">

@@ -97,6 +97,14 @@ Menu **Planning > Timeline** di setiap project: fase, aktivitas, milestone, dan 
 - Fase yang sudah lewat dan dikonfirmasi: log terkunci untuk data baru sampai Manage membuka lagi fasenya. Hasil dan retest data lama selalu bisa diubah.
 - Rumus hari kerja ada di dua tempat dan harus sama: `backend/services/plan/workdays.py` dan `frontend/src/features/plan/workdays.js`.
 
+## Report
+
+Menu **Planning > Report**: Timeline per fase dalam bentuk slide 16:9 untuk share screen, PDF, dan PPT. Aktivitas, PIC, dan catatan konfirmasi tidak ikut.
+
+- Isi slide disusun sekali di `frontend/src/features/report/timelineSlides.js` sebagai daftar bentuk, lalu digambar ke layar, PDF, dan PPT.
+- Nama client dan label untuk nama file diambil dari Timeline > Pengaturan.
+- Pustaka `jspdf` dan `pptxgenjs` dimuat saat tombolnya ditekan saja.
+
 ## Cadangan database
 
 Atlas gratis tidak punya cadangan otomatis. Dari folder backend, di laptop:
