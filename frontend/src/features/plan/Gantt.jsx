@@ -1,0 +1,218 @@
+// =========================
+// DAFTAR FASE DAN AKTIVITAS (kiri, tetap terlihat) dengan batang waktunya (kanan, bisa digeser).
+// Di HP daftar saja dulu; batang waktunya lewat pilihan Gantt.
+// =========================
+import { useEffect, useRef, useState } from 'react'
+import Icon from '../../shared/Icon.jsx'
+import { usePrefs } from '../../shared/PrefsContext.jsx'
+import { Button } from '../../shared/ui.jsx'
+import ProgressSelect from './ProgressSelect.jsx'
+import { rangeOf, shortDate, toDay, toIso, vZOOM, weekday } from './workdays.js'
+
+const aSTATUS = ['DONE', 'PROGRESS', 'LATE', 'UPCOMING']
+
+function monthsOf(nFrom, nTo) {
+  const aOut = []
+  for (let n = nFrom; n <= nTo; ) {
+    const [y, m] = toIso(n).split('-').map(Number)
+    const nNext = Math.min(nTo + 1, Math.round(Date.UTC(y, m, 1) / 86_400_000))
+    aOut.push([n, nNext - n, y, m])
+    n = nNext
+  }
+  return aOut
+}
+
+export default function Gantt({ vPlan, vCal, sZoom, bLanes, bEdit, bManage, onPhase, onActivity, onAdd, onProgress }) {
+  const { t, sLang } = usePrefs()
+  const vBox = useRef(null)
+  const vBefore = useRef(new Map()) // persen sebelum dicentang selesai, supaya salah klik bisa dibatalkan
+  const [aShut, setShut] = useState([])
+  const [nRoom, setRoom] = useState(0) // lebar yang tersedia untuk batang waktunya
+  const [nFrom, nTo] = rangeOf(vPlan)
+  // Skala Bulan menyesuaikan diri supaya seluruh project mengisi layar
+  const nPx = sZoom === 'MONTH' ? Math.max(3, Math.min(vZOOM.WEEK, nRoom / (nTo - nFrom + 1))) : vZOOM[sZoom]
+  const nToday = toDay(vPlan.Today)
+  const at = (n) => (n - nFrom) * nPx
+  const nWidth = at(nTo + 1)
+  const bToday = nToday >= nFrom && nToday <= nTo
+
+  useEffect(() => {
+    const vWatch = new ResizeObserver(([v]) => setRoom(v.contentRect.width - v.target.querySelector('.gantt-side').offsetWidth - 2))
+    vWatch.observe(vBox.current)
+    return () => vWatch.disconnect()
+  }, [bLanes])
+
+  // Hari ini terlihat begitu dibuka
+  const nScroll = bToday ? Math.max(0, at(nToday) - 160) : 0
+  useEffect(() => {
+    vBox.current.scrollLeft = nScroll
+  }, [nScroll, bLanes])
+
+  const aDays = Array.from({ length: nTo - nFrom + 1 }, (_, i) => nFrom + i)
+  const aTicks = sZoom === 'MONTH' ? [] : sZoom === 'DAY' ? aDays : aDays.filter((n) => weekday(n) === 0)
+  const spanText = (v) => (v.Milestone || v.Start === v.End ? shortDate(v.Start, sLang) : `${shortDate(v.Start, sLang)} – ${shortDate(v.End, sLang)}`)
+
+  function tick(vPhase, vAct, bOn) {
+    const sKey = `${vPhase.PhaseId}-${vAct?.ActId ?? 0}`
+    const v = vAct ?? vPhase
+    if (bOn) vBefore.current.set(sKey, v.Progress)
+    onProgress(vPhase, vAct, bOn ? 100 : (vBefore.current.get(sKey) ?? 0))
+  }
+
+  const bar = (v, sKind) => {
+    const nLeft = at(toDay(v.Start))
+    const sTitle = `${v.Name}: ${v.Start}${v.End !== v.Start ? ` – ${v.End}` : ''}, ${v.Progress}%`
+    if (v.Milestone) return <i className={`gantt-mile is-${v.Status}`} style={{ left: nLeft + nPx / 2 }} title={sTitle} />
+    const nLong = at(toDay(v.End) + 1) - nLeft
+    return (
+      <>
+        <span className={`gantt-bar ${sKind} is-${v.Status}`} style={{ left: nLeft, width: Math.max(4, nLong) }} title={sTitle}>
+          <i style={{ width: `${v.Progress}%` }} />
+        </span>
+        <small style={{ left: nLeft + nLong + 6 }}>{v.Progress}%</small>
+      </>
+    )
+  }
+
+  const progress = (vPhase, vAct) => {
+    const v = vAct ?? vPhase
+    if (v.Milestone) return null
+    return bEdit && (vAct || vPhase.OwnProgress) ? (
+      <ProgressSelect className="gantt-done" aria-label={`Progress ${v.Name}`} nValue={v.Progress} onChange={(n) => onProgress(vPhase, vAct, n)} />
+    ) : (
+      <span className="gantt-done">{v.Progress}%</span>
+    )
+  }
+
+  const check = (vPhase, vAct) => <input type="checkbox" className="gantt-check" aria-label={t('markDone', { name: (vAct ?? vPhase).Name })} checked={(vAct ?? vPhase).Progress >= 100} disabled={!bEdit} onChange={(e) => tick(vPhase, vAct, e.target.checked)} />
+
+  return (
+    <>
+      <div ref={vBox} className={`gantt ${bLanes ? '' : 'is-plain'}`} tabIndex={0} role="region" aria-label="Timeline">
+        <div className="gantt-in">
+          <div className="gantt-row is-head">
+            <div className="gantt-side">
+              {t('phaseActivity')}
+              <span className="gantt-done">Progress</span>
+            </div>
+            {bLanes && (
+              <div className="gantt-lane" style={{ width: nWidth }}>
+                {monthsOf(nFrom, nTo).map(([n, nLong, y, m]) => (
+                  <span key={n} className="gantt-month" style={{ left: at(n), width: nLong * nPx }}>
+                    {nLong * nPx > 44 && <span>{new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString(sLang === 'ID' ? 'id-ID' : 'en-GB', { month: 'short', year: nLong * nPx > 80 ? 'numeric' : undefined, timeZone: 'UTC' })}</span>}
+                  </span>
+                ))}
+                {aTicks.map((n) => (
+                  <span key={n} className={`gantt-tick ${n === nToday ? 'is-today' : ''}`} style={{ left: at(n), width: (sZoom === 'DAY' ? 1 : 7) * nPx }}>
+                    {Number(toIso(n).slice(8))}
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+          <div className="relative">
+            {bLanes && (
+              <div className="gantt-back" style={{ width: nWidth }} aria-hidden="true">
+                {sZoom !== 'MONTH' && aDays.filter((n) => !vCal.isWork(n)).map((n) => <i key={n} className={vCal.holiday(n) ? 'is-holiday' : ''} style={{ left: at(n), width: nPx }} />)}
+                <b className="is-end" style={{ left: at(toDay(vPlan.Settings.End) + 1) }} />
+                {bToday && <b className="is-today" style={{ left: at(nToday) + nPx / 2 }} />}
+              </div>
+            )}
+            {vPlan.Phases.map((p) => {
+              const bShut = aShut.includes(p.PhaseId)
+              return (
+                <div key={p.PhaseId}>
+                  <div className="gantt-row is-phase">
+                    <div className="gantt-side">
+                      {p.Activities.length > 0 ? (
+                        <button type="button" className="gantt-fold" aria-expanded={!bShut} aria-label={p.Name} onClick={() => setShut((a) => (bShut ? a.filter((n) => n !== p.PhaseId) : [...a, p.PhaseId]))}>
+                          <Icon sName="down" />
+                        </button>
+                      ) : (
+                        check(p)
+                      )}
+                      <div className="gantt-name">
+                        {bManage ? (
+                          <button type="button" onClick={() => onPhase(p)}>
+                            {p.Name}
+                          </button>
+                        ) : (
+                          <b>{p.Name}</b>
+                        )}
+                        <small>
+                          {spanText(p)}, {t('nDays', { n: p.Days })}
+                        </small>
+                      </div>
+                      {bEdit && (
+                        <button type="button" className="gantt-add" title={t('actNew', { phase: p.Name })} aria-label={t('actNew', { phase: p.Name })} onClick={() => onAdd(p)}>
+                          <Icon sName="plus" />
+                        </button>
+                      )}
+                      {progress(p)}
+                    </div>
+                    {bLanes && (
+                      <div className="gantt-lane" style={{ width: nWidth }}>
+                        {bar(p, 'is-phase')}
+                      </div>
+                    )}
+                  </div>
+                  {!bShut &&
+                    p.Activities.map((v) => (
+                      <div key={v.ActId} className="gantt-row">
+                        <div className="gantt-side is-act">
+                          {check(p, v)}
+                          <div className="gantt-name">
+                            <button type="button" onClick={() => onActivity(p, v)}>
+                              {v.Milestone && <Icon sName="flag" />}
+                              {v.Name}
+                            </button>
+                            <small className={v.Status === 'LATE' || v.Outside ? 'text-danger' : ''}>
+                              {spanText(v)}
+                              {v.Status === 'LATE' && `, ${t('late')}`}
+                              {v.Outside && `, ${t('outsideShort')}`}
+                              {v.Pic && <span className="text-muted">, {v.Pic}</span>}
+                            </small>
+                          </div>
+                          {progress(p, v)}
+                        </div>
+                        {bLanes && (
+                          <div className="gantt-lane" style={{ width: nWidth }}>
+                            {bar(v, '')}
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                </div>
+              )
+            })}
+          </div>
+        </div>
+      </div>
+      <div className="gantt-legend">
+        {aSTATUS.map((s) => (
+          <span key={s}>
+            <i className={`is-${s}`} />
+            {t(`plan${s}`)}
+          </span>
+        ))}
+        {bLanes && (
+          <>
+            <span>
+              <i className="is-today" />
+              {t('today')}
+            </span>
+            <span>
+              <i className="is-end" />
+              {t('projectEnd')}
+            </span>
+          </>
+        )}
+        {vPlan.Phases.some((p) => p.Activities.length > 0) && (
+          <Button bSmall sKind="plain" className="ml-auto" onClick={() => setShut(aShut.length ? [] : vPlan.Phases.map((p) => p.PhaseId))}>
+            {t(aShut.length ? 'openAll' : 'closeAll')}
+          </Button>
+        )}
+      </div>
+    </>
+  )
+}

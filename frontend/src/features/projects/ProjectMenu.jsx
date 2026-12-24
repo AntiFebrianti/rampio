@@ -1,5 +1,5 @@
 // =========================
-// SIDEBAR PROJECT: pilihan project, Overview, lalu menu per kelompok: Testing (bisa dilipat) dan Project.
+// SIDEBAR PROJECT: pilihan project, Overview, lalu menu per kelompok: Planning, Testing (bisa dilipat), dan Project.
 // Desktop: bisa diciutkan menjadi kolom sempit berisi kode, supaya tabel lebih lebar. HP: laci dari kiri.
 // Warna project selalu terlihat, jadi data tidak salah masuk ke project lain.
 // =========================
@@ -18,7 +18,7 @@ import NewLogDialog from '../logs/NewLogDialog.jsx'
 const sSLIM = 'DFM_SIDE_SLIM'
 const sFOLD = 'DFM_SIDE_FOLD'
 
-const vPAGES = { master: 'Master', history: 'History', properties: 'Properties' }
+const vPAGES = { timeline: 'Timeline', master: 'Master', history: 'History', properties: 'Properties' }
 
 // Saklar yang diingat di browser ini
 function useSwitch(pKey) {
@@ -98,6 +98,8 @@ export default function ProjectMenu({ vProject, aLogs, setLogs }) {
         )}
         <nav className="side-menu" aria-label={vProject.Name}>
           {item(sBase, 'overview', 'Overview')}
+          {bSlim ? <hr /> : <p className="side-title">Planning</p>}
+          {item(`${sBase}/timeline`, 'calendar', 'Timeline')}
           {bSlim ? (
             <hr />
           ) : (

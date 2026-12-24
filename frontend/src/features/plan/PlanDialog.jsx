@@ -1,0 +1,147 @@
+// =========================
+// PENGATURAN RENCANA (Manage): client, tanggal, hari kerja, libur, dan cara hitung persen.
+// Pertama kali: sekaligus menyusun fase awal dari jumlah harinya.
+// =========================
+import { useState } from 'react'
+import { apiPut } from '../../shared/api.service.js'
+import Modal from '../../shared/Modal.jsx'
+import { usePrefs } from '../../shared/PrefsContext.jsx'
+import { useToast } from '../../shared/ToastContext.jsx'
+import { Button, Field, IconButton, Notice, Select } from '../../shared/ui.jsx'
+import Icon from '../../shared/Icon.jsx'
+import useAction from '../../shared/useAction.js'
+import { isDate, makeCalendar, shortDate, toDay, toIso } from './workdays.js'
+
+const aMETHODS = ['AVERAGE', 'DAYS', 'MANUAL']
+const aFIRST = [['Requirement', 10], ['Development', 20], ['SIT', 10], ['UAT', 10], ['Go Live', 2], ['Hypercare', 10]]
+let iKey = 0
+const withKey = (v) => ({ ...v, iKey: ++iKey }) // supaya baris yang dihapus di tengah tidak menukar isian
+
+// Tanggal tiap fase bila dijalankan berurutan
+function layOut(vCal, sStart, aPhases) {
+  let nNext = toDay(sStart)
+  return aPhases.map((v) => {
+    const nDays = Number(v.sDays)
+    if (!Number.isInteger(nDays) || nDays < 1 || nDays > 1000) return null
+    const nFrom = vCal.snap(nNext)
+    const nTo = vCal.finish(nFrom, nDays)
+    nNext = nTo + 1
+    return [toIso(nFrom), toIso(nTo)]
+  })
+}
+
+export default function PlanDialog({ sPath, vSettings, sToday, onSaved, onClose }) {
+  const { t, sLang } = usePrefs()
+  const toast = useToast()
+  const { bBusy, sError, run } = useAction()
+  const bFirst = !vSettings
+  const [v, setV] = useState(vSettings ?? { Client: '', ClientLabel: '', Start: sToday, End: '', Workdays: [0, 1, 2, 3, 4], Method: 'AVERAGE', Ver: 0 })
+  const [aOff, setOff] = useState((vSettings?.Holidays ?? []).map(withKey))
+  const [aPhases, setPhases] = useState(aFIRST.map(([sName, n]) => withKey({ sName, sDays: String(n) })))
+  const set = (vNew) => setV((x) => ({ ...x, ...vNew }))
+  const change = (fnSet, i, vNew) => fnSet((a) => a.map((x, n) => (n === i ? { ...x, ...vNew } : x)))
+  const drop = (fnSet, i) => fnSet((a) => a.filter((_, n) => n !== i))
+
+  const vCal = makeCalendar({ Workdays: v.Workdays, Holidays: aOff })
+  const bCanCount = bFirst && isDate(v.Start) && v.Workdays.length > 0
+  const aDates = bCanCount ? layOut(vCal, v.Start, aPhases) : []
+  const sLast = aDates.at(-1)?.[1]
+  const bRowsOk = aPhases.every((x) => x.sName.trim()) && (!bFirst || !bCanCount || aDates.every(Boolean))
+  const bOffOk = aOff.every((x) => isDate(x.From) && isDate(x.To) && x.To >= x.From)
+  const bOk = isDate(v.Start) && isDate(v.End) && v.End >= v.Start && v.Workdays.length > 0 && bOffOk && bRowsOk
+
+  const submit = () =>
+    run(async () => {
+      onSaved(await apiPut(`${sPath}/settings`, {
+        client: v.Client, clientLabel: v.ClientLabel, start: v.Start, end: v.End, workdays: v.Workdays, method: v.Method, ver: v.Ver,
+        holidays: aOff.map((x) => ({ from: x.From, to: x.To, name: x.Name })), phases: bFirst ? aPhases.map((x) => ({ name: x.sName, days: Number(x.sDays) })) : [],
+      }))
+      toast(t('savedWhat', { what: 'Timeline' }))
+      onClose()
+    })
+
+  return (
+    <Modal
+      bWide
+      sTitle={t(bFirst ? 'planCreate' : 'planSettings')}
+      onClose={onClose}
+      onSubmit={submit}
+      vFoot={
+        <>
+          <Button sKind="plain" onClick={onClose}>
+            {t('cancel')}
+          </Button>
+          <Button type="submit" bBusy={bBusy} disabled={!bOk}>
+            {t(bFirst ? 'planCreate' : 'save')}
+          </Button>
+        </>
+      }
+    >
+      <div className="plan-form">
+        <Field sLabel={t('clientName')} maxLength={80} value={v.Client} onChange={(e) => set({ Client: e.target.value })} />
+        <Field sLabel={t('clientLabel')} sHint={t('clientLabelHint')} maxLength={20} placeholder="ABC" value={v.ClientLabel} onChange={(e) => set({ ClientLabel: e.target.value })} />
+        <Field sLabel={t('projectStart')} type="date" value={v.Start} onChange={(e) => set({ Start: e.target.value })} />
+        <Field sLabel={t('projectEnd')} type="date" min={v.Start} value={v.End} onChange={(e) => set({ End: e.target.value })} />
+      </div>
+      <div className="field">
+        <span className="plan-label">{t('workdays')}</span>
+        <div className="flex flex-wrap gap-x-4 gap-y-2">
+          {t('dayNames').split(',').map((s, n) => (
+            <label key={s} className="check">
+              <input type="checkbox" checked={v.Workdays.includes(n)} onChange={() => set({ Workdays: v.Workdays.includes(n) ? v.Workdays.filter((x) => x !== n) : [...v.Workdays, n].sort() })} />
+              {s}
+            </label>
+          ))}
+        </div>
+      </div>
+      <div className="field">
+        <span className="plan-label">{t('holidays')}</span>
+        {aOff.map((x, i) => (
+          <div key={x.iKey} className="plan-off">
+            <input type="date" className="field-input" aria-label={t('dateFrom')} value={x.From} onChange={(e) => change(setOff, i, { From: e.target.value, To: !x.To || x.To < e.target.value ? e.target.value : x.To })} />
+            <input type="date" className="field-input" aria-label={t('dateTo')} min={x.From} value={x.To} onChange={(e) => change(setOff, i, { To: e.target.value })} />
+            <input className="field-input" aria-label={t('holidayName')} placeholder={t('holidayName')} maxLength={60} value={x.Name} onChange={(e) => change(setOff, i, { Name: e.target.value })} />
+            <IconButton sIcon="close" sLabel={`${t('delete')} ${x.Name}`} onClick={() => drop(setOff, i)} />
+          </div>
+        ))}
+        <Button bSmall sKind="add" className="justify-self-start" onClick={() => setOff([...aOff, withKey({ From: '', To: '', Name: '' })])}>
+          <Icon sName="plus" />
+          {t('holidayAdd')}
+        </Button>
+        {!bFirst && <p className="field-hint">{t('holidayHint')}</p>}
+      </div>
+      <Select sLabel={t('method')} sHint={t(`method${v.Method}Hint`)} value={v.Method} onChange={(e) => set({ Method: e.target.value })}>
+        {aMETHODS.map((s) => (
+          <option key={s} value={s}>
+            {t(`method${s}`)}
+          </option>
+        ))}
+      </Select>
+      {bFirst && (
+        <div className="field">
+          <span className="plan-label">{t('firstPhases')}</span>
+          <p className="field-hint">{t('firstPhasesHint')}</p>
+          {aPhases.map((x, i) => (
+            <div key={x.iKey} className="plan-first">
+              <input className="field-input" aria-label={t('phaseName')} maxLength={100} value={x.sName} onChange={(e) => change(setPhases, i, { sName: e.target.value })} />
+              <input className="field-input" aria-label={`${t('workdaysCount')} ${x.sName}`} inputMode="numeric" maxLength={4} aria-invalid={bCanCount && !aDates[i]} value={x.sDays} onChange={(e) => change(setPhases, i, { sDays: e.target.value })} />
+              <span className="text-muted">{aDates[i] ? `${shortDate(aDates[i][0], sLang)} – ${shortDate(aDates[i][1], sLang)}` : t('days')}</span>
+              <IconButton sIcon="close" sLabel={`${t('delete')} ${x.sName}`} onClick={() => drop(setPhases, i)} />
+            </div>
+          ))}
+          <Button bSmall sKind="add" className="justify-self-start" onClick={() => setPhases([...aPhases, withKey({ sName: '', sDays: '5' })])}>
+            <Icon sName="plus" />
+            {t('phase')}
+          </Button>
+          {sLast && isDate(v.End) && <Notice sType={sLast > v.End ? 'warn' : 'info'}>{t(sLast > v.End ? 'firstOver' : 'firstFits', { last: shortDate(sLast, sLang, true), end: shortDate(v.End, sLang, true) })}</Notice>}
+          {sLast && !v.End && (
+            <Button bSmall sKind="plain" className="justify-self-start" onClick={() => set({ End: sLast })}>
+              {t('useLast', { date: shortDate(sLast, sLang, true) })}
+            </Button>
+          )}
+        </div>
+      )}
+      <Notice>{sError}</Notice>
+    </Modal>
+  )
+}

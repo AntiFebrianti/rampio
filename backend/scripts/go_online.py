@@ -11,7 +11,7 @@ from pathlib import Path
 
 from pymongo.errors import PyMongoError
 
-from core.database import (get_client, sCOL_BLOBS, sCOL_CONFIGS, sCOL_EDITS, sCOL_FILES, sCOL_ISSUES, sCOL_LOGS, sCOL_MEMBERS, sCOL_NODES, sCOL_PROJECTS,
+from core.database import (get_client, sCOL_BLOBS, sCOL_CONFIGS, sCOL_EDITS, sCOL_FILES, sCOL_ISSUES, sCOL_LOGS, sCOL_MEMBERS, sCOL_NODES, sCOL_PHASES, sCOL_PROJECTS,
                            sCOL_SCENARIOS, sCOL_SEQS, sCOL_USERS, sCOL_VALUES)
 from core.sequence import next_seq
 from core.settings import get_settings, pick_database
@@ -24,7 +24,7 @@ sWEB = "https://rampio.vercel.app"  # diperbaiki oleh scripts.set_address bila a
 vFILE = Path(__file__).resolve().parent.parent / ".env.vercel"
 # Tabel milik project dan nomor uniknya. Link client tidak ikut, karena alamatnya berbeda.
 vIDS = {sCOL_LOGS: "ILOGID", sCOL_NODES: "INODEID", sCOL_VALUES: "IVALUEID", sCOL_SCENARIOS: "ISCENID", sCOL_ISSUES: "IISSUEID", sCOL_FILES: "IFILEID",
-        sCOL_EDITS: "IEDITID"}
+        sCOL_EDITS: "IEDITID", sCOL_PHASES: "IPHASEID"}
 aBY_PROJECT = (*vIDS, sCOL_PROJECTS)
 nBATCH = 500
 

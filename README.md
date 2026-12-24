@@ -77,6 +77,16 @@ Dua project dari repo yang sama: API (Root Directory `backend`) dan website (Roo
 - `scripts.reset_data` menghapus project beserta gambarnya, di online, laptop, atau keduanya. Akun tetap ada.
 - Setelah online, data laptop dan data online terpisah. Gambar di Cloudinary dipakai bersama untuk project yang disalin, jadi menghapus gambar di satu tempat menghilangkannya di keduanya.
 
+## Timeline
+
+Menu **Planning > Timeline** di setiap project: fase, aktivitas, milestone, dan Gantt.
+
+- Pengaturan dan fase: Admin dan Manage. Aktivitas dan progress: Edit. Client belum bisa melihatnya.
+- Lama fase dihitung dalam hari kerja. Hari kerja dan libur diatur per project.
+- Progress project: rata-rata aktivitas, bobot lama hari, atau bobot manual per fase. Milestone tidak ikut dihitung.
+- "Rencana sampai hari ini" menghitung hari kerja yang sudah lewat. Hari ini belum ikut.
+- Rumus hari kerja ada di dua tempat dan harus sama: `backend/services/plan/workdays.py` dan `frontend/src/features/plan/workdays.js`.
+
 ## Cadangan database
 
 Atlas gratis tidak punya cadangan otomatis. Dari folder backend, di laptop:

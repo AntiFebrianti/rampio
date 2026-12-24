@@ -1,0 +1,111 @@
+# =========================
+# ENDPOINT TIMELINE (/api/projects/{iProject}/plan). Semua perubahan membalas Timeline terbaru.
+# Pengaturan dan fase: Admin atau Manage. Aktivitas dan kemajuan: Edit. Client belum bisa membukanya.
+# =========================
+from datetime import date
+from typing import Literal
+
+from fastapi import APIRouter, Depends
+from pydantic import BaseModel, Field
+
+from core.auth_deps import get_project, get_project_edit, get_project_manage, get_user
+from core.database import get_db
+from core.i18n import tr
+from core.response import res
+from services.plan import plan_service as svc
+
+router = APIRouter(prefix="/api/projects/{iProject}/plan", tags=["plan"])
+
+
+class HolidayIn(BaseModel):
+    from_: date = Field(alias="from")
+    to: date
+    name: str = Field("", max_length=100)
+
+
+class FirstPhaseIn(BaseModel):
+    name: str = Field(max_length=200)
+    days: int = Field(ge=1, le=1000)
+
+
+class SettingsIn(BaseModel):
+    client: str = Field("", max_length=100)
+    clientLabel: str = Field("", max_length=40)
+    start: date
+    end: date
+    workdays: list[int] = Field(max_length=7)
+    holidays: list[HolidayIn] = Field([], max_length=200)
+    method: Literal["AVERAGE", "DAYS", "MANUAL"] = "AVERAGE"
+    phases: list[FirstPhaseIn] = Field([], max_length=svc.nMAX_PHASES)
+    ver: int = Field(0, ge=0)
+
+
+class PhaseIn(BaseModel):
+    name: str = Field(max_length=200)
+    start: date
+    end: date
+    weight: int = Field(1, ge=0, le=1000)
+    moveNext: bool = False
+    ver: int = 0
+
+
+class ActivityIn(BaseModel):
+    name: str = Field(max_length=200)
+    pic: str = Field("", max_length=500)
+    notes: str = Field("", max_length=2000)
+    start: date
+    end: date
+    milestone: bool = False
+    progress: int = Field(0, ge=0, le=100)
+    ver: int = 0
+
+
+class ProgressIn(BaseModel):
+    phaseId: int
+    actId: int = 0
+    progress: int = Field(ge=0, le=100)
+
+
+@router.get("")
+def get_plan(vProject: dict = Depends(get_project)):
+    return res(1, tr("OK"), svc.get_plan(get_db(), vProject))
+
+
+@router.put("/settings")
+def save_settings(vBody: SettingsIn, vProject: dict = Depends(get_project_manage), vUser: dict = Depends(get_user)):
+    return res(1, tr("OK"), svc.save_settings(get_db(), vUser, vProject, vBody.model_dump(), vBody.ver))
+
+
+@router.put("/progress")
+def set_progress(vBody: ProgressIn, vProject: dict = Depends(get_project_edit), vUser: dict = Depends(get_user)):
+    return res(1, tr("OK"), svc.set_progress(get_db(), vUser, vProject, vBody.phaseId, vBody.actId, vBody.progress))
+
+
+@router.post("/phases")
+def add_phase(vBody: PhaseIn, vProject: dict = Depends(get_project_manage), vUser: dict = Depends(get_user)):
+    return res(1, tr("OK"), svc.add_phase(get_db(), vUser, vProject, vBody.name, vBody.start, vBody.end, vBody.weight))
+
+
+@router.put("/phases/{iPhase}")
+def update_phase(iPhase: int, vBody: PhaseIn, vProject: dict = Depends(get_project_manage), vUser: dict = Depends(get_user)):
+    return res(1, tr("OK"), svc.update_phase(get_db(), vUser, vProject, iPhase, vBody.ver, vBody.name, vBody.start, vBody.end, vBody.weight, vBody.moveNext))
+
+
+@router.delete("/phases/{iPhase}")
+def delete_phase(iPhase: int, vProject: dict = Depends(get_project_manage), vUser: dict = Depends(get_user)):
+    return res(1, tr("OK"), svc.delete_phase(get_db(), vUser, vProject, iPhase))
+
+
+@router.post("/phases/{iPhase}/activities")
+def add_activity(iPhase: int, vBody: ActivityIn, vProject: dict = Depends(get_project_edit), vUser: dict = Depends(get_user)):
+    return res(1, tr("OK"), svc.save_activity(get_db(), vUser, vProject, iPhase, 0, 0, vBody.model_dump()))
+
+
+@router.put("/phases/{iPhase}/activities/{iAct}")
+def update_activity(iPhase: int, iAct: int, vBody: ActivityIn, vProject: dict = Depends(get_project_edit), vUser: dict = Depends(get_user)):
+    return res(1, tr("OK"), svc.save_activity(get_db(), vUser, vProject, iPhase, iAct, vBody.ver, vBody.model_dump()))
+
+
+@router.delete("/phases/{iPhase}/activities/{iAct}")
+def delete_activity(iPhase: int, iAct: int, vProject: dict = Depends(get_project_edit), vUser: dict = Depends(get_user)):
+    return res(1, tr("OK"), svc.delete_activity(get_db(), vUser, vProject, iPhase, iAct))

@@ -58,6 +58,9 @@ aSCHEMA = [
         _ix("IX_TXNFILES_FMESH_1", ["IPROJID", "VKIND", "IROWID"]),
     ]),
     ("TXNBLOBS", "IFILEID", "XFMBLOB_PK", False, []),
+    ("TXNPHASES", "IPHASEID", "XFMPHASE_PK", True, [
+        _ix("IX_TXNPHASES_FMESH_1", ["IPROJID", "DSTART"]),
+    ]),
     ("TXNEDITING", "VCLIENTID", "XFMEDITG_PK", False, [
         _ix("IX_TXNEDITING_FMESH_1", ["IPROJID", "DEXPIRES"]),
     ]),

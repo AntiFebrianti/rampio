@@ -1,0 +1,80 @@
+/* =========================
+   TIMELINE: kartu ringkasan, daftar fase, dan batang waktu (features/plan)
+   ========================= */
+.plan-cards { @apply grid grid-cols-2 gap-3 lg:grid-cols-5; }
+.plan-cards > :first-child { @apply max-lg:col-span-2; }
+.plan-card { @apply grid content-start gap-1 p-4 text-[13px]; }
+.plan-card > b { @apply text-2xl leading-tight; }
+.plan-card > b.is-text { @apply line-clamp-2 text-base leading-snug break-words; }
+.plan-meter { @apply relative my-1 block h-2 rounded-full bg-hover; }
+.plan-meter i { @apply block h-full rounded-full bg-(--p); }
+.plan-meter em { @apply absolute -top-1 h-4 w-0.5 -translate-x-1/2 bg-ink; }
+
+/* Warna status, dipakai batang, belah ketupat, dan keterangannya */
+.gantt .is-DONE, .gantt-legend .is-DONE { @apply [--s:var(--c-s-pass)]; }
+.gantt .is-PROGRESS, .gantt-legend .is-PROGRESS { @apply [--s:var(--c-s-wait)]; }
+.gantt .is-LATE, .gantt-legend .is-LATE { @apply [--s:var(--c-s-problem)]; }
+.gantt .is-UPCOMING, .gantt-legend .is-UPCOMING { @apply [--s:var(--c-s-none)]; }
+
+.gantt { @apply max-h-[calc(100dvh-150px)] overflow-auto rounded-2xl border border-grid bg-card; }
+.gantt-in { @apply w-max min-w-full; }
+.gantt.is-plain .gantt-in, .gantt.is-plain .gantt-side { @apply w-full; }
+.gantt-row { @apply flex border-b border-grid; }
+.gantt-in > .relative > :last-child > .gantt-row:last-child { @apply border-b-0; }
+.gantt-row.is-head { @apply sticky top-0 z-4 border-b-2 border-b-(--p) bg-tint text-[13px] font-bold text-tint-ink; }
+.is-head .gantt-side { @apply bg-tint; }
+.gantt-side { @apply sticky left-0 z-3 flex min-h-12 w-[390px] shrink-0 items-center gap-2.5 border-r-2 border-grid bg-card px-3 py-1.5; }
+.gantt-side.is-act { @apply pl-9; }
+.gantt-row.is-phase .gantt-side { @apply bg-hover; }
+.gantt-name { @apply grid min-w-0 flex-1; }
+.gantt-name button { @apply flex min-w-0 cursor-pointer items-center gap-1.5 text-left font-semibold break-words hover:text-primary hover:underline; }
+.gantt-name .icon { @apply size-3.5 shrink-0; }
+.gantt-name small { @apply text-xs text-muted; }
+.gantt-name small.text-danger { @apply text-danger; }
+.gantt-fold { @apply grid size-6 shrink-0 cursor-pointer place-items-center rounded-md text-muted hover:bg-card; }
+.gantt-fold[aria-expanded="false"] .icon { @apply -rotate-90; }
+.gantt-add { @apply grid size-8 shrink-0 cursor-pointer place-items-center rounded-lg text-primary hover:bg-primary-soft; }
+.gantt-check { @apply mx-0.5 size-5 shrink-0 cursor-pointer accent-(--c-s-pass) disabled:cursor-default; }
+.gantt-done { @apply ml-auto w-[76px] shrink-0 text-right; }
+.gantt-done.field-input { @apply h-9 min-h-9 px-2 text-left text-[13px]; }
+
+.gantt-lane { @apply relative shrink-0 grow; }
+.is-head .gantt-lane { @apply h-12; }
+.gantt-month { @apply absolute top-0 h-6 overflow-clip border-l border-tint-line px-1.5 leading-6 whitespace-nowrap; }
+.gantt-month span { @apply sticky left-[398px]; }
+.gantt-tick { @apply absolute top-6 h-6 border-l border-tint-line/50 text-center text-[11px] leading-6 font-normal; }
+.gantt-tick.is-today { @apply bg-(--p) font-bold text-(--p-ink); }
+.gantt-back { @apply pointer-events-none absolute inset-y-0 left-[390px]; }
+.gantt-back i { @apply absolute inset-y-0 bg-ink/4; }
+.gantt-back i.is-holiday { @apply bg-(--c-s-problem)/15; }
+.gantt-back b { @apply absolute inset-y-0 z-2 w-0 border-l-2; }
+.gantt-back .is-today { @apply border-danger; }
+.gantt-back .is-end { @apply border-dashed border-ink/50; }
+.gantt-bar { @apply absolute top-1/2 z-1 h-4 -translate-y-1/2 overflow-hidden rounded-md bg-[color-mix(in_srgb,var(--s)_35%,var(--c-card))]; }
+.gantt-bar.is-phase { @apply h-6; }
+.gantt-bar i { @apply block h-full bg-(--s); }
+.gantt-lane small { @apply absolute top-1/2 z-1 -translate-y-1/2 text-[11px] text-muted; }
+.gantt-mile { @apply absolute top-1/2 z-1 size-4 -translate-1/2 rotate-45 rounded-[3px] bg-(--s) ring-2 ring-card; }
+.gantt-legend { @apply flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px] text-muted; }
+.gantt-legend i { @apply mr-2 inline-block h-2.5 w-4 rounded-sm bg-(--s); }
+.gantt-legend .is-today { @apply h-3.5 w-0 rounded-none border-l-2 border-danger bg-transparent; }
+.gantt-legend .is-end { @apply h-3.5 w-0 rounded-none border-l-2 border-dashed border-ink/50 bg-transparent; }
+
+@variant max-md {
+  .gantt:not(.is-plain) .gantt-side { @apply w-[150px] px-2; }
+  .gantt:not(.is-plain) :is(.gantt-check, .gantt-done, .gantt-add) { @apply hidden; }
+  .gantt:not(.is-plain) .gantt-side.is-act { @apply pl-4; }
+  .gantt-back { @apply left-[150px]; }
+  .gantt-month span { @apply left-[158px]; }
+  .gantt.is-plain .gantt-side.is-act { @apply pl-6; }
+  .gantt-done.field-input { @apply h-11 text-base; }
+}
+
+.plan-form { @apply grid gap-4 md:grid-cols-2; }
+.plan-label { @apply font-semibold; }
+.plan-span { @apply grid grid-cols-2 gap-3 md:grid-cols-[1fr_110px_1fr]; }
+.plan-span > :nth-child(2) { @apply max-md:order-3; }
+.plan-off { @apply grid grid-cols-[1fr_1fr_auto] gap-2 md:grid-cols-[150px_150px_1fr_auto]; }
+.plan-off > :nth-child(3) { @apply max-md:order-4 max-md:col-span-3; }
+.plan-first { @apply grid grid-cols-[1fr_64px_auto] items-center gap-2 md:grid-cols-[1fr_80px_170px_auto]; }
+.plan-first > span { @apply text-[13px] max-md:order-4 max-md:col-span-3 max-md:-mt-1 max-md:mb-1; }

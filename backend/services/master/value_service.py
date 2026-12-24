@@ -13,6 +13,7 @@ from core.parallel import together
 from core.sequence import next_seq
 from core.timeutil import now_utc
 from services.master.node_service import clean_name, ensure_node, key_of
+from services.plan.plan_pic import count_pics, rename_pic
 from services.project import edit_log
 from services.record.kinds import aLEVELS, aTABLES, Kind, split_names, vLEVEL_FIELDS
 
@@ -159,6 +160,7 @@ def count_used(pDb, pProjectId: int) -> tuple[Counter, Counter]:
         for v in pDb[vTable.sCol].find({"IPROJID": pProjectId, "BACTIVE": "Y"}, dict.fromkeys(aNeeded, 1)):
             vPaths[tuple(v.get(vLEVEL_FIELDS[s].sDb) or "" for s in aLEVELS)] += 1
             vUsed.update({(sList, sName) for s, sList in vTable.vLists.items() for sName in _names(vTable.vFields[s], v)})
+    vUsed.update({("PIC", s): n for s, n in count_pics(pDb, pProjectId).items()})
     return vPaths, vUsed
 
 
@@ -200,6 +202,8 @@ def rename_value(pDb, pUser: dict, pProject: dict, pValueId: int, pName: str, pM
     for vTable in aTABLES:
         for vField in [vTable.vFields[s] for s, sList in vTable.vLists.items() if sList == vRow["VLIST"]]:
             _rename_in(pDb, iProject, vTable.sCol, vField, vRow["VVALUE"], sName)
+    if vRow["VLIST"] == "PIC":
+        rename_pic(pDb, iProject, vRow["VVALUE"], sName)
     edit_log.write_edit(pDb, iProject, pUser, "Master", vLABELS[vRow["VLIST"]], vRow["VVALUE"], sName)
 
 

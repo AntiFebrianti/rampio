@@ -127,6 +127,18 @@ vTEXT = {
     # Excel
     "XLS_BAD": ("File tidak bisa dibaca. Simpan sebagai .xlsx tanpa password, lalu coba lagi.", "The file cannot be read. Save it as .xlsx without a password, then try again."),
     "FEED_BIG": ("Isi log terlalu besar untuk sync otomatis. Pakai Export.", "This log is too large for automatic sync. Use Export."),
+    # Timeline
+    "PLAN_NONE": ("Buat rencana project dulu di menu Timeline", "Create the project plan first in the Timeline menu"),
+    "PLAN_NAME": ("Nama harus 1 sampai 100 karakter", "Name must be 1 to 100 characters"),
+    "PLAN_DATES": ("Tanggal selesai tidak boleh sebelum tanggal mulai", "The end date cannot be before the start date"),
+    "PLAN_LONG": ("Rentang tanggalnya terlalu panjang. Periksa tahunnya.", "The date range is too long. Check the year."),
+    "PLAN_LABEL": ("Label client hanya boleh huruf, angka, spasi, _ dan -, paling banyak 20 karakter", "The client label may only use letters, numbers, spaces, _ and -, up to 20 characters"),
+    "PLAN_WORKDAYS": ("Pilih minimal satu hari kerja", "Select at least one working day"),
+    "PLAN_HOLIDAY": ("Satu libur paling lama 60 hari", "One holiday can be at most 60 days"),
+    "PLAN_CHANGED": ("Baru saja diubah orang lain. Isian Anda belum disimpan. Tutup, lalu buka lagi untuk melihat yang terbaru.", "Someone else just changed this. Your entry is not saved. Close it and open it again to see the latest."),
+    "PLAN_FULL": ("Sudah mencapai batas {n}", "The limit of {n} has been reached"),
+    "PLAN_MISSING": ("Fase atau aktivitas ini sudah dihapus", "This phase or activity has been deleted"),
+    "PLAN_FROM_ACTS": ("Persen fase ini dihitung dari aktivitasnya", "This phase's percentage comes from its activities"),
     "XLS_BIG": ("File terlalu besar (batas {n} MB). Hapus gambar di dalamnya atau bagi menjadi beberapa file.", "The file is too large (limit {n} MB). Remove pictures or split it into several files."),
     "XLS_EMPTY": ("Tidak ada baris data di file ini", "This file has no data rows"),
     "IMP_DEFAULT": ("Nilai tetap belum benar: {s}", "The fixed value is not valid: {s}"),

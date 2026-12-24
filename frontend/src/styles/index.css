@@ -16,6 +16,7 @@
 @import "./table.css" layer(components);
 @import "./record.css" layer(components);
 @import "./master.css" layer(components);
+@import "./plan.css" layer(components);
 @import "./log.css" layer(components);
 @import "./excel.css" layer(components);
 @import "./files.css" layer(components);

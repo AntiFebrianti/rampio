@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react'
 // =========================
 // ROUTING UTAMA
 // Kode project ada di alamat (/p/MYF), jadi tiap tab browser jelas sedang bekerja di project mana.
@@ -17,6 +18,9 @@ import UsersPage from './features/users/UsersPage.jsx'
 import AppLayout from './shared/AppLayout.jsx'
 import RequireAuth, { RequireAdmin } from './shared/RequireAuth.jsx'
 
+// Dimuat saat dibuka saja, supaya halaman lain tetap ringan
+const TimelinePage = lazy(() => import('./features/plan/TimelinePage.jsx'))
+
 export default function App() {
   return (
     <>
@@ -32,6 +36,7 @@ export default function App() {
             <Route path="/" element={<ProjectsPage />} />
             <Route path="/p/:sCode" element={<ProjectLayout />}>
               <Route index element={<ProjectPage />} />
+              <Route path="timeline" element={<Suspense fallback={null}><TimelinePage /></Suspense>} />
               <Route path="log/:sLog" element={<RecordPage />} />
               <Route path="master" element={<MasterPage />} />
               <Route path="history" element={<HistoryPage />} />
