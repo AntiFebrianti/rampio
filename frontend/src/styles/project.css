@@ -17,6 +17,8 @@
 .props-menu a.active { @apply text-ink; background: color-mix(in srgb, var(--p) 14%, var(--c-card)); }
 .project-panel { @apply grid gap-4 p-5; }
 
+.date-range { @apply flex items-center gap-2 text-muted max-md:w-full; }
+.date-range .field-input { @apply min-w-0 flex-1 md:w-40 md:flex-none; }
 .edit-list { @apply grid; }
 .edit-item { @apply grid gap-0.5 border-t border-line px-5 py-3 first:border-t-0; }
 .edit-pager { @apply border-t border-line px-5 py-3; }
@@ -25,11 +27,13 @@
 .color-sample { @apply flex min-w-0 items-center gap-2.5 rounded-xl border-b-2 border-(--p) px-4 py-3; background: color-mix(in srgb, var(--p) 15%, var(--c-card)); }
 .color-dots { @apply flex flex-wrap gap-2.5; }
 .color-dots button { @apply size-9 cursor-pointer rounded-full border-3 border-card aria-pressed:outline-2 aria-pressed:outline-ink; }
-.color-slide { @apply grid grid-cols-[54px_1fr_34px] items-center gap-3; }
+.color-slide { @apply grid grid-cols-[54px_1fr_76px] items-center gap-3; }
+.color-hex { @apply flex items-center gap-3; }
+.color-hex > span { @apply w-[54px]; }
+.color-hex .field-input { @apply w-32; }
 /* Garis dan bulatannya digambar sendiri, karena bawaan browser berubah gelap untuk sebagian warna */
-.color-slide input { @apply h-11 w-full cursor-pointer appearance-none bg-transparent md:h-7; }
+.color-slide input[type="range"] { @apply h-11 w-full cursor-pointer appearance-none bg-transparent md:h-7; }
 .color-slide input::-webkit-slider-runnable-track { @apply h-1.5 rounded-full; background: linear-gradient(to right, var(--c-gray-bg), var(--c)); }
 .color-slide input::-moz-range-track { @apply h-1.5 rounded-full; background: linear-gradient(to right, var(--c-gray-bg), var(--c)); }
 .color-slide input::-webkit-slider-thumb { @apply -mt-[7px] size-5 appearance-none rounded-full border-3 border-card shadow-md; background: var(--c); }
 .color-slide input::-moz-range-thumb { @apply size-3.5 rounded-full border-3 border-card shadow-md; background: var(--c); }
-.color-slide span { @apply text-right text-muted; }

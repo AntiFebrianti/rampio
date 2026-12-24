@@ -17,6 +17,8 @@
 
 :root {
   color-scheme: light;
+  --p: var(--c-primary); /* di luar project; di dalam project diganti warna project */
+  --p-ink: var(--c-on-primary);
   --c-bg: #f7f8fa;
   --c-card: #ffffff;
   --c-ink: #111827;

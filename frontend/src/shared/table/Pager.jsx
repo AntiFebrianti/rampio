@@ -2,8 +2,9 @@
 import Icon from '../Icon.jsx'
 import { usePrefs } from '../PrefsContext.jsx'
 import { Button } from '../ui.jsx'
+import { aSIZES } from './useTable.js'
 
-export default function Pager({ vTable, aSizes = [10, 25, 50, 100] }) {
+export default function Pager({ vTable, aSizes = aSIZES }) {
   const { t } = usePrefs()
   const nLeft = vTable.nFound - vTable.iTo
   return (

@@ -1,6 +1,6 @@
 // =========================
-// RIWAYAT EDIT, nStart baris dulu. Diambil per halaman dari server.
-// sItem = ID skenario (kosong = seluruh project).
+// RIWAYAT SATU DATA (di dalam form), 3 baris dulu. Diambil per halaman dari server.
+// sItem = ID skenario. Riwayat seluruh project ada di features/projects/HistoryPage.jsx
 // =========================
 import { useEffect, useState } from 'react'
 import { apiFetch } from './api.service.js'
@@ -13,12 +13,12 @@ import useAction from './useAction.js'
 const aSIZES = [3, 10, 25, 50]
 const nMAX = 500 // batas server untuk satu pengambilan
 
-export default function EditHistory({ iProject, sItem = '', nStart = 3 }) {
+export default function EditHistory({ iProject, sItem }) {
   const { t } = usePrefs()
   const { sError, runLoad } = useAction()
   const [vData, setData] = useState(null)
   const [iPage, setPage] = useState(0)
-  const [nSize, setSize] = useState(nStart)
+  const [nSize, setSize] = useState(aSIZES[0])
   const [nMore, setMore] = useState(0)
   const iFrom = iPage * nSize
   const nLimit = Math.min(nMAX, nSize + nMore)
@@ -57,11 +57,11 @@ export default function EditHistory({ iProject, sItem = '', nStart = 3 }) {
           <div key={v.EditId} className="edit-item">
             <div className="edit-top">
               <span>
-                <b className="text-ink">{v.Field}</b> {!sItem && v.Id} {t('by', { name: v.User })}
+                <b className="text-ink">{v.Field}</b> {t('by', { name: v.User })}
               </span>
               <span>{formatDateTime(v.Time)}</span>
             </div>
-            <div className={`break-words whitespace-pre-line ${sItem ? '' : 'line-clamp-2'}`}>
+            <div className="break-words whitespace-pre-line">
               {v.OldValue && `${v.OldValue} → `}
               {v.NewValue || '–'}
             </div>

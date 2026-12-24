@@ -4,6 +4,7 @@
 # Yang lebih lama dihapus permanen: seketika saat durasi dipendekkan, dan paling banyak sekali sehari saat project dibuka.
 # =========================
 import calendar
+import re
 from datetime import datetime, timedelta
 
 from core.database import sCOL_EDITS, sCOL_PROJECTS
@@ -66,10 +67,32 @@ def write_edits(pDb, pProjectId: int, pUser: dict, pEdits: list[tuple], pVia: st
              lambda: pDb[sCOL_PROJECTS].update_one({"IPROJID": pProjectId}, {"$set": {"DLASTUSED": dNow}}))
 
 
-def list_edits(pDb, pProjectId: int, pItem: str | None = None, pOffset: int = 0, pLimit: int = 50) -> dict:
+vCOLUMNS = {"Time": "DLOGDT", "Id": "VITEMID", "Field": "VFIELD", "User": "VACTORNM"}  # yang bisa disaring atau diurutkan
+nCHOICES = 1000
+
+
+def _match(pProjectId: int, pFind: dict, pSkip: str = "") -> dict:
+    """pFind = {item, q, since, until, picks: {kolom: [nilai]}}. pSkip: kolom yang sedang dibuka filternya tidak ikut disaring."""
+    vFilter = {"IPROJID": pProjectId}
+    aAnd = [{"VITEMID": pFind["item"]}] if pFind.get("item") else []
+    aAnd += [{vCOLUMNS[s]: {"$in": a}} for s, a in pFind.get("picks", {}).items() if a and s != pSkip]
+    if pFind.get("since"):
+        aAnd.append({"DLOGDT": {"$gte": pFind["since"]}})
+    if pFind.get("until"):
+        aAnd.append({"DLOGDT": {"$lt": pFind["until"]}})
+    if (pFind.get("q") or "").strip():
+        vText = {"$regex": re.escape(pFind["q"].strip()), "$options": "i"}
+        aAnd.append({"$or": [{s: vText} for s in ("VITEMID", "VFIELD", "VOLDVAL", "VNEWVAL", "VACTORNM")]})
+    return {**vFilter, **({"$and": aAnd} if aAnd else {})}
+
+
+def list_edits(pDb, pProjectId: int, pFind: dict, pSort: str = "Time", pDesc: bool = True, pOffset: int = 0, pLimit: int = 50) -> dict:
     """Terbaru dulu, diambil per halaman supaya riwayat panjang tidak dikirim sekaligus."""
-    vFilter = {"IPROJID": pProjectId, **({"VITEMID": pItem} if pItem else {})}
-    aRows = pDb[sCOL_EDITS].find(vFilter).sort([("DLOGDT", -1), ("IEDITID", -1)]).skip(pOffset).limit(pLimit)
+    vFilter = _match(pProjectId, pFind)
+    aSort = [("DLOGDT", 1 if pSort == "Time" and not pDesc else -1), ("IEDITID", 1 if pSort == "Time" and not pDesc else -1)]
+    if pSort != "Time":
+        aSort.insert(0, (vCOLUMNS[pSort], -1 if pDesc else 1))
+    aRows = pDb[sCOL_EDITS].find(vFilter).sort(aSort).skip(pOffset).limit(pLimit)
     return {
         "Total": pDb[sCOL_EDITS].count_documents(vFilter),
         "Rows": [{
@@ -77,3 +100,14 @@ def list_edits(pDb, pProjectId: int, pItem: str | None = None, pOffset: int = 0,
             "Field": v["VFIELD"], "OldValue": v["VOLDVAL"], "NewValue": v["VNEWVAL"],
         } for v in aRows],
     }
+
+
+def list_choices(pDb, pProjectId: int, pFind: dict, pColumn: str) -> list:
+    """Pilihan filter satu kolom beserta jumlahnya: [[nilai, jumlah]]."""
+    aRows = pDb[sCOL_EDITS].aggregate([
+        {"$match": _match(pProjectId, pFind, pColumn)},
+        {"$group": {"_id": f"${vCOLUMNS[pColumn]}", "n": {"$sum": 1}}},
+        {"$sort": {"_id": 1}},
+        {"$limit": nCHOICES},
+    ])
+    return [[v["_id"], v["n"]] for v in aRows]

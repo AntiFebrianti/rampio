@@ -21,6 +21,23 @@
 .grid-table th.pin-0 { @apply px-3; }
 .grid-table th.pin-0, .grid-table th.pin-1, .grid-table th.pin-2 { @apply z-3; }
 
+/* Tabel seragam (DataTable.jsx). Di HP setiap baris menjadi kartu */
+.grid-table th.is-plain { @apply px-3 py-2.5; }
+.is-list { @apply max-h-none; }
+.is-list td { @apply max-w-96 px-3.5 py-2.5 align-middle; }
+.is-list .is-text { @apply min-w-40 break-words whitespace-pre-line align-top; }
+.is-list .is-top { @apply align-top whitespace-nowrap; }
+@variant max-md {
+  .is-list thead { @apply hidden; }
+  .is-list :is(table, tbody) { @apply block w-full; }
+  .is-list tr { @apply flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-(--g-line) p-4 last:border-b-0; }
+  .is-list td { @apply max-w-full border-0 bg-transparent p-0; }
+  .is-list tbody tr:hover td { @apply bg-transparent; }
+  .is-list :is(td:first-child, .is-wide) { @apply w-full; }
+  .is-list td:empty { @apply hidden; }
+  .is-list .is-before { @apply text-muted line-through; }
+}
+
 /* Berdampingan: nama field beku di kiri, ID beku di atas. Isinya tampil penuh, tidak dipotong */
 .is-side { @apply w-fit max-w-full; }
 .is-side .grid-table { @apply min-w-0; }

@@ -1,7 +1,7 @@
 // =========================
 // USER & AKSES (Admin). Dua sudut pandang: per user (project apa saja) dan per project (siapa saja).
 // =========================
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { apiFetch, apiPost, apiPut } from '../../shared/api.service.js'
 import { useAuth } from '../../shared/AuthContext.jsx'
 import Icon from '../../shared/Icon.jsx'
@@ -11,7 +11,6 @@ import { useProjects } from '../../shared/ProjectsContext.jsx'
 import { useToast } from '../../shared/ToastContext.jsx'
 import { Button, Notice } from '../../shared/ui.jsx'
 import useAction from '../../shared/useAction.js'
-import { matches } from './access.js'
 import AccessDialog from './AccessDialog.jsx'
 import NameDialog from './NameDialog.jsx'
 import OneTimeLink from './OneTimeLink.jsx'
@@ -20,12 +19,11 @@ import UserTable from './UserTable.jsx'
 
 export default function UsersPage() {
   const { t } = usePrefs()
-  const { vUser: vMe } = useAuth()
+  const { vUser: vMe, refresh } = useAuth()
   const { aProjects } = useProjects()
   const toast = useToast()
   const [aUsers, setUsers] = useState(null)
   const [bByProject, setByProject] = useState(false)
-  const [sFind, setFind] = useState('')
   const [vEdit, setEdit] = useState(null) // { vUser } atau { vProject } yang aksesnya sedang diatur
   const [sTeam, setTeam] = useState('')
   const [vName, setName] = useState(null) // { vUser } alias yang diubah, atau {} untuk label tim
@@ -58,8 +56,10 @@ export default function UsersPage() {
     })
 
   async function saveName(text, fix) {
-    if (vName.vUser) setUsers(await apiPut(`/users/${vName.vUser.UserId}/alias`, { text, fix }))
-    else setTeam((await apiPut('/users/team', { text, fix })).Label)
+    if (vName.vUser) {
+      setUsers(await apiPut(`/users/${vName.vUser.UserId}/alias`, { text, fix }))
+      if (vName.vUser.UserId === vMe.UserId) refresh() // inisial di kanan atas ikut alias
+    } else setTeam((await apiPut('/users/team', { text, fix })).Label)
     toast(t('savedWhat', { what: t(vName.vUser ? 'alias' : 'teamLabel') }))
   }
 
@@ -80,8 +80,14 @@ export default function UsersPage() {
     MEMBER: { sTitle: 'makeMemberTitle', sHint: 'makeMemberHint', sButton: 'makeMember' },
     REJECT: { sTitle: 'rejectTitle', sHint: 'rejectHint', sButton: vAsk.vUser.Status === 'ACTIVE' ? 'revoke' : 'reject' },
   }[vAsk.sKind]
-  const aMembers = aUsers?.filter((v) => v.Role !== 'ADMIN' && v.Status === 'ACTIVE') ?? []
-  const sSearch = t(bByProject ? 'findProject' : 'findUser')
+  const aMembers = useMemo(() => aUsers?.filter((v) => v.Role !== 'ADMIN' && v.Status === 'ACTIVE') ?? [], [aUsers])
+  const editProject = useCallback((vProject) => setEdit({ vProject }), [])
+  const vTeamButton = (
+    <Button sKind="plain" className="md:ml-auto" onClick={() => setName({})}>
+      <Icon sName="edit" />
+      {t('teamLabel')}: {sTeam || '-'}
+    </Button>
+  )
 
   return (
     <main className="page">
@@ -101,24 +107,23 @@ export default function UsersPage() {
       {(!aUsers || !aProjects) && !sError && <p className="text-muted">{t('loading')}</p>}
       {aUsers && aProjects && (
         <>
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div>
             <div className="segmented">
               {[false, true].map((b) => (
-                <button key={String(b)} type="button" aria-pressed={bByProject === b} onClick={() => { setByProject(b); setFind('') }}>
+                <button key={String(b)} type="button" aria-pressed={bByProject === b} onClick={() => setByProject(b)}>
                   {t(b ? 'byProject' : 'byUser')}
                 </button>
               ))}
             </div>
-            <input type="search" className="field-input md:w-72" placeholder={sSearch} aria-label={sSearch} value={sFind} onChange={(e) => setFind(e.target.value)} />
-            <Button sKind="plain" className="md:ml-auto" onClick={() => setName({})}>
-              <Icon sName="edit" />
-              {t('teamLabel')}: {sTeam || '-'}
-            </Button>
           </div>
           {bByProject ? (
-            <ProjectAccessTable aProjects={aProjects.filter((v) => matches(sFind, v.Name, v.Code))} aMembers={aMembers} onEdit={(vProject) => setEdit({ vProject })} />
+            <ProjectAccessTable aProjects={aProjects} aMembers={aMembers} onEdit={editProject}>
+              {vTeamButton}
+            </ProjectAccessTable>
           ) : (
-            <UserTable aUsers={aUsers.filter((v) => matches(sFind, v.DisplayName, v.Alias, v.Email, v.Username))} aProjects={aProjects} iMe={vMe?.UserId} sTeam={sTeam} onAlias={(vUser) => setName({ vUser })} onReset={setReset} onEdit={(vUser) => setEdit({ vUser })} onAsk={ask} />
+            <UserTable aUsers={aUsers} aProjects={aProjects} iMe={vMe?.UserId} sTeam={sTeam} onAlias={(vUser) => setName({ vUser })} onReset={setReset} onEdit={(vUser) => setEdit({ vUser })} onAsk={ask}>
+              {vTeamButton}
+            </UserTable>
           )}
         </>
       )}

@@ -17,6 +17,7 @@ import AliasForm from '../users/AliasForm.jsx'
 function MyAlias({ vUser }) {
   const { t } = usePrefs()
   const toast = useToast()
+  const { refresh } = useAuth()
   const { bBusy, sError, run, runLoad } = useAction()
   const [vNow, setNow] = useState(null) // { Alias, Team }
   const [sText, setText] = useState('')
@@ -37,6 +38,7 @@ function MyAlias({ vUser }) {
     run(async () => {
       await apiPut('/auth/alias', { text: sText.trim(), fix: bFix })
       setNow({ ...vNow, Alias: sText.trim() })
+      refresh() // inisial di kanan atas ikut alias
       toast(t('savedWhat', { what: `Alias ${sText.trim()}`.trim() }))
     })
   return (

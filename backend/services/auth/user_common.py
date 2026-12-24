@@ -23,6 +23,7 @@ def public_user(pUser: dict) -> dict:
         "UserId": pUser["IUSERID"],
         "Username": pUser["VUSERNAME"],
         "DisplayName": pUser["VDISPNAME"],
+        "Alias": pUser.get("VALIAS") or "",
         "Email": pUser["VEMAIL"],
         "Role": pUser["VROLE"],
         "Theme": pUser.get("VTHEME") or "LIGHT",

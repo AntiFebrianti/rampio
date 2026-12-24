@@ -1,56 +1,55 @@
 // Daftar project: siapa saja yang bisa membukanya. Admin tidak ditulis karena selalu bisa semua project.
+import { useMemo } from 'react'
 import { usePrefs } from '../../shared/PrefsContext.jsx'
+import DataTable from '../../shared/table/DataTable.jsx'
+import useTable from '../../shared/table/useTable.js'
 import { Button } from '../../shared/ui.jsx'
-import AccessChips from './AccessChips.jsx'
 import { colorStyle } from '../projects/color.js'
+import { vACCESS_TEXT } from './access.js'
+import AccessChips from './AccessChips.jsx'
 
-export default function ProjectAccessTable({ aProjects, aMembers, onEdit }) {
+export default function ProjectAccessTable({ aProjects, aMembers, onEdit, children }) {
   const { t } = usePrefs()
+  const aColumns = useMemo(() => {
+    const members = (p) => aMembers.filter((v) => v.Access[p.ProjectId])
+    const list = (p) => {
+      const a = members(p).map((v) => `${v.DisplayName} · ${vACCESS_TEXT[v.Access[p.ProjectId]]}`)
+      return a.length ? a : [t('onlyAdmin')]
+    }
+    return [
+      {
+        sKey: 'Project', sLabel: 'Project', get: (p) => p.Name, sClass: 'min-w-56',
+        render: (p) => (
+          <span className="user-name">
+            <span className="project-code" style={colorStyle(p.Color)}>
+              {p.Code}
+            </span>
+            {p.Name}
+          </span>
+        ),
+      },
+      { sKey: 'Code', bHidden: true, get: (p) => p.Code },
+      { sKey: 'Members', sLabel: t('members'), get: (p) => String(members(p).length), sClass: 'max-md:hidden' },
+      {
+        sKey: 'Access', sLabel: t('access'), get: (p) => list(p).join(', '), list, sClass: 'is-wide',
+        render: (p) => <AccessChips aItems={members(p).map((v) => ({ iId: v.UserId, sName: v.DisplayName, sShort: v.DisplayName, sAccess: v.Access[p.ProjectId] }))} sNone={t('onlyAdmin')} />,
+      },
+      {
+        sKey: 'Actions', sLabel: '', bPlain: true, get: () => '',
+        render: (p) => (
+          <span className="user-actions">
+            <Button bSmall sKind="plain" disabled={!aMembers.length} onClick={() => onEdit(p)}>
+              {t('setAccess')}
+            </Button>
+          </span>
+        ),
+      },
+    ]
+  }, [aMembers, onEdit, t])
+  const vTable = useTable(aProjects, aColumns)
   return (
-    <section className="card overflow-hidden">
-      <table className="table users">
-        <thead>
-          <tr>
-            <th>Project</th>
-            <th>{t('members')}</th>
-            <th>{t('access')}</th>
-            <th />
-          </tr>
-        </thead>
-        <tbody>
-          {aProjects.map((p) => {
-            const aItems = aMembers.filter((v) => v.Access[p.ProjectId]).map((v) => ({ iId: v.UserId, sName: v.DisplayName, sShort: v.DisplayName, sAccess: v.Access[p.ProjectId] }))
-            return (
-              <tr key={p.ProjectId}>
-                <td>
-                  <span className="user-name">
-                    <span className="project-code" style={colorStyle(p.Color)}>{p.Code}</span>
-                    {p.Name}
-                  </span>
-                </td>
-                <td className="max-md:hidden">{aItems.length}</td>
-                <td className="user-access">
-                  <AccessChips aItems={aItems} sNone={t('onlyAdmin')} />
-                </td>
-                <td>
-                  <span className="user-actions">
-                    <Button bSmall sKind="plain" disabled={!aMembers.length} onClick={() => onEdit(p)}>
-                      {t('setAccess')}
-                    </Button>
-                  </span>
-                </td>
-              </tr>
-            )
-          })}
-          {!aProjects.length && (
-            <tr>
-              <td colSpan={4} className="text-muted">
-                {t('noMatch')}
-              </td>
-            </tr>
-          )}
-        </tbody>
-      </table>
-    </section>
+    <DataTable vTable={vTable} aColumns={aColumns} rowKey={(p) => p.ProjectId} sSearch={t('findProject')}>
+      {children}
+    </DataTable>
   )
 }

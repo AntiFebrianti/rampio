@@ -9,7 +9,7 @@ import { keyOf } from './useTable.js'
 
 const nMAX = 200
 
-export default function FilterPopup({ sKey, vRect, aColumns, vTable, onColumn, onClose, renderValue }) {
+export default function FilterPopup({ sKey, vRect, aColumns, vTable, onColumn, onClose, renderValue = (_, s) => s }) {
   const { t } = usePrefs()
   const vBox = useRef(null)
   const [sFind, setFind] = useState('')
@@ -17,6 +17,12 @@ export default function FilterPopup({ sKey, vRect, aColumns, vTable, onColumn, o
   const aPicked = vTable.vFilters[sKey] ?? []
   const nDir = vTable.vSort?.sKey === sKey ? vTable.vSort.nDir : 0
   const aChoices = vTable.choices(sKey).filter(([s]) => s.toLowerCase().includes(sFind.trim().toLowerCase()))
+
+  // Tabel yang datanya di server mengambil pilihannya saat filter dibuka
+  const { load } = vTable
+  useEffect(() => {
+    if (!vColumn.bNoFilter) load?.(sKey)
+  }, [load, sKey, vColumn.bNoFilter])
 
   useEffect(() => {
     const key = (e) => e.key === 'Escape' && onClose()
@@ -67,17 +73,21 @@ export default function FilterPopup({ sKey, vRect, aColumns, vTable, onColumn, o
           </button>
         </div>
       )}
-      <input type="search" className="field-input" placeholder={t('findValue')} aria-label={t('findValue')} value={sFind} onChange={(e) => setFind(e.target.value)} />
-      <div className="filter-list">
-        {aChoices.slice(0, nMAX).map(([s, n]) => (
-          <label key={s} className="check">
-            <input type="checkbox" checked={isPicked(s)} onChange={() => toggle(s)} />
-            <span className="min-w-0 flex-1 break-words">{s ? renderValue(sKey, s.length > 90 ? `${s.slice(0, 90)}...` : s) : t('emptyValue')}</span>
-            <span className="text-muted">{n}</span>
-          </label>
-        ))}
-        {!aChoices.length && <p className="p-2 text-muted">{t('noValue')}</p>}
-      </div>
+      {!vColumn.bNoFilter && (
+        <>
+          <input type="search" className="field-input" placeholder={t('findValue')} aria-label={t('findValue')} value={sFind} onChange={(e) => setFind(e.target.value)} />
+          <div className="filter-list">
+            {aChoices.slice(0, nMAX).map(([s, n]) => (
+              <label key={s} className="check">
+                <input type="checkbox" checked={isPicked(s)} onChange={() => toggle(s)} />
+                <span className="min-w-0 flex-1 break-words">{s ? renderValue(sKey, s.length > 90 ? `${s.slice(0, 90)}...` : s) : t('emptyValue')}</span>
+                <span className="text-muted">{n}</span>
+              </label>
+            ))}
+            {!aChoices.length && <p className="p-2 text-muted">{t('noValue')}</p>}
+          </div>
+        </>
+      )}
     </div>,
     document.body,
   )

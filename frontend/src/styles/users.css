@@ -1,10 +1,10 @@
 /* =========================
-   USER & AKSES. Di HP tabel berubah menjadi kartu.
+   USER & AKSES. Bentuk tabelnya di table.css (is-list).
    ========================= */
 .avatar { @apply grid size-8 shrink-0 place-items-center rounded-full bg-primary-soft text-xs font-bold text-primary; }
 .user-name { @apply flex items-center gap-2.5 font-semibold; }
 .user-actions { @apply flex flex-wrap gap-2 md:flex-nowrap md:justify-end; }
-.user-pending { @apply bg-(--c-yellow-bg)/40; }
+.user-pending td { @apply bg-(--c-yellow-bg)/40; }
 .role-select { @apply w-auto min-w-28 font-semibold; }
 
 .access-list { @apply grid; }
@@ -18,12 +18,3 @@
 .access-pick .is-view[aria-checked="true"] { @apply bg-(--c-blue-bg) text-(--c-blue-ink); }
 .access-pick .is-edit[aria-checked="true"] { @apply bg-(--c-green-bg) text-(--c-green-ink); }
 .access-pick .is-manage[aria-checked="true"] { @apply bg-(--c-orange-bg) text-(--c-orange-ink); }
-
-@variant max-md {
-  .users thead { @apply hidden; }
-  .users, .users tbody { @apply block; }
-  .users tr { @apply flex flex-wrap items-center gap-x-3 gap-y-2.5 border-b border-line p-4 last:border-b-0; }
-  .users td { @apply border-0 p-0; }
-  .users td:first-child, .users .user-access { @apply w-full; }
-  .users td:empty { @apply hidden; }
-}

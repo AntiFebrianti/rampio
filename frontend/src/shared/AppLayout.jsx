@@ -33,7 +33,7 @@ export default function AppLayout() {
         <div className="navbar-side">
           <Toggles />
           <Menu
-            sAvatar={initials(vUser.DisplayName)}
+            sAvatar={initials(vUser)}
             sLabel={t('account')}
             vHead={
               <>

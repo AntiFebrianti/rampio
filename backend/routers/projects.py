@@ -1,6 +1,9 @@
 # =========================
 # ENDPOINT PROJECT (/api/projects)
 # =========================
+from datetime import datetime
+from typing import Literal
+
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, Field
 
@@ -55,7 +58,17 @@ def update_project(vBody: ProjectEditIn, vProject: dict = Depends(get_project), 
     return res(1, tr("OK"), svc.update_project(get_db(), vAdmin, vProject, vBody.name, vBody.keepMonths, vBody.confirm))
 
 
+def _find(item: str | None = Query(None, max_length=40), q: str = Query("", max_length=100), since: datetime | None = None, until: datetime | None = None,
+          Id: list[str] = Query([], max_length=200), Field: list[str] = Query([], max_length=200), User: list[str] = Query([], max_length=200)) -> dict:
+    return {"item": item, "q": q, "since": since, "until": until, "picks": {"Id": Id, "Field": Field, "User": User}}
+
+
 @router.get("/{iProject}/edits")
-def list_edits(item: str | None = Query(None, max_length=40), offset: int = Query(0, ge=0), limit: int = Query(50, ge=1, le=500),
-               vProject: dict = Depends(get_project)):
-    return res(1, tr("OK"), edit_log.list_edits(get_db(), vProject["IPROJID"], item, offset, limit))
+def list_edits(sort: Literal["Time", "Id", "Field", "User"] = "Time", desc: bool = True, offset: int = Query(0, ge=0, le=10**9), limit: int = Query(50, ge=1, le=500),
+               vFind: dict = Depends(_find), vProject: dict = Depends(get_project)):
+    return res(1, tr("OK"), edit_log.list_edits(get_db(), vProject["IPROJID"], vFind, sort, desc, offset, limit))
+
+
+@router.get("/{iProject}/edits/choices")
+def list_edit_choices(column: Literal["Id", "Field", "User"], vFind: dict = Depends(_find), vProject: dict = Depends(get_project)):
+    return res(1, tr("OK"), edit_log.list_choices(get_db(), vProject["IPROJID"], vFind, column))

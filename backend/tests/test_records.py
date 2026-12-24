@@ -115,6 +115,30 @@ def test_history_is_paged(vAdmin, fnProject, fnAdd):
     assert vAdmin.get(f"{sUrl}?limit=501").status_code == 422
 
 
+def test_history_search_filter_sort(vAdmin, fnProject, fnMember, fnAdd):
+    iProject, iOther = fnProject("ONE"), fnProject("TWO")
+    _, vSari = fnMember("sari", iProject)
+    vRow = fnAdd(iProject, Title="Harga (50%)")["Row"]
+    data(edit(vSari, iProject, vRow, Title="Login"))
+    fnAdd(iOther, Title="Rahasia")
+    sUrl = f"/api/projects/{iProject}/edits"
+    fnGet = lambda s, sPath="": data(vAdmin.get(f"{sUrl}{sPath}?{s}"))
+    assert fnGet("")["Total"] == 3
+    assert fnGet("q=(50%25)")["Total"] == 2 and fnGet("q=.*")["Total"] == 0  # tanda khusus dibaca apa adanya
+    assert fnGet("q=rahasia")["Total"] == 0  # project lain tidak ikut tercari
+    assert fnGet("q=LOGIN")["Rows"][0]["NewValue"] == "Login"
+    sField = fnGet("q=login")["Rows"][0]["Field"]
+    assert fnGet(f"Field={sField}")["Total"] == 1 and fnGet(f"Field={sField}&Field=Created")["Total"] == 3
+    assert dict(fnGet("column=Field", "/choices")) == {"Created": 2, sField: 1}
+    assert dict(fnGet("column=Field&Field=Created", "/choices")) == {"Created": 2, sField: 1}
+    assert len(fnGet("column=User", "/choices")) == 2
+    assert [v["NewValue"] for v in fnGet("desc=false")["Rows"]][-1] == "Login"
+    assert fnGet("sort=Field&desc=false")["Rows"][0]["Field"] == "Created"
+    assert fnGet("since=2999-01-01T00:00:00Z")["Total"] == 0 and fnGet("until=2999-01-01T00:00:00Z")["Total"] == 3
+    assert vAdmin.get(f"{sUrl}?sort=VPASS").status_code == 422 and vAdmin.get(f"{sUrl}/choices?column=OldValue").status_code == 422
+    assert vSari.get(f"/api/projects/{iOther}/edits/choices?column=User").status_code == 404
+
+
 def test_two_people_do_not_overwrite(vAdmin, fnProject, fnMember, fnAdd):
     iProject = fnProject("ONE")
     _, vSari = fnMember("sari", iProject)

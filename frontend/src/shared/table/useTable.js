@@ -1,13 +1,25 @@
 // =========================
 // PENCARIAN, FILTER, URUTAN, DAN HALAMAN untuk semua tabel data.
-// aColumns = [{ sKey, sLabel, get(baris) -> teks, aOrder? }]. aOrder dipakai untuk nilai yang punya urutan sendiri (Critical, High, ...).
+// aColumns = [{ sKey, sLabel, get(baris) -> teks, aOrder?, list? }]. aOrder dipakai untuk nilai yang punya urutan sendiri (Critical, High, ...).
+// list(baris) -> beberapa nilai, untuk kolom yang isinya lebih dari satu (misalnya akses ke beberapa project).
 // =========================
 import { useDeferredValue, useMemo, useState } from 'react'
+import { readLocal, writeLocal } from '../storage.js'
 
 const vCollator = new Intl.Collator('id', { numeric: true, sensitivity: 'base' }) // satu untuk semua: jauh lebih cepat daripada localeCompare
 const reNUMBER = /^\d+(\.\d+)?$/
 // Angka dibandingkan sebagai angka, supaya 0.25 ada sebelum 0.5. ID dan teks lain memakai urutan abjad yang mengenal nomor.
 const compare = (a, b) => (reNUMBER.test(a) && reNUMBER.test(b) ? Number(a) - Number(b) : vCollator.compare(a, b))
+
+const valuesOf = (pColumn, pRow) => pColumn.list?.(pRow) ?? [pColumn.get(pRow)]
+
+// Jumlah baris per halaman: 10 dulu, lalu pilihan terakhir di perangkat ini. Sama untuk semua tabel.
+export const aSIZES = [10, 25, 50, 100]
+export function usePageSize() {
+  const nSaved = Number(readLocal('DFM_ROWS'))
+  const [nSize, setSize] = useState(aSIZES.includes(nSaved) ? nSaved : aSIZES[0])
+  return [nSize, (n) => { setSize(n); writeLocal('DFM_ROWS', String(n)) }]
+}
 
 // Huruf besar/kecil dan spasi ganda dianggap sama: BUTTON = Button = bUTton
 export const keyOf = (s) => s.trim().replace(/\s+/g, ' ').toLowerCase()
@@ -34,7 +46,7 @@ export default function useTable(aRows, aColumns) {
   const [vFilters, setFilters] = useState({}) // { kolom: [nilai] }
   const [vSort, setSort] = useState(null) // { sKey, nDir }
   const [nPage, setPage] = useState(0)
-  const [nSize, setSizeValue] = useState(25)
+  const [nSize, setSizeValue] = usePageSize()
   const [nMore, setMore] = useState(0)
 
   // Pencarian ditunda sedikit supaya mengetik tetap lancar, dan teks tiap baris hanya disusun sekali
@@ -47,7 +59,7 @@ export default function useTable(aRows, aColumns) {
     const aActive = aColumns.filter((c) => vFilters[c.sKey]?.length)
     const vPicked = Object.fromEntries(aActive.map((c) => [c.sKey, new Set(vFilters[c.sKey].map(keyOf))]))
     return (pRow, pSkip) =>
-      aActive.every((c) => c.sKey === pSkip || vPicked[c.sKey].has(keyOf(c.get(pRow)))) &&
+      aActive.every((c) => c.sKey === pSkip || valuesOf(c, pRow).some((s) => vPicked[c.sKey].has(keyOf(s)))) &&
       (!sFind || vTexts.get(pRow).includes(sFind))
   }, [aColumns, vFilters, sLater, vTexts])
 
@@ -89,7 +101,7 @@ export default function useTable(aRows, aColumns) {
     // Pilihan filter satu kolom beserta jumlah barisnya
     choices: (sKey) => {
       const vColumn = aColumns.find((c) => c.sKey === sKey)
-      const aFoundValues = groupValues(aRows.filter((v) => matches(v, sKey)).map((v) => vColumn.get(v)))
+      const aFoundValues = groupValues(aRows.filter((v) => matches(v, sKey)).flatMap((v) => valuesOf(vColumn, v)))
       const vHave = new Set(aFoundValues.map(([s]) => keyOf(s)))
       const aGone = (vFilters[sKey] ?? []).filter((s) => !vHave.has(keyOf(s))).map((s) => [s, 0]) // yang tercentang tetap terlihat
       return [...aFoundValues, ...aGone].sort(([a], [b]) => compareValues(vColumn, a, b))
