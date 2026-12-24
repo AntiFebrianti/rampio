@@ -38,13 +38,15 @@ def test_period_uses_the_record_of_that_night(vRep, vAdmin, vDb):
     assert vNow["RecordDay"] == "" and vNow["Before"] is None and not vNow["NoRecord"] and vNow["Plan"]["Today"] == "2027-01-13"  # dibuat pada hari meeting
     fnDay("2027-02-20")
     vNone = data(vAdmin.get(sUrl + sGET))
-    assert vNone["NoRecord"] and vNone["Plan"]["Today"] == "2027-02-20"  # tidak ada catatannya: persen dan rencana sama-sama hari ini
+    assert vNone["FirstRecord"] == "" and vNone["NoRecord"] and vNone["Plan"]["Today"] == "2027-02-20"  # tidak ada catatannya: persen dan rencana sama-sama hari ini
     for sDay, n in (("2027-01-05", 10), ("2027-01-11", 33), ("2027-01-30", 80)):
         vDb[sCOL_DAILY].insert_one({"VDAYCD": f"{iOne}-{sDay}", "IPROJID": iOne, "DDAY": sDay, "IDONE": n, "IPLAN": n + 7, "OPHASES": {str(v["SIT"]): n}})
     vOld = data(vAdmin.get(sUrl + sGET))
     vPhase = next(p for p in vOld["Plan"]["Phases"] if p["PhaseId"] == v["SIT"])
     assert (vOld["Before"], vOld["RecordDay"], vOld["NoRecord"]) == (10, "2027-01-11", False)
     assert (vOld["Plan"]["Summary"]["Progress"], vOld["Plan"]["Summary"]["Planned"], vPhase["Progress"], vOld["Plan"]["Today"]) == (33, 40, 33, "2027-01-13")
+    vEarly = data(vAdmin.get(f"{sUrl}/data?type=WEEKLY&from=2026-12-01&to=2026-12-07"))
+    assert vEarly["NoRecord"] and vEarly["FirstRecord"] == "2027-01-05"
     for s in ("type=WEEKLY&from=2027-01-12&to=2027-01-06", "type=HOURLY&from=2027-01-06&to=2027-01-12", "type=CUSTOM&from=2020-01-06&to=2027-01-12"):
         assert code(vAdmin.get(f"{sUrl}/data?{s}")) == "REP_PERIOD"
 

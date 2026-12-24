@@ -40,6 +40,12 @@ def _record(pDb, pProject: dict, pDay: date) -> int:
     return 1
 
 
+def first_day(pDb, pProjectId: int) -> str:
+    """Catatan paling awal project ini. '' = belum ada."""
+    v = next(iter(pDb[sCOL_DAILY].find({"IPROJID": pProjectId}, {"DDAY": 1}).sort("DDAY", 1).limit(1)), None)
+    return v["DDAY"] if v else ""
+
+
 def progress_at(pDb, pProjectId: int, pDay: str) -> dict | None:
     """Catatan pada hari itu, atau yang terakhir sebelumnya (misalnya Vercel melewatkan satu malam)."""
     v = next(iter(pDb[sCOL_DAILY].find({"IPROJID": pProjectId, "DDAY": {"$lte": pDay}}).sort("DDAY", -1).limit(1)), None)

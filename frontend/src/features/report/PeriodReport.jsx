@@ -45,6 +45,7 @@ export default function PeriodReport({ sPath, vData, vInfo, setInfo, vProject, o
   const setOption = (vNew) => change((v) => ({ ...v, Options: { ...v.Options, ...vNew } }))
 
   const nRev = vData.Sent.length
+  const bBefore = vData.To < vData.Plan.Settings.Start
   const vLater = useDeferredValue(vContent) // mengetik tetap lancar walaupun slide-nya banyak
   const vArgs = { vData, vProject, vImages: vInfo.Images, nMeetingDay: vInfo.MeetingDay, sNow: vInfo.Today, nRev }
   const make = (v) => periodSlides({ ...vArgs, vContent: v })
@@ -94,8 +95,8 @@ export default function PeriodReport({ sPath, vData, vInfo, setInfo, vProject, o
       <Notice>{sError}</Notice>
       <LateNotice vPlan={vData.Plan} />
       {nRev > 0 && <Notice sType="info">{t('repAlready', { name: vData.Sent.at(-1).SentBy, time: formatDateTime(vData.Sent.at(-1).SentAt), n: nRev })}</Notice>}
-      {vData.To < vData.Plan.Settings.Start && <Notice sType="warn">{t('repBefore', { date: shortDate(vData.Plan.Settings.Start, sLang, true) })}</Notice>}
-      {vData.NoRecord && <Notice sType="warn">{t('repNoRecord')}</Notice>}
+      {bBefore && <Notice sType="warn">{t('repBefore', { date: shortDate(vData.Plan.Settings.Start, sLang, true) })}</Notice>}
+      {vData.NoRecord && !bBefore && <Notice sType="warn">{vData.FirstRecord ? t('repNoRecord', { date: shortDate(vData.FirstRecord, sLang, true) }) : t('repNoRecordYet')}</Notice>}
       {vData.RecordDay && <Notice sType="info">{t('repRecord', { date: shortDate(vData.RecordDay, sLang, true) })}</Notice>}
       {!vData.Plan.Settings.Client && <Notice sType="warn">{t('noClient')}</Notice>}
 

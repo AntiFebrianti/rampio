@@ -103,6 +103,7 @@ def build(pDb, pProject: dict, pType: str, pFrom: date, pTo: date) -> dict:
     # supaya persen dan rencananya selalu dari hari yang sama
     sNext = (pTo + timedelta(days=1)).isoformat()
     vRecord = plan_daily.progress_at(pDb, pProject["IPROJID"], vKey["DTO"]) if sNext < sToday else None
+    bNone = sNext < sToday and not vRecord
     sDay = sNext if vRecord else sToday
     vPlan = get_plan(pDb, pProject, sDay)
     vBefore = plan_daily.progress_at(pDb, pProject["IPROJID"], (pFrom - timedelta(days=1)).isoformat())
@@ -112,7 +113,7 @@ def build(pDb, pProject: dict, pType: str, pFrom: date, pTo: date) -> dict:
     vDraft = pDb[sCOL_REPORTS].find_one({**vWhere, "IREV": nDRAFT})
     aSent = list(pDb[sCOL_REPORTS].find({**vWhere, "IREV": {"$gt": nDRAFT}}, {"BSLIDES": 0, "OCONTENT": 0}).sort("IREV", 1))
     return {"Type": pType, "From": vKey["DFROM"], "To": vKey["DTO"], "Plan": vPlan, "Before": vBefore["Progress"] if vBefore else None, "BeforeDay": vBefore["Day"] if vBefore else "",
-            "RecordDay": vRecord["Day"] if vRecord else "", "NoRecord": sNext < sToday and not vRecord, "Risks": _risks(pDb, pProject, vKey["DTO"]),
+            "RecordDay": vRecord["Day"] if vRecord else "", "NoRecord": bNone, "FirstRecord": plan_daily.first_day(pDb, pProject["IPROJID"]) if bNone else "", "Risks": _risks(pDb, pProject, vKey["DTO"]),
             "Content": vDraft["OCONTENT"] if vDraft else None, "Ver": vDraft["IVER"] if vDraft else 0, "DraftBy": vDraft["VEDITOR"] if vDraft else "", "Sent": [_res(v) for v in aSent]}
 
 

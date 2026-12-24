@@ -108,6 +108,7 @@ export default function ReportSettings({ vProject }) {
           <div key={s} className="grid gap-4 border-t border-line pt-4">
             <h3 className="font-bold">Template {sTemplate}</h3>
             {picture(`COVER_${s}`, `${t('repUseCOVER')} ${sTemplate}`, t(`repCover${s}`), bAdmin)}
+            {picture(`END_${s}`, `${t('repUseEND')} ${sTemplate}`, t('repEndHint'), bAdmin)}
             {picture(`PAGE_${s}`, `${t('repUsePAGE')} ${sTemplate}`, t('repUsePAGEHint'), bAdmin)}
           </div>
         ))}

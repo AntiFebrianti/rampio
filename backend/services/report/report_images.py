@@ -1,6 +1,6 @@
 # =========================
 # LOGO DAN LATAR LAPORAN (MYDFMESH_TXNREPIMGS). Kecil karena sudah dikecilkan browser, jadi disimpan di database dan ikut cadangan.
-#   TEAM = logo tim    COVER_<template> = foto sampul    PAGE_<template> = latar halaman isi. Satu untuk semua project (IPROJID 0), hanya Admin
+#   TEAM = logo tim    COVER_<template> = foto sampul    END_<template> = foto penutup (Thank You)    PAGE_<template> = latar halaman isi. Satu untuk semua project (IPROJID 0), hanya Admin
 #   CLIENT = logo client, milik satu project (Manage)
 # Isi satu nomor gambar tidak pernah berubah. Mengganti logo membuat nomor baru, jadi laporan yang sudah terkirim tetap memakai logo lamanya.
 # =========================
@@ -14,7 +14,7 @@ from services.file.image_type import image_type
 from services.project import edit_log
 
 aTEMPLATES = ("MODERN", "PHOTO", "PLAIN")  # sama dengan themes.js
-vLABELS = {"TEAM": "Team Logo", "CLIENT": "Client Logo", **{f"COVER_{s}": f"Cover Photo {s.capitalize()}" for s in aTEMPLATES}, **{f"PAGE_{s}": f"Page Background {s.capitalize()}" for s in aTEMPLATES}}
+vLABELS = {"TEAM": "Team Logo", "CLIENT": "Client Logo", **{f"COVER_{s}": f"Cover Photo {s.capitalize()}" for s in aTEMPLATES}, **{f"END_{s}": f"Closing Photo {s.capitalize()}" for s in aTEMPLATES}, **{f"PAGE_{s}": f"Page Background {s.capitalize()}" for s in aTEMPLATES}}
 nMAX_BYTES = 900 * 1024
 nALL = 0
 

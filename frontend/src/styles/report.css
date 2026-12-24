@@ -7,8 +7,8 @@
 .report-present .report-slide { @apply h-auto max-h-dvh w-[min(100vw,177.78dvh)] rounded-none border-0; }
 .report-exit { @apply absolute top-3 right-3 opacity-0 transition-opacity focus-within:opacity-100 hover:opacity-100 pointer-coarse:opacity-100; }
 /* Laporan berkala: jenis, periode, lalu isian di kiri dan slide di kanan */
-.report-tabs { @apply flex gap-1 overflow-x-auto border-b border-line; }
-.report-tabs button { @apply -mb-px min-h-11 shrink-0 cursor-pointer border-b-2 border-transparent px-3 font-semibold text-muted hover:text-ink aria-pressed:border-(--p) aria-pressed:text-ink; }
+.report-tabs { @apply flex gap-1 overflow-x-auto overflow-y-hidden border-b border-line; }
+.report-tabs button { @apply min-h-11 shrink-0 cursor-pointer border-b-2 border-transparent px-3 font-semibold text-muted hover:text-ink aria-pressed:border-(--p) aria-pressed:text-ink; }
 .report-period { @apply flex flex-wrap items-end gap-x-4 gap-y-3; }
 .report-period > .field { @apply w-full sm:w-52; }
 .report-period > p { @apply pb-2; }

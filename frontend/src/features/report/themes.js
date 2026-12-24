@@ -1,7 +1,7 @@
 // =========================
 // 3 TEMPLATE LAPORAN. Yang berbeda hanya warna, sampul, bingkai halaman, dan penutup. Isi halamannya sama (periodSlides.js).
 //   MODERN = navy dengan bentuk warna, garis fase di setiap halaman    PHOTO = sampul foto, judul biru, tabel biru    PLAIN = putih, hemat tinta
-// Semua template bisa memakai foto sampul dan latar halaman sendiri (Properties > Report). Kosong = desain bawaannya.
+// Semua template bisa memakai foto sampul, foto penutup, dan latar halaman sendiri (Properties > Report). Kosong = desain bawaannya.
 // =========================
 import { circle, image, line, nH, nW, para, pie, rect, text, widthOf, wrap } from './canvas.js'
 
@@ -125,7 +125,7 @@ const vMODERN = {
   },
   thanks(vCtx) {
     const a = [rect(0, 0, nW, nH, sNAVY)]
-    if (vCtx.vImages.COVER) navyPhoto(a, vCtx.vImages.COVER)
+    if (vCtx.vImages.END) navyPhoto(a, vCtx.vImages.END)
     else tiles(a, 0, 380, [[['#18264d', '#17b890', 'TL'], ['#2f5bea', '#8ea6ff', 'BR'], ['#142145', '#f2a33a', 'BL']]])
     a.push(text(54, 60, 560, 76, 'Thank You', { size: 62, bold: true, color: '#ffffff' }))
     logo(a, vCtx.vImages.TEAM, 56, 176, 200, 44, 'left', true)
@@ -164,7 +164,7 @@ const vPHOTO = {
   },
   thanks(vCtx) {
     const a = [rect(0, 0, nW, nH, '#1c2430')]
-    cover(a, vCtx.vImages.COVER)
+    cover(a, vCtx.vImages.END)
     a.push(rect(0, 0, nW, nH, '#0b0f17', 0, { alpha: 0.72 }), rect(0, 0, 455, nH, '#000000'))
     a.push(text(56, 56, 390, 70, 'Thank You', { size: 54, bold: true, color: '#ffffff' }))
     logo(a, vCtx.vImages.TEAM, 56, 446, 200, 44, 'left', true)
@@ -204,6 +204,7 @@ const vPLAIN = {
   },
   thanks(vCtx) {
     const a = [rect(0, 0, nW, nH, '#ffffff'), text(54, 60, 600, 70, 'Thank You', { size: 52, bold: true, color: '#1b1f27' }), line(56, 140, 904, 140, '#1b1f27', 2)]
+    if (vCtx.vImages.END) a.push(image(56, 172, 396, 222.75, vCtx.vImages.END.ImageId))
     logo(a, vCtx.vImages.TEAM, 56, 440, 200, 44, 'left')
     quote(a, vCtx, 484, 230, 420, { ink: '#1b1f27', line: '#b9c0cc' }, '#4b5563')
     return a
