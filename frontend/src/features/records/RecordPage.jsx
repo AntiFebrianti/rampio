@@ -194,6 +194,7 @@ function LogPage({ vLog }) {
               aRows={aRows}
               vTable={vTable}
               bEdit={bEdit}
+              bManage={vProject.Access === 'MANAGE'}
               getOptions={getOptions}
               onImported={() => {
                 vData.load()

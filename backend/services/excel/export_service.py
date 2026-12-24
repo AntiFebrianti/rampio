@@ -46,7 +46,7 @@ def _put(pCell, pType: str, pValue: str) -> None:
             pCell.hyperlink = pValue
 
 
-def _auto(pKind: Kind, pProject: dict) -> list[tuple[str, str, object]]:
+def auto_columns(pKind: Kind, pProject: dict) -> list[tuple[str, str, object]]:
     """Kolom yang dihitung website: (judul, jenis, isi)."""
     def rounds(v: dict) -> str:
         bUsed = v["VSTATUS"] == "FAILED" if pKind.bTest else v["VSTATUS"] not in ("OPEN", "CLOSED")
@@ -115,7 +115,7 @@ def _data_sheet(pBook: Workbook, pLists: _Lists, pName: str, pTitle: str, pNote:
     vSheet = pBook.create_sheet(pName)
     aKeys = [s for s in ordered_fields(pKind)
              if s not in pKind.aHidden or (pAll and any(v.get(pKind.vFields[s].sDb) for v in pRows))]  # cadangan: field tersembunyi yang berisi tetap ikut
-    aAuto = _auto(pKind, pProject) if pRows else []
+    aAuto = auto_columns(pKind, pProject) if pRows else []
     aHeads = [id_label(pKind), *(pKind.vFields[s].sLabel + (" *" if s in pKind.aRequired else "") for s in aKeys), *(a[0] for a in aAuto), sSTAMP_LABEL]
     aBands = ["Details", *_bands(pKind, aKeys), *["Automatic"] * (len(aAuto) + 1)]
     aTypes = ["LINE", *(pKind.vFields[s].sType for s in aKeys), *(a[1] for a in aAuto), "LINE"]
@@ -246,7 +246,7 @@ def _build(pDb, pProject: dict, pLogs: list[tuple[dict, list[dict]]], pAll: bool
 # =========================
 # TIGA MACAM FILE
 # =========================
-def _rows(pDb, pProject: dict, pKind: Kind, pIds: list[int] | None = None) -> list[dict]:
+def rows_of(pDb, pProject: dict, pKind: Kind, pIds: list[int] | None = None) -> list[dict]:
     vFind = {"IPROJID": pProject["IPROJID"], "VKIND": pKind.sKind, "BACTIVE": "Y"}
     if pIds:
         vFind[pKind.sIdDb] = {"$in": pIds}
@@ -264,13 +264,13 @@ def _file_name(pProject: dict, pLog: str) -> str:
 
 
 def export_log(pDb, pUser: dict, pProject: dict, pLog: dict, pIds: list[int]) -> tuple[str, bytes]:
-    aRows = _rows(pDb, pProject, kind_of(pLog), pIds)
+    aRows = rows_of(pDb, pProject, kind_of(pLog), pIds)
     write_audit(pDb, pUser["IUSERID"], "EXPORTED", "PROJECT", pProject["IPROJID"], {"Log": pLog["VLOGCD"], "Rows": len(aRows)})
     return _file_name(pProject, pLog["VLOGNM"]), _build(pDb, pProject, [(pLog, aRows)])
 
 
 def export_project(pDb, pUser: dict, pProject: dict) -> tuple[str, bytes]:
-    aLogs = [(v, _rows(pDb, pProject, kind_of(v))) for v in pDb[sCOL_LOGS].find({"IPROJID": pProject["IPROJID"]}).sort("ILOGID", 1)]
+    aLogs = [(v, rows_of(pDb, pProject, kind_of(v))) for v in pDb[sCOL_LOGS].find({"IPROJID": pProject["IPROJID"]}).sort("ILOGID", 1)]
     write_audit(pDb, pUser["IUSERID"], "EXPORTED", "PROJECT", pProject["IPROJID"], {"Log": "ALL", "Rows": sum(len(a) for _, a in aLogs)})
     return _file_name(pProject, "All Logs"), _build(pDb, pProject, aLogs, True)
 

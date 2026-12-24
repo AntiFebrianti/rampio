@@ -77,6 +77,13 @@ Dua project dari repo yang sama: API (Root Directory `backend`) dan website (Roo
 - `scripts.reset_data` menghapus project beserta gambarnya, di online, laptop, atau keduanya. Akun tetap ada.
 - Setelah online, data laptop dan data online terpisah. Gambar di Cloudinary dipakai bersama untuk project yang disalin, jadi menghapus gambar di satu tempat menghilangkannya di keduanya.
 
+## Sync otomatis ke Excel atau Google Sheets
+
+Halaman log > **Excel > Sync otomatis** (Admin dan Manage). Satu arah: website ke Excel. Langkah pemasangannya ada di dialog itu.
+
+- Link-nya berupa CSV (`/api/data/...`) yang terbuka tanpa login, jadi perlakukan seperti password. **Ganti link** atau **Matikan sync** berlaku seketika.
+- Kuncinya dihitung dari `JWT_SECRET_KEY`, sama seperti link client.
+
 ## Link client
 
 Overview project > **Link client > Buat link** (Admin dan Manage). Client membuka link, mengetik nama, lalu hanya melihat log yang dipilih.

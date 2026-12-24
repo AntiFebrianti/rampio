@@ -17,7 +17,7 @@ from core.i18n import norm_lang, tr, vLangCtx
 from core.response import res
 from core.security import sCOOKIE_SESSION, session_cookie
 from core.settings import get_settings, sNAME
-from routers import auth, excel, files, guest, health, links, logs, master, projects, records, users
+from routers import auth, excel, feed, files, guest, health, links, logs, master, projects, records, users
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s | %(name)s | %(message)s")
 vLog = logging.getLogger("mydfmesh")
@@ -92,7 +92,8 @@ def create_app() -> FastAPI:
         allow_headers=["Content-Type", "X-DFM-Client", "X-DFM-Lang"],
     )
 
-    for vRouter in (health, auth, projects, users, logs, master, records, excel, files, links, guest):
+    # feed sebelum records: DELETE .../feed jangan terbaca sebagai menghapus data bernomor "feed"
+    for vRouter in (health, auth, projects, users, logs, master, feed, records, excel, files, links, guest):
         vApp.include_router(vRouter.router)
     return vApp
 

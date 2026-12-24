@@ -23,3 +23,6 @@
 
 .pairs { @apply grid gap-2.5 rounded-xl border border-line p-3.5; }
 .pair { @apply grid items-center gap-2 md:grid-cols-[1fr_260px]; }
+
+.feed-code { @apply h-auto resize-y font-mono text-[13px] break-all; }
+.feed-steps { @apply grid list-decimal gap-1.5 pl-5; }

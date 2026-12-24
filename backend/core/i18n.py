@@ -125,6 +125,7 @@ vTEXT = {
     "FILE_DELETE": ("Anda hanya bisa menghapus gambar yang Anda unggah sendiri", "You can only delete pictures you uploaded"),
     # Excel
     "XLS_BAD": ("File tidak bisa dibaca. Simpan sebagai .xlsx tanpa password, lalu coba lagi.", "The file cannot be read. Save it as .xlsx without a password, then try again."),
+    "FEED_BIG": ("Isi log terlalu besar untuk sync otomatis. Pakai Export.", "This log is too large for automatic sync. Use Export."),
     "XLS_BIG": ("File terlalu besar (batas {n} MB). Hapus gambar di dalamnya atau bagi menjadi beberapa file.", "The file is too large (limit {n} MB). Remove pictures or split it into several files."),
     "XLS_EMPTY": ("Tidak ada baris data di file ini", "This file has no data rows"),
     "IMP_DEFAULT": ("Nilai tetap belum benar: {s}", "The fixed value is not valid: {s}"),

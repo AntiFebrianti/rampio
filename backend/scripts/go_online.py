@@ -54,7 +54,7 @@ def copy_users(pFrom, pTo) -> dict[int, int]:
 
 
 def _bare(p: dict) -> dict:
-    return {s: v for s, v in p.items() if s != "_id"}
+    return {s: v for s, v in p.items() if s not in ("_id", "VFEED", "DFEEDUSED")}  # link sync dibuat baru di online
 
 
 def copy_project(pFrom, pTo, pProject: dict, pUsers: dict[int, int]) -> dict[str, int]:
