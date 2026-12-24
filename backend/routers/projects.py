@@ -2,7 +2,7 @@
 # ENDPOINT PROJECT (/api/projects)
 # =========================
 from datetime import date, datetime, time
-from typing import Literal
+from typing import Annotated, Literal
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, Query
@@ -27,15 +27,21 @@ class ProjectIn(BaseModel):
     logs: list[Literal["SIT", "UAT_INT", "UAT_EXT"]] = Field(["SIT"], max_length=3)
 
 
+AccessMap = dict[Annotated[int, Field(ge=1, le=2**53)], Literal["NONE", "VIEW", "EDIT", "MANAGE"]]  # {nomor user: akses}
+
+
 class RequestIn(BaseModel):
     name: str = Field(max_length=200)
     code: str = Field(max_length=20)
     category: str = Field("", max_length=20)
     logs: list[Literal["SIT", "UAT_INT", "UAT_EXT"]] = Field(["SIT"], max_length=3)
+    plan: bool = False  # Timeline langsung diisi setelah disetujui
+    access: AccessMap = Field(default={}, max_length=project_request.nMAX_PEOPLE)  # usulan anggota. Pengajunya sendiri selalu Manage
 
 
 class ApproveIn(BaseModel):
-    access: Literal["NONE", "VIEW", "EDIT", "MANAGE"] = "MANAGE"  # akses untuk pengajunya
+    ver: int = Field(ge=1, le=2**31)
+    access: AccessMap = Field(max_length=project_request.nMAX_PEOPLE)
 
 
 class RejectIn(BaseModel):
@@ -106,14 +112,19 @@ def list_requests(vUser: dict = Depends(get_user)):
     return res(1, tr("OK"), project_request.list_requests(get_db(), vUser))
 
 
+@router.get("/requests/people")
+def request_people(vUser: dict = Depends(get_manager)):
+    return res(1, tr("OK"), project_request.people(get_db()))
+
+
 @router.post("/requests")
 def ask_project(vBody: RequestIn, vUser: dict = Depends(get_manager)):
-    return res(1, tr("OK"), project_request.ask(get_db(), vUser, vBody.name, vBody.code, vBody.category, vBody.logs))
+    return res(1, tr("OK"), project_request.ask(get_db(), vUser, vBody.model_dump()))
 
 
 @router.put("/requests/{iRequest}")
 def change_request(iRequest: int, vBody: RequestIn, vUser: dict = Depends(get_manager)):
-    return res(1, tr("OK"), project_request.change(get_db(), vUser, iRequest, vBody.name, vBody.code, vBody.category, vBody.logs))
+    return res(1, tr("OK"), project_request.change(get_db(), vUser, iRequest, vBody.model_dump()))
 
 
 @router.delete("/requests/{iRequest}")
@@ -123,7 +134,7 @@ def cancel_request(iRequest: int, vUser: dict = Depends(get_user)):
 
 @router.post("/requests/{iRequest}/approve")
 def approve_request(iRequest: int, vBody: ApproveIn, vAdmin: dict = Depends(get_admin)):
-    return res(1, tr("OK"), project_request.approve(get_db(), vAdmin, iRequest, vBody.access))
+    return res(1, tr("OK"), project_request.approve(get_db(), vAdmin, iRequest, vBody.ver, vBody.access))
 
 
 @router.post("/requests/{iRequest}/reject")

@@ -90,7 +90,7 @@ Halaman Projects terpisah per kategori. Project mendapat **Project Category ID**
 
 ## Pengajuan project
 
-Manage (di minimal satu project) bisa mengajukan project baru, paling banyak 3 sekaligus. Sampai disetujui Admin, project itu tidak bisa dibuka siapa pun. Disimpan di `MYDFMESH_MSTPROJECTS` dengan `BACTIVE` W (menunggu) atau R (ditolak, terhapus sendiri setelah 30 hari). Timeline, kategori, dan log tidak memerlukan persetujuan.
+Manage (di minimal satu project) bisa mengajukan project baru, paling banyak 3 sekaligus. Sampai disetujui Admin, project itu tidak bisa dibuka siapa pun. Disimpan di `MYDFMESH_MSTPROJECTS` dengan `BACTIVE` W (menunggu) atau R (ditolak: kodenya langsung bebas, dan terhapus sendiri setelah 30 hari). Pengaju mengusulkan akses anggota, Admin boleh mengubahnya. Nama atau kode yang sudah dipakai project aktif atau pengajuan lain ditolak. Timeline, kategori, dan log tidak memerlukan persetujuan.
 
 ## Timeline
 

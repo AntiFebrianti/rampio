@@ -32,7 +32,7 @@ export default function RequestList({ aRequests, bAdmin, onReview, onEdit, onCha
               <span className={`chip ${v.State === 'WAIT' ? 'chip-yellow' : 'chip-red'}`}>{t(v.State === 'WAIT' ? 'rqWait' : 'rqRejected')}</span>
             </span>
             {v.Reason && <span className="break-words whitespace-pre-wrap">{t('rqReasonShow', { text: v.Reason })}</span>}
-            <span className="text-[13px] text-muted">{[v.Category?.Name ?? t('catNone'), bAdmin ? v.By : null, formatDate(v.At)].filter(Boolean).join(' · ')}</span>
+            <span className="text-[13px] text-muted">{[v.Category?.Name ?? t('catNone'), bAdmin ? v.By : null, t('rqCount', { n: v.People.length }), formatDate(v.At)].filter(Boolean).join(' · ')}</span>
             <span className="flex flex-wrap gap-2">
               {bAdmin ? (
                 <Button bSmall onClick={() => onReview(v)}>

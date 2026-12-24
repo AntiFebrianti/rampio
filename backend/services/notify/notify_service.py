@@ -63,9 +63,9 @@ def project_asked(pDb, pUser: dict, pProject: dict) -> None:
                         {"User": pUser["VDISPNAME"], "Id": pProject["IPROJID"], "Code": pProject["VPROJCD"], "Title": pProject["VPROJNM"]}, pCount=0))
 
 
-def project_answered(pDb, pUserId: int, pProject: dict, pYes: bool) -> None:
+def project_answered(pDb, pUserId: int, pProject: dict, pYes: bool, pMore: dict) -> None:
     """Jawabannya, untuk pengajunya saja. Tidak terikat project, karena yang ditolak tidak punya akses."""
-    _safe(lambda: _send(pDb, notify_rules.wants(pDb, pUserId, "PROJANS"), "PROJANS", f"{pProject['IPROJID']}-{'Y' if pYes else 'N'}", {"Code": pProject["VPROJCD"], "Title": pProject["VPROJNM"], "Yes": pYes}, pCount=0))
+    _safe(lambda: _send(pDb, notify_rules.wants(pDb, pUserId, "PROJANS"), "PROJANS", f"{pProject['IPROJID']}-{'Y' if pYes else 'N'}", {"Code": pProject["VPROJCD"], "Title": pProject["VPROJNM"], "Yes": pYes, **pMore}, pCount=0))
 
 
 def resolve(pDb, pType: str, pUserId: int) -> None:

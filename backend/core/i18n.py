@@ -61,6 +61,8 @@ vTEXT = {
     "PROJECT_CODE_WAIT": ("Kode ini dipakai pengajuan project yang belum disetujui. Pakai kode lain", "This code belongs to a project request that is not approved yet. Use another code"),
     "REQ_GONE": ("Pengajuan ini sudah ditangani atau baru saja berubah. Muat ulang halaman", "This request was already handled or has just changed. Reload the page"),
     "REQ_MANY": ("Paling banyak {n} pengajuan. Tunggu jawaban Admin, atau hapus yang tidak dipakai", "At most {n} requests. Wait for the Admin, or delete the ones you do not need"),
+    "REQ_NAME_WAIT": ("Project dengan nama ini sudah diajukan dan menunggu persetujuan Admin", "A project with this name has already been requested and is waiting for approval"),
+    "REQ_NAME_TAKEN": ("Project dengan nama ini sudah ada", "A project with this name already exists"),
     "REQ_REASON": ("Tulis alasannya, supaya bisa diperbaiki", "Write the reason so it can be fixed"),
     "CAT_GONE": ("Kategori ini sudah tidak ada. Muat ulang halaman", "This category no longer exists. Reload the page"),
     "PROJECT_NAME": ("Nama project harus 1 sampai 60 karakter", "Project name must be 1 to 60 characters"),

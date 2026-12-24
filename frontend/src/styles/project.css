@@ -23,6 +23,9 @@
 .project-bar i { @apply block h-full rounded-full bg-(--p); }
 .request-grid { @apply grid grid-cols-[repeat(auto-fill,minmax(min(100%,280px),1fr))] gap-4; }
 .request-card { @apply grid content-start gap-2 rounded-2xl border border-dashed border-muted bg-hover p-4; }
+.people-rows { @apply grid overflow-hidden rounded-xl border border-line; }
+.people-rows li { @apply flex min-h-13 items-center gap-2 border-b border-line px-3 py-1.5 last:border-b-0; }
+.people-rows li.is-changed { @apply bg-primary-soft; }
 .request-info { @apply grid; }
 .request-info > div { @apply grid grid-cols-[130px_minmax(0,1fr)] gap-3 border-b border-line py-2 first:pt-0; }
 .request-info dt { @apply text-muted; }

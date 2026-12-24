@@ -122,12 +122,12 @@ export default function NotifyBell() {
               return (
                 <li key={v.NotifId} className={v.Read ? '' : 'is-new'}>
                   <button type="button" className="notify-row" onClick={() => openRow(v)}>
-                    <span className={`notify-icon chip-${vLook.sColor}`}>
+                    <span className={`notify-icon chip-${vLook.sColor ?? vLook.color(v)}`}>
                       <Icon sName={vLook.sIcon} />
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="notify-text">{vLook.text(t, v)}</span>
-                      <span className="notify-sub">{vLook.sub(t, v)}</span>
+                      <span className={`notify-sub ${vLook.bWrap ? 'is-long' : ''}`}>{vLook.sub(t, v)}</span>
                       <span className="notify-sub">{[v.Project, formatDateTime(v.At)].filter(Boolean).join(' · ')}</span>
                     </span>
                   </button>

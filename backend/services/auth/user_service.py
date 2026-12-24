@@ -42,6 +42,13 @@ def _member(pDb, pUserId: int) -> dict:
     return vUser
 
 
+def put_access(pDb, pUserId: int, pProjectId: int, pAccess: str) -> None:
+    dNow, vKey = now_utc(), {"IUSERID": pUserId, "IPROJID": pProjectId}
+    vNew = {"BACTIVE": "N", "DUPDATED": dNow} if pAccess == sNONE else {"BACTIVE": "Y", "VACCESS": pAccess, "DUPDATED": dNow}
+    if not pDb[sCOL_MEMBERS].update_one(vKey, {"$set": vNew}).matched_count and pAccess != sNONE:
+        pDb[sCOL_MEMBERS].insert_one({"IMEMBERID": next_seq(pDb, "SE_MSTMEMBERS"), **vKey, **vNew, "DCREATED": dNow})
+
+
 def set_access(pDb, pAdmin: dict, pUserId: int, pChanges: dict[int, str]) -> list[dict]:
     """Mengubah akses satu user: {project: NONE | VIEW | EDIT | MANAGE}. Hanya project yang dikirim yang berubah,
     jadi dua Admin yang bekerja bersamaan tidak saling menimpa. User PENDING / REJECTED sekaligus disetujui."""
@@ -55,10 +62,7 @@ def set_access(pDb, pAdmin: dict, pUserId: int, pChanges: dict[int, str]) -> lis
 
     dNow = now_utc()
     for iProject, sAccess in pChanges.items():
-        vKey = {"IUSERID": pUserId, "IPROJID": iProject}
-        vNew = {"BACTIVE": "N", "DUPDATED": dNow} if sAccess == sNONE else {"BACTIVE": "Y", "VACCESS": sAccess, "DUPDATED": dNow}
-        if not pDb[sCOL_MEMBERS].update_one(vKey, {"$set": vNew}).matched_count and sAccess != sNONE:
-            pDb[sCOL_MEMBERS].insert_one({"IMEMBERID": next_seq(pDb, "SE_MSTMEMBERS"), **vKey, **vNew, "DCREATED": dNow})
+        put_access(pDb, pUserId, iProject, sAccess)
     if vUser["VSTATUS"] != "ACTIVE":
         pDb[sCOL_USERS].update_one({"IUSERID": pUserId}, {"$set": {"VSTATUS": "ACTIVE", "DUPDATED": dNow}})
         write_audit(pDb, pAdmin["IUSERID"], "USER_APPROVED", "USER", pUserId)

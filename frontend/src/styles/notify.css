@@ -25,6 +25,7 @@
 .notify-text { @apply block break-words; }
 .is-new .notify-text { @apply font-semibold; }
 .notify-sub { @apply block truncate text-[13px] text-muted; }
+.notify-sub.is-long { @apply line-clamp-5 whitespace-normal break-words; }
 .notify-dot { @apply grid size-11 shrink-0 cursor-pointer place-items-center; }
 .notify-dot i { @apply size-2.5 rounded-full border-2 border-muted; }
 .is-new .notify-dot i { @apply border-primary bg-primary; }

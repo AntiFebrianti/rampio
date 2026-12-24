@@ -15,12 +15,13 @@ import { Button, Field, Notice, Select } from '../../shared/ui.jsx'
 import useAction from '../../shared/useAction.js'
 import { nKEEP_DEFAULT } from './keep.js'
 import KeepSelect from './KeepSelect.jsx'
+import PeopleAccess, { accessMap } from './PeopleAccess.jsx'
 import { cleanCode, suggestCode } from './projectCode.js'
 import useCategories from './useCategories.js'
 
 export default function NewProjectDialog({ sCategory = '', vRequest, onRequests, onClose }) {
   const { t } = usePrefs()
-  const { bAdmin } = useAuth()
+  const { bAdmin, vUser } = useAuth()
   const { aProjects, put } = useProjects()
   const toast = useToast()
   const navigate = useNavigate()
@@ -31,7 +32,8 @@ export default function NewProjectDialog({ sCategory = '', vRequest, onRequests,
   const [sName, setName] = useState(vRequest?.Name ?? '')
   const [sTyped, setTyped] = useState(vRequest?.Code ?? null)
   const [aLogs, setLogs] = useState(vRequest?.Logs ?? ['SIT'])
-  const [bPlan, setPlan] = useState(false)
+  const [bPlan, setPlan] = useState(vRequest?.Plan ?? false)
+  const [aPeople, setPeople] = useState(vRequest?.People ?? [{ UserId: vUser.UserId, Name: vUser.DisplayName, Access: 'MANAGE' }])
   const [nKeep, setKeep] = useState(nKEEP_DEFAULT)
   const sIdea = suggestCode(sName, aProjects.map((v) => v.Code))
   const sCode = sTyped ?? sIdea
@@ -40,7 +42,7 @@ export default function NewProjectDialog({ sCategory = '', vRequest, onRequests,
   const submit = () =>
     run(async () => {
       if (!bAdmin) {
-        const vBody = { name: sName, code: sCode, logs: aLogs, category: vCat ? sCat : '' }
+        const vBody = { name: sName, code: sCode, logs: aLogs, category: vCat ? sCat : '', plan: bPlan, access: accessMap(aPeople) }
         onRequests(await (vRequest ? apiPut(`/projects/requests/${vRequest.RequestId}`, vBody) : apiPost('/projects/requests', vBody)))
         toast(t('rqSent'))
         return onClose()
@@ -102,23 +104,19 @@ export default function NewProjectDialog({ sCategory = '', vRequest, onRequests,
         </div>
         <p className="field-hint">{t('firstLogsHint')}</p>
       </div>
-      {bAdmin && (
-        <>
-          <fieldset className="field">
-            <legend className="plan-label">{t('planToo')}</legend>
-            {[false, true].map((b) => (
-              <label key={String(b)} className="check">
-                <input type="radio" name="plan" checked={bPlan === b} onChange={() => setPlan(b)} />
-                <span>
-                  {t(b ? 'withPlan' : 'testOnly')}
-                  <span className="block text-[13px] font-normal text-muted">{t(b ? 'withPlanHint' : 'testOnlyHint')}</span>
-                </span>
-              </label>
-            ))}
-          </fieldset>
-          <KeepSelect nValue={nKeep} onChange={setKeep} />
-        </>
-      )}
+      <fieldset className="field">
+        <legend className="plan-label">{t('planToo')}</legend>
+        {[false, true].map((b) => (
+          <label key={String(b)} className="check">
+            <input type="radio" name="plan" checked={bPlan === b} onChange={() => setPlan(b)} />
+            <span>
+              {t(b ? 'withPlan' : 'testOnly')}
+              <span className="block text-[13px] font-normal text-muted">{t(!b ? 'testOnlyHint' : bAdmin ? 'withPlanHint' : 'rqPlanHint')}</span>
+            </span>
+          </label>
+        ))}
+      </fieldset>
+      {bAdmin ? <KeepSelect nValue={nKeep} onChange={setKeep} /> : <PeopleAccess aRows={aPeople} iFixed={vUser.UserId} onChange={setPeople} />}
       <Notice>{sError}</Notice>
     </Modal>
   )

@@ -96,8 +96,10 @@ def new_doc(pDb, pName: str, pCode: str, pMonths: int, pOwnId: int = 0) -> dict:
     if not _reCODE.match(sCode):
         raise AppError(422, "PROJECT_CODE")
     vSame = pDb[sCOL_PROJECTS].find_one({"VPROJCD": sCode, "IPROJID": {"$ne": pOwnId}})
-    if vSame:
-        raise AppError(409, {"Y": "PROJECT_CODE_TAKEN", "W": "PROJECT_CODE_WAIT", "R": "PROJECT_CODE_WAIT"}.get(vSame["BACTIVE"], "PROJECT_CODE_DELETED"))
+    if vSame and vSame["BACTIVE"] == "R":  # pengajuan yang ditolak tidak menahan kodenya
+        free_code(pDb, vSame)
+    elif vSame:
+        raise AppError(409, {"Y": "PROJECT_CODE_TAKEN", "W": "PROJECT_CODE_WAIT"}.get(vSame["BACTIVE"], "PROJECT_CODE_DELETED"))
     dNow = now_utc()
     return {
         "VPROJCD": sCode,  # dipakai di ID data (MYF-SIT-0001), jadi tidak bisa diubah
@@ -110,6 +112,11 @@ def new_doc(pDb, pName: str, pCode: str, pMonths: int, pOwnId: int = 0) -> dict:
         "DCREATED": dNow,
         "DUPDATED": dNow,
     }
+
+
+def free_code(pDb, pDoc: dict) -> None:
+    """Melepas kode pengajuan yang ditolak. Kode yang dulu diminta tetap tercatat di OREQ.VCODE untuk ditampilkan ke pengajunya."""
+    pDb[sCOL_PROJECTS].update_one({"IPROJID": pDoc["IPROJID"], "BACTIVE": "R"}, {"$set": {"VPROJCD": f"~{pDoc['IPROJID']}", "OREQ.VCODE": pDoc["VPROJCD"]}})
 
 
 def insert_doc(pDb, pDoc: dict) -> dict:
