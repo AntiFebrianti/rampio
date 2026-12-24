@@ -737,4 +737,11 @@ export default {
   nsDUE: 'Melewati Due Date', nsDUEHint: 'Risk, Issue, dan Open Item yang belum Closed. Dicek setiap malam.', nsLATE: 'Fase tes lewat jadwal', nsLATEHint: 'Belum 100% dikonfirmasi di hari terakhirnya. Dicek setiap malam.', nsCustomHint: 'Aturan buatan Admin.',
   nsAdded: 'Ada data baru', nsBecomes: '{field} menjadi {value}', nsLog: 'Jenis log', nsWhen: 'Dikabarkan saat', nsWho: 'Role yang menerima', nsNoisy: 'Skenario biasanya ditulis banyak sekaligus, jadi aturan ini bisa ramai.',
   nsDelete: 'Hapus aturan {name}', nsDeleteTitle: 'Hapus aturan ini?', nsDeleteText: '"{name}" tidak akan dikabarkan lagi ke siapa pun. Notifikasi yang sudah masuk tetap ada.',
+  // Kategori project
+  categories: 'Kategori', category: 'Kategori', catNone: 'Belum dikategorikan', catNoneHint: 'Buka project-nya, lalu pilih kategori di Properties > General.', catNoId: 'Belum punya ID kategori', catNewIn: 'Project baru di {name}',
+  catFind: 'Cari nama, kode, atau ID kategori', catSort: 'Urutkan', catSortUSED: 'Terakhir dipakai', catSortNAME: 'Nama', catSortID: 'ID kategori', catView: 'Tampilan', catViewCARDS: 'Kartu', catViewTABLE: 'Tabel',
+  catPassed: '{n}% Passed', catOf: '{a} / {b} skenario', catNoTests: 'Belum ada skenario', catNoMatch: 'Tidak ada project yang cocok.', catUsedColumn: 'Terakhir dipakai', catCodeColumn: 'Kode',
+  catPick: 'Pilih kategori', catPickHint: 'Menentukan Project Category ID, misalnya FNC-00001.', catNext: 'Project Category ID: {id}', catCreated: 'Project dibuat: {id}', catMoveHint: 'ID project mengikuti kategori yang baru. ID data seperti MYF-SIT-0001 tidak berubah.',
+  catHint: 'Kode dipakai di Project Category ID, misalnya FNC-00001. Kategori tanpa project tidak tampil di halaman Projects.', catName: 'Nama', catCode: 'Kode', catAdd: 'Tambah kategori', catDelete: 'Hapus {name}', catUsed: 'Dipakai {n} project, jadi tidak bisa dihapus',
+  catCodeWarn: 'Project Category ID semua project di kategori ini ikut berganti: {list}. ID lama yang sudah tertulis di dokumen lain tidak akan cocok lagi.',
 }

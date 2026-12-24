@@ -19,7 +19,7 @@ export function ProjectsProvider({ children }) {
   // Tambah atau ganti satu project tanpa memuat ulang semuanya
   const put = useCallback(
     (pProject) =>
-      setProjects((a) => [...(a ?? []).filter((v) => v.ProjectId !== pProject.ProjectId), pProject].sort((x, y) => x.Name.localeCompare(y.Name))),
+      setProjects((a) => [...(a ?? []).filter((v) => v.ProjectId !== pProject.ProjectId), { ...a?.find((v) => v.ProjectId === pProject.ProjectId), ...pProject }].sort((x, y) => x.Name.localeCompare(y.Name))),
     [],
   )
 

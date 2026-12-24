@@ -87,7 +87,8 @@ def copy_project(pFrom, pTo, pProject: dict, pUsers: dict[int, int]) -> dict[str
     _insert(pTo, sCOL_MEMBERS, [{**_bare(v), "IPROJID": iNew, "IMEMBERID": vMembers[v["IMEMBERID"]], "IUSERID": pUsers[v["IUSERID"]]} for v in aMembers])
     for v in pFrom[sCOL_SEQS].find({"VSEQNM": {"$regex": f"^SE_[A-Z0-9]+_{iOld}$"}}):  # nomor urut ID per log
         pTo[sCOL_SEQS].update_one({"VSEQNM": v["VSEQNM"].rsplit("_", 1)[0] + f"_{iNew}"}, {"$set": {"ISEQVAL": v["ISEQVAL"]}}, upsert=True)
-    pTo[sCOL_PROJECTS].insert_one({**_bare(pProject), "IPROJID": iNew})
+    # Kategori dan nomornya milik database masing-masing: dipilih lagi di online
+    pTo[sCOL_PROJECTS].insert_one({**{s: v for s, v in _bare(pProject).items() if s not in ("VCATID", "ONUMBERS")}, "IPROJID": iNew})
     return {s: len(a) for s, a in vRows.items()}
 
 

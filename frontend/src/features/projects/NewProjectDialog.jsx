@@ -9,18 +9,22 @@ import Modal from '../../shared/Modal.jsx'
 import { usePrefs } from '../../shared/PrefsContext.jsx'
 import { useProjects } from '../../shared/ProjectsContext.jsx'
 import { useToast } from '../../shared/ToastContext.jsx'
-import { Button, Field, Notice } from '../../shared/ui.jsx'
+import { Button, Field, Notice, Select } from '../../shared/ui.jsx'
 import useAction from '../../shared/useAction.js'
 import { nKEEP_DEFAULT } from './keep.js'
 import KeepSelect from './KeepSelect.jsx'
 import { cleanCode, suggestCode } from './projectCode.js'
+import useCategories from './useCategories.js'
 
-export default function NewProjectDialog({ onClose }) {
+export default function NewProjectDialog({ sCategory = '', onClose }) {
   const { t } = usePrefs()
   const { aProjects, put } = useProjects()
   const toast = useToast()
   const navigate = useNavigate()
   const { bBusy, sError, run } = useAction()
+  const { aCats, sError: sLoad } = useCategories()
+  const [sCat, setCat] = useState(sCategory)
+  const vCat = aCats?.find((v) => v.Id === sCat)
   const [sName, setName] = useState('')
   const [sTyped, setTyped] = useState(null)
   const [aLogs, setLogs] = useState(['SIT'])
@@ -32,9 +36,9 @@ export default function NewProjectDialog({ onClose }) {
 
   const submit = () =>
     run(async () => {
-      const vProject = await apiPost('/projects', { name: sName, code: sCode, keepMonths: nKeep, logs: aLogs })
+      const vProject = await apiPost('/projects', { name: sName, code: sCode, keepMonths: nKeep, logs: aLogs, category: sCat })
       put(vProject)
-      toast(t('projectCreated'))
+      toast(t('catCreated', { id: vProject.CategoryId }))
       onClose()
       navigate(`/p/${vProject.Code}${bPlan ? '/timeline?new=1' : ''}`)
     })
@@ -49,7 +53,7 @@ export default function NewProjectDialog({ onClose }) {
           <Button sKind="plain" onClick={onClose}>
             {t('cancel')}
           </Button>
-          <Button type="submit" bBusy={bBusy} disabled={!sName.trim() || sCode.length < 2 || Boolean(vOwner)}>
+          <Button type="submit" bBusy={bBusy} disabled={!vCat || !sName.trim() || sCode.length < 2 || Boolean(vOwner)}>
             {t('create')}
           </Button>
         </>
@@ -67,6 +71,17 @@ export default function NewProjectDialog({ onClose }) {
           )}
         </div>
       )}
+      <Select sLabel={t('category')} sHint={vCat ? t('catNext', { id: vCat.Next }) : t('catPickHint')} value={vCat ? sCat : ''} onChange={(e) => setCat(e.target.value)}>
+        <option value="" disabled>
+          {t(aCats || sLoad ? 'catPick' : 'loading')}
+        </option>
+        {aCats?.map((v) => (
+          <option key={v.Id} value={v.Id}>
+            {v.Name} ({v.Code})
+          </option>
+        ))}
+      </Select>
+      <Notice>{sLoad}</Notice>
       <div className="field">
         <span className="plan-label">{t('firstLogs')}</span>
         <div className="flex flex-wrap gap-x-4 gap-y-1">

@@ -13,7 +13,7 @@ from core.database import get_db
 from core.i18n import tr
 from core.response import res
 from core.settings import get_settings
-from services.project import backup_status, edit_log, trash
+from services.project import backup_status, category_service, edit_log, trash
 from services.project import project_service as svc
 
 router = APIRouter(prefix="/api/projects", tags=["projects"])
@@ -23,6 +23,7 @@ class ProjectIn(BaseModel):
     name: str = Field(max_length=200)
     code: str = Field(max_length=20)
     keepMonths: int = edit_log.nKEEP_DEFAULT
+    category: str = Field("", max_length=20)
     logs: list[Literal["SIT", "UAT_INT", "UAT_EXT"]] = Field(["SIT"], max_length=3)
 
 
@@ -30,6 +31,17 @@ class ProjectEditIn(BaseModel):
     name: str = Field(max_length=200)
     keepMonths: int
     confirm: bool = False
+    category: str | None = Field(None, max_length=20)  # null = tidak diubah
+
+
+class CategoryIn(BaseModel):
+    id: str = Field("", max_length=20)  # kosong = kategori baru
+    name: str = Field(max_length=100)
+    code: str = Field(max_length=20)
+
+
+class CategoriesIn(BaseModel):
+    items: list[CategoryIn] = Field(min_length=1, max_length=category_service.nMAX)
 
 
 class CodeIn(BaseModel):
@@ -57,7 +69,17 @@ def set_color(vBody: ColorIn, vProject: dict = Depends(get_project_manage), vUse
 
 @router.post("")
 def create_project(vBody: ProjectIn, vAdmin: dict = Depends(get_admin)):
-    return res(1, tr("OK"), svc.create_project(get_db(), vAdmin, vBody.name, vBody.code, vBody.keepMonths, vBody.logs))
+    return res(1, tr("OK"), svc.create_project(get_db(), vAdmin, vBody.name, vBody.code, vBody.keepMonths, vBody.logs, vBody.category))
+
+
+@router.get("/categories")
+def list_categories(vAdmin: dict = Depends(get_admin)):
+    return res(1, tr("OK"), category_service.list_categories(get_db()))
+
+
+@router.put("/categories")
+def save_categories(vBody: CategoriesIn, vAdmin: dict = Depends(get_admin)):
+    return res(1, tr("OK"), category_service.save(get_db(), vAdmin, [v.model_dump() for v in vBody.items]))
 
 
 @router.get("/trash/list")
@@ -68,7 +90,7 @@ def list_trash(vAdmin: dict = Depends(get_admin)):
 
 @router.post("/trash/{iDeleted}/restore")
 def restore_project(iDeleted: int, vAdmin: dict = Depends(get_admin)):
-    return res(1, tr("OK"), svc.project_res(trash.restore(get_db(), vAdmin, iDeleted)))
+    return res(1, tr("OK"), svc.project_res(get_db(), trash.restore(get_db(), vAdmin, iDeleted)))
 
 
 @router.post("/trash/{iDeleted}/purge")
@@ -89,7 +111,7 @@ def open_project(vProject: dict = Depends(get_project)):
 
 @router.put("/{iProject}")
 def update_project(vBody: ProjectEditIn, vProject: dict = Depends(get_project), vAdmin: dict = Depends(get_admin)):
-    return res(1, tr("OK"), svc.update_project(get_db(), vAdmin, vProject, vBody.name, vBody.keepMonths, vBody.confirm))
+    return res(1, tr("OK"), svc.update_project(get_db(), vAdmin, vProject, vBody.name, vBody.keepMonths, vBody.confirm, vBody.category))
 
 
 def _find(item: str | None = Query(None, max_length=40), q: str = Query("", max_length=100), since: datetime | None = None, until: datetime | None = None,

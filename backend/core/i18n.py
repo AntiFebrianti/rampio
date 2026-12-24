@@ -52,6 +52,11 @@ vTEXT = {
     "ACCESS_EMPTY": ("Pilih minimal satu project", "Select at least one project"),
     # Project
     "PROJECT_MISSING": ("Project tidak ditemukan", "Project not found"),
+    "CAT_NAME": ("Nama kategori harus 1 sampai 30 karakter", "Category name must be 1 to 30 characters"),
+    "CAT_CODE": ("Kode kategori harus 2 sampai 5 huruf atau angka, diawali huruf", "Category code must be 2 to 5 letters or digits, starting with a letter"),
+    "CAT_SAME": ("Nama atau kode kategori ada yang sama", "Two categories share the same name or code"),
+    "CAT_USED": ("Kategori {s} masih dipakai {n} project, termasuk yang ada di Trash. Pindahkan dulu project-nya", "Category {s} is still used by {n} projects, including those in Trash. Move them first"),
+    "CAT_GONE": ("Kategori ini sudah tidak ada. Muat ulang halaman", "This category no longer exists. Reload the page"),
     "PROJECT_NAME": ("Nama project harus 1 sampai 60 karakter", "Project name must be 1 to 60 characters"),
     "PROJECT_CODE": ("Kode project 2 sampai 5 huruf besar atau angka, diawali huruf",
                      "Project code must be 2 to 5 capital letters or numbers, starting with a letter"),

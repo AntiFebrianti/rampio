@@ -1,5 +1,5 @@
 // =========================
-// PENGATURAN PROJECT (Admin): nama & lama riwayat.
+// PENGATURAN PROJECT (Admin): nama, kategori & lama riwayat.
 // Memendekkan durasi menghapus riwayat lama, jadi jumlahnya ditampilkan dan harus disetujui dulu.
 // =========================
 import { useEffect, useState } from 'react'
@@ -9,9 +9,10 @@ import Modal from '../../shared/Modal.jsx'
 import { usePrefs } from '../../shared/PrefsContext.jsx'
 import { useProjects } from '../../shared/ProjectsContext.jsx'
 import { useToast } from '../../shared/ToastContext.jsx'
-import { Button, Field, Notice } from '../../shared/ui.jsx'
+import { Button, Field, Notice, Select } from '../../shared/ui.jsx'
 import useAction from '../../shared/useAction.js'
 import KeepSelect from './KeepSelect.jsx'
+import useCategories from './useCategories.js'
 
 const toMb = (n) => (n / 1024 / 1024).toFixed(n && n < 1048576 ? 1 : 0)
 
@@ -22,10 +23,13 @@ export default function ProjectSettings({ vProject }) {
   const toast = useToast()
   const { bBusy, sError, setError, run } = useAction()
   const [sName, setName] = useState(vProject.Name)
+  const { aCats } = useCategories(bAdmin)
+  const sOldCat = vProject.Category?.Id ?? ''
+  const [sCat, setCat] = useState(sOldCat)
   const [nKeep, setKeep] = useState(vProject.KeepMonths)
   const [nDelete, setDelete] = useState(0) // jumlah riwayat yang akan terhapus, menunggu persetujuan
   const [vUse, setUse] = useState(null) // pemakaian ruang gambar
-  const bChanged = sName.trim() !== vProject.Name || nKeep !== vProject.KeepMonths
+  const bChanged = sName.trim() !== vProject.Name || nKeep !== vProject.KeepMonths || sCat !== sOldCat
 
   useEffect(() => {
     if (bAdmin) apiFetch(`/projects/${vProject.ProjectId}/files-usage`).then(setUse, () => {})
@@ -34,7 +38,7 @@ export default function ProjectSettings({ vProject }) {
   const save = (pConfirm) =>
     run(
       async () => {
-        const vNew = await apiPut(`/projects/${vProject.ProjectId}`, { name: sName, keepMonths: nKeep, confirm: pConfirm })
+        const vNew = await apiPut(`/projects/${vProject.ProjectId}`, { name: sName, keepMonths: nKeep, confirm: pConfirm, category: sCat })
         put(vNew)
         setName(vNew.Name)
         setDelete(0)
@@ -60,6 +64,14 @@ export default function ProjectSettings({ vProject }) {
         {!bAdmin && <p className="text-muted">{t('adminOnly')}</p>}
       </div>
       <Field sLabel={t('projectName')} maxLength={60} value={sName} onChange={(e) => setName(e.target.value)} disabled={!bAdmin} />
+      <Select sLabel={t('category')} sHint={sCat !== sOldCat ? t('catMoveHint') : vProject.CategoryId ? `Project Category ID: ${vProject.CategoryId}` : t('catPickHint')} value={sCat} disabled={!bAdmin || !aCats} onChange={(e) => setCat(e.target.value)}>
+        <option value="">{t('catNone')}</option>
+        {(aCats ?? (vProject.Category ? [vProject.Category] : [])).map((v) => (
+          <option key={v.Id} value={v.Id}>
+            {v.Name} ({v.Code})
+          </option>
+        ))}
+      </Select>
       <KeepSelect nValue={nKeep} onChange={setKeep} disabled={!bAdmin} />
       {vUse && (
         <p className={!vUse.Cloud && vUse.Total > vUse.Max * 0.8 ? 'text-danger' : 'text-muted'}>

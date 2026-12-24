@@ -79,6 +79,14 @@ Dua project dari repo yang sama: API (Root Directory `backend`) dan website (Roo
 - `scripts.reset_data` menghapus project beserta gambarnya, di online, laptop, atau keduanya. Akun tetap ada.
 - Setelah online, data laptop dan data online terpisah. Gambar di Cloudinary dipakai bersama untuk project yang disalin, jadi menghapus gambar di satu tempat menghilangkannya di keduanya.
 
+## Kategori project
+
+Halaman Projects terpisah per kategori. Project mendapat **Project Category ID** dari kode kategori dan nomor urut, misalnya `FNC-00001`. ID data tetap memakai kode project (`MYF-SIT-0001`).
+
+- Admin mengatur nama dan kode di Projects > **Kategori** (disimpan di `MYDFMESH_MSTCONFIGS`, `PROJECT_CATEGORIES`), dan memindahkan project di Properties > General.
+- Nomor tidak pernah diberikan ke project lain. Project yang kembali ke kategori lamanya mendapat nomor lamanya.
+- Mengganti kode kategori mengganti ID semua project di dalamnya. Kategori yang masih dipakai tidak bisa dihapus.
+
 ## Timeline
 
 Menu **Planning > Timeline** di setiap project: fase, aktivitas, milestone, dan Gantt.
