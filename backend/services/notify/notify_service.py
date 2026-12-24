@@ -19,7 +19,8 @@ from services.plan.workdays import Calendar
 from services.record.kinds import Kind, sRISK, values_of
 
 vLog = logging.getLogger("mydfmesh")
-nKEEP_DAYS = 30
+nKEEP_DAYS = 30  # sejak dibaca
+nUNREAD_DAYS = 180  # yang belum dibaca. Tetap ada batasnya, karena milik user yang sudah tidak aktif tidak akan pernah dibaca
 nJOIN_HOURS = 12  # kejadian yang sama setelah ini menjadi notifikasi baru
 nNONE = 0  # tidak terikat project
 
@@ -70,7 +71,7 @@ def project_answered(pDb, pUserId: int, pProject: dict, pYes: bool, pMore: dict)
 
 def resolve(pDb, pType: str, pUserId: int) -> None:
     """pUserId = nomor user, atau nomor pengajuan project. Sudah ditangani satu Admin: hilang dari daftar belum dibaca Admin lain."""
-    _safe(lambda: pDb[sCOL_NOTIFS].update_many({"VTYPE": pType, "VKEY": str(pUserId), "BREAD": False}, {"$set": {"BREAD": True}}))
+    _safe(lambda: pDb[sCOL_NOTIFS].update_many({"VTYPE": pType, "VKEY": str(pUserId), "BREAD": False}, {"$set": {"BREAD": True, "DREAD": now_utc()}}))
 
 
 def event_of(pKind: Kind, pNow: dict | None, pAll: dict) -> str:
@@ -160,12 +161,21 @@ def storage(pDb, pName: str, pPercent: int, pLevel: str) -> None:
     _safe(lambda: _send(pDb, notify_rules.admins(pDb, "STORAGE"), "STORAGE", f"{pName}-{pLevel}-{today()[:7]}", {"Title": pName, "Percent": pPercent}, pOnce=True))
 
 
+def _clean(pDb) -> None:
+    """Yang dibaca sebelum DREAD dicatat dihitung sejak dibuat."""
+    dNow = now_utc()
+    dOld = dNow - timedelta(days=nKEEP_DAYS)
+    pDb[sCOL_NOTIFS].delete_many({"BREAD": True, "DREAD": {"$lt": dOld}})
+    pDb[sCOL_NOTIFS].delete_many({"BREAD": True, "DREAD": {"$exists": False}, "DCREATED": {"$lt": dOld}})
+    pDb[sCOL_NOTIFS].delete_many({"BREAD": False, "DCREATED": {"$lt": dNow - timedelta(days=nUNREAD_DAYS)}})
+
+
 def daily(pDb) -> None:
     sDay = (date.fromisoformat(today()) - timedelta(days=1)).isoformat()
     for vProject in list(pDb[sCOL_PROJECTS].find({"BACTIVE": "Y"})):
         _safe(lambda v=vProject: _due(pDb, v, sDay))
         _safe(lambda v=vProject: _late(pDb, v, sDay))
-    pDb[sCOL_NOTIFS].delete_many({"DCREATED": {"$lt": now_utc() - timedelta(days=nKEEP_DAYS)}})
+    _clean(pDb)
 
 
 # =========================
@@ -195,5 +205,7 @@ def list_mine(pDb, pUser: dict, pFilter: str, pOffset: int, pLimit: int) -> dict
 
 def mark_read(pDb, pUser: dict, pIds: list[int] | None, pRead: bool) -> int:
     """pIds None = semuanya. Hanya milik sendiri. Hasil: sisa yang belum dibaca"""
-    pDb[sCOL_NOTIFS].update_many({"IUSERID": pUser["IUSERID"], **({} if pIds is None else {"INOTIFID": {"$in": pIds}})}, {"$set": {"BREAD": pRead}})
+    # Hanya yang memang berubah, supaya "Tandai semua dibaca" tidak memundurkan waktu baca yang lama
+    vWhere = {"IUSERID": pUser["IUSERID"], "BREAD": not pRead, **({} if pIds is None else {"INOTIFID": {"$in": pIds}})}
+    pDb[sCOL_NOTIFS].update_many(vWhere, {"$set": {"BREAD": True, "DREAD": now_utc()}} if pRead else {"$set": {"BREAD": False}, "$unset": {"DREAD": ""}})
     return unread(pDb, pUser)
