@@ -1,16 +1,24 @@
 /* =========================
    TABEL DATA: kolom beku, sort, filter, halaman
    ========================= */
-.grid-box { @apply max-h-[calc(100dvh-225px)] min-h-72 overflow-auto rounded-2xl border border-line bg-card; }
+/* Judul kolom memakai warna project (--p, project.css), sama dengan sidebar. Abu-abu hanya untuk baris yang sedang ditunjuk. */
+.grid-box {
+  --g-line: color-mix(in srgb, var(--c-ink) 17%, var(--c-card));
+  --g-head: color-mix(in srgb, var(--p) 15%, var(--c-card));
+  --g-head-ink: color-mix(in srgb, var(--p) 62%, var(--c-ink));
+  --g-head-line: color-mix(in srgb, var(--p) 40%, var(--c-card));
+  @apply max-h-[calc(100dvh-225px)] min-h-72 overflow-auto rounded-2xl border border-(--g-line) bg-card;
+}
 .grid-table { @apply w-max min-w-full border-separate border-spacing-0; }
-.grid-table th { @apply sticky top-0 z-2 border-b border-line bg-card p-0 text-left text-[13px]; }
-.grid-table td { @apply max-w-80 border-b border-line bg-card px-3 py-2 align-top; }
+.grid-table th { @apply sticky top-0 z-2 border-r border-b-2 border-r-(--g-head-line) border-b-(--p) bg-(--g-head) p-0 text-left text-[13px] font-bold text-(--g-head-ink); }
+.grid-table td { @apply max-w-80 border-r border-b border-(--g-line) bg-card px-3 py-2 align-top; }
+.grid-table th:last-child, .grid-table td:last-child { @apply border-r-0; }
 .grid-table tbody tr:last-child td { @apply border-b-0; }
 .grid-table tbody tr:hover td { @apply bg-hover; }
 .grid-table .pin-0, .grid-table .pin-1, .grid-table .pin-2 { @apply sticky z-1; }
 .grid-table .pin-0 { @apply left-0 w-[52px] max-w-[52px] min-w-[52px]; }
 .grid-table .pin-1 { @apply left-[52px] w-[145px] max-w-[145px] min-w-[145px] whitespace-nowrap; }
-.grid-table .pin-2 { @apply left-[197px] w-[270px] max-w-[270px] min-w-[270px]; box-shadow: 1px 0 0 var(--c-line); }
+.grid-table .pin-2 { @apply left-[197px] w-[270px] max-w-[270px] min-w-[270px] border-r-2; }
 .grid-table th.pin-0 { @apply px-3; }
 .grid-table th.pin-0, .grid-table th.pin-1, .grid-table th.pin-2 { @apply z-3; }
 
@@ -19,18 +27,18 @@
   .grid-box { @apply max-h-[calc(100dvh-120px)]; }
   .grid-table .pin-0, .grid-table .pin-2 { @apply static; }
   .grid-table th.pin-0, .grid-table th.pin-2 { @apply sticky z-2; left: auto; }
-  .grid-table .pin-1 { @apply left-0 w-[132px] max-w-[132px] min-w-[132px] whitespace-normal; box-shadow: 1px 0 0 var(--c-line); }
-  .grid-table .pin-2 { @apply w-[220px] max-w-[220px] min-w-[220px]; box-shadow: none; }
+  .grid-table .pin-1 { @apply left-0 w-[132px] max-w-[132px] min-w-[132px] whitespace-normal border-r-2; }
+  .grid-table .pin-2 { @apply w-[220px] max-w-[220px] min-w-[220px] border-r; }
 }
 
 .grid-head { @apply flex items-center justify-between gap-1 pr-1.5; }
-.grid-sort { @apply flex flex-1 cursor-pointer items-center gap-1.5 whitespace-nowrap py-2.5 pl-3 text-left font-semibold; }
-.grid-sort .icon { @apply h-3.5 w-2.5 text-muted; }
-.grid-sort .icon path { @apply opacity-35; }
-.grid-sort.is-up .sort-up, .grid-sort.is-down .sort-down { @apply opacity-100; fill: var(--c-primary); }
-.grid-filter { @apply grid size-7 cursor-pointer place-items-center rounded-md text-muted hover:bg-hover; }
+.grid-sort { @apply flex flex-1 cursor-pointer items-center gap-1.5 whitespace-nowrap py-2.5 pl-3 text-left font-bold; }
+.grid-sort .icon { @apply h-3.5 w-2.5; }
+.grid-sort .icon path { @apply opacity-45; }
+.grid-sort.is-up .sort-up, .grid-sort.is-down .sort-down { @apply opacity-100; }
+.grid-filter { @apply grid size-7 cursor-pointer place-items-center rounded-md hover:bg-card; }
 .grid-filter .icon { @apply size-3.5; }
-.grid-filter.is-on { @apply bg-primary text-on-primary; }
+.grid-filter.is-on { @apply bg-(--p) text-white; }
 
 .grid-text { @apply line-clamp-4 break-words whitespace-pre-line; }
 .can-edit { @apply cursor-cell; }
