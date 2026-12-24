@@ -1,6 +1,7 @@
 // =========================
 // 3 TEMPLATE LAPORAN. Yang berbeda hanya warna, sampul, bingkai halaman, dan penutup. Isi halamannya sama (periodSlides.js).
 //   MODERN = navy dengan bentuk warna, garis fase di setiap halaman    PHOTO = sampul foto, judul biru, tabel biru    PLAIN = putih, hemat tinta
+// Semua template bisa memakai foto sampul dan latar halaman sendiri (Properties > Report). Kosong = desain bawaannya.
 // =========================
 import { circle, image, line, nH, nW, para, pie, rect, text, widthOf, wrap } from './canvas.js'
 
@@ -33,6 +34,12 @@ function headLogos(a, vCtx) {
   logo(a, vCtx.vImages.CLIENT, 800 - (n ? n + 18 : 0), 26, 120, 28, 'right')
 }
 const cover = (a, vPic) => vPic && a.push(image(0, 0, nW, nH, vPic.ImageId))
+
+// Foto di sampul Modern digelapkan dengan navy: paling gelap di kiri dan bawah, tempat tulisannya
+const navyPhoto = (a, vPic) => {
+  cover(a, vPic)
+  a.push(rect(0, 0, nW, nH, sNAVY, 0, { alpha: 0.6 }), rect(0, 0, 600, nH, sNAVY, 0, { alpha: 0.72 }), rect(600, 420, nW - 600, nH - 420, sNAVY, 0, { alpha: 0.72 }))
+}
 
 // Garis fase: panjangnya menurut hari kerja, terisi menurut persennya, dengan titik di fase yang sedang berjalan
 function ribbon(a, vCtx, x, y, w, h, { sTrack, sDone, sNow, sDot, sLabel, sLabelNow }) {
@@ -94,7 +101,8 @@ const vMODERN = {
   sColor: sNAVY,
   cover(vCtx) {
     const a = [rect(0, 0, nW, nH, sNAVY)]
-    tiles(a, 640, 0, [[['#142145', '#2f5bea', 'BL'], ['#18264d', '#f2a33a', 'TL']], [['#18264d', '#17b890', 'TL'], ['#2f5bea', '#8ea6ff', 'BR']]])
+    if (vCtx.vImages.COVER) navyPhoto(a, vCtx.vImages.COVER)
+    else tiles(a, 640, 0, [[['#142145', '#2f5bea', 'BL'], ['#18264d', '#f2a33a', 'TL']], [['#18264d', '#17b890', 'TL'], ['#2f5bea', '#8ea6ff', 'BR']]])
     const n = logo(a, vCtx.vImages.CLIENT, 56, 48, 170, 34, 'left', true)
     logo(a, vCtx.vImages.TEAM, 56 + (n ? n + 14 : 0), 48, 170, 34, 'left', true)
     vCtx.sTitle.split(' ').forEach((s, i) => a.push(text(54, 132 + i * 60, 570, 66, s, { size: 62, bold: true, color: '#ffffff' })))
@@ -107,7 +115,9 @@ const vMODERN = {
     return a
   },
   page(vCtx, sTitle, sSub, nPage) {
-    const a = [rect(0, 0, nW, nH, '#ffffff'), text(40, 24, 480, 34, sTitle, { size: 25, bold: true, color: vBASE.title }), text(40, 58, 560, 16, sSub, { size: 11, color: vBASE.muted })]
+    const a = [rect(0, 0, nW, nH, '#ffffff')]
+    cover(a, vCtx.vImages.PAGE)
+    a.push(text(40, 24, 480, 34, sTitle, { size: 25, bold: true, color: vBASE.title }), text(40, 58, 560, 16, sSub, { size: 11, color: vBASE.muted }))
     headLogos(a, vCtx)
     ribbon(a, vCtx, 40, 508, 800, 5, { sTrack: vBASE.none, sDone: vBASE.done, sNow: vBASE.accent, sDot: '#ffffff' })
     a.push(text(40, 517, 700, 14, footText(vCtx), { size: 8.5, color: vBASE.muted }), text(860, 503, 60, 16, String(nPage), { size: 11, bold: true, color: vBASE.ink, align: 'right' }))
@@ -115,7 +125,8 @@ const vMODERN = {
   },
   thanks(vCtx) {
     const a = [rect(0, 0, nW, nH, sNAVY)]
-    tiles(a, 0, 380, [[['#18264d', '#17b890', 'TL'], ['#2f5bea', '#8ea6ff', 'BR'], ['#142145', '#f2a33a', 'BL']]])
+    if (vCtx.vImages.COVER) navyPhoto(a, vCtx.vImages.COVER)
+    else tiles(a, 0, 380, [[['#18264d', '#17b890', 'TL'], ['#2f5bea', '#8ea6ff', 'BR'], ['#142145', '#f2a33a', 'BL']]])
     a.push(text(54, 60, 560, 76, 'Thank You', { size: 62, bold: true, color: '#ffffff' }))
     logo(a, vCtx.vImages.TEAM, 56, 176, 200, 44, 'left', true)
     quote(a, vCtx, 500, 250, 404, { ink: '#ffffff', line: '#5d74b8' }, '#2f5bea')
@@ -176,13 +187,17 @@ const vPLAIN = {
     const n = logo(a, vCtx.vImages.CLIENT, 56, 48, 180, 38, 'left')
     logo(a, vCtx.vImages.TEAM, 56 + (n ? n + 22 : 0), 48, 180, 38, 'left')
     a.push(line(56, 176, 904, 176, '#1b1f27', 2), text(54, 192, 800, 66, vCtx.sTitle, { size: 52, bold: true, color: '#1b1f27' }))
-    a.push(para(56, 268, 800, wrap([vCtx.vProject.Name, vCtx.vData.Plan.Settings.Client].filter(Boolean).join('  -  '), 800, 20, false, 2), { size: 20, lead: 26, color: '#1b1f27' }))
+    const nWide = vCtx.vImages.COVER ? 420 : 800
+    if (vCtx.vImages.COVER) a.push(image(508, 200, 396, 222.75, vCtx.vImages.COVER.ImageId))
+    a.push(para(56, 268, nWide, wrap([vCtx.vProject.Name, vCtx.vData.Plan.Settings.Client].filter(Boolean).join('  -  '), nWide, 20, false, 2), { size: 20, lead: 26, color: '#1b1f27' }))
     a.push(text(56, 340, 800, 20, [vCtx.sDate, revText(vCtx)].filter(Boolean).join('  |  '), { size: 14, bold: true, color: '#1b1f27' }), text(56, 362, 800, 18, vCtx.sPeriod, { size: 12, color: '#5d6470' }))
     ribbon(a, vCtx, 56, 458, 848, 6, { sTrack: '#e5e7eb', sDone: '#4b5563', sNow: '#9aa3b2', sDot: '#ffffff', sLabel: '#5d6470', sLabelNow: '#1b1f27' })
     return a
   },
   page(vCtx, sTitle, sSub, nPage) {
-    const a = [rect(0, 0, nW, nH, '#ffffff'), text(40, 24, 480, 32, sTitle, { size: 22, bold: true, color: '#1b1f27' }), text(40, 55, 560, 16, sSub, { size: 11, color: '#5d6470' })]
+    const a = [rect(0, 0, nW, nH, '#ffffff')]
+    cover(a, vCtx.vImages.PAGE)
+    a.push(text(40, 24, 480, 32, sTitle, { size: 22, bold: true, color: '#1b1f27' }), text(40, 55, 560, 16, sSub, { size: 11, color: '#5d6470' }))
     headLogos(a, vCtx)
     a.push(line(40, 80, 920, 80, '#1b1f27'), line(40, 504, 920, 504, '#d9dde4'), text(40, 512, 700, 14, footText(vCtx), { size: 8.5, color: '#5d6470' }), text(860, 511, 60, 16, String(nPage), { size: 11, bold: true, color: '#1b1f27', align: 'right' }))
     return a
@@ -195,4 +210,5 @@ const vPLAIN = {
   },
 }
 
+export const vTEMPLATES = { MODERN: 'Modern', PHOTO: 'Photo', PLAIN: 'Plain' }
 export const vTHEMES = { MODERN: vMODERN, PHOTO: vPHOTO, PLAIN: vPLAIN }

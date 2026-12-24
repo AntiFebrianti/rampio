@@ -7,6 +7,7 @@ import Icon from '../../shared/Icon.jsx'
 import { usePrefs } from '../../shared/PrefsContext.jsx'
 import PictureBackup from '../files/PictureBackup.jsx'
 import ClientLinks from '../guest/ClientLinks.jsx'
+import ReportSettings from '../report/ReportSettings.jsx'
 import DeleteProject from './DeleteProject.jsx'
 import ProjectColor from './ProjectColor.jsx'
 import ProjectSettings from './ProjectSettings.jsx'
@@ -24,6 +25,7 @@ function General({ vProject }) {
 const vTABS = {
   general: { sName: 'General', sIcon: 'gear', View: General },
   appearance: { sName: 'Appearance', sIcon: 'palette', View: ({ vProject }) => <ProjectColor key={vProject.Color} vProject={vProject} /> },
+  report: { sName: 'Report', sIcon: 'report', View: ReportSettings },
   links: { sName: 'Client links', sIcon: 'link', View: ClientLinks },
   backup: { sName: 'Picture backup', sIcon: 'image', View: PictureBackup },
 }

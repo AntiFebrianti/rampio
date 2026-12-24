@@ -1,80 +1,133 @@
-// PENGATURAN REPORT (Manage): hari meeting, logo, dan foto. Tersimpan langsung, dan berlaku untuk laporan berikutnya saja.
-import { useRef } from 'react'
-import { useOutletContext } from 'react-router-dom'
-import { apiDelete, apiPut, apiUpload } from '../../shared/api.service.js'
+// =========================
+// PROPERTIES > REPORT. Atas: milik project ini (hari meeting, logo client). Bawah: satu untuk semua project (logo tim, gambar tiap template), hanya Admin.
+// Tersimpan langsung. Report yang sudah ditandai terkirim tetap memakai gambar lamanya.
+// =========================
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { apiDelete, apiFetch, apiPut, apiUpload } from '../../shared/api.service.js'
 import { useAuth } from '../../shared/AuthContext.jsx'
-import Modal from '../../shared/Modal.jsx'
 import { usePrefs } from '../../shared/PrefsContext.jsx'
 import { useToast } from '../../shared/ToastContext.jsx'
 import { Button, Notice, Select } from '../../shared/ui.jsx'
 import useAction from '../../shared/useAction.js'
-import { shrink, usePictures } from './pictures.js'
+import ConfirmDialog from '../plan/ConfirmDialog.jsx'
+import CropDialog from './CropDialog.jsx'
+import { usePictures } from './pictures.js'
+import { vTEMPLATES } from './themes.js'
 
-const aUSES = ['TEAM', 'CLIENT', 'COVER', 'PAGE']
-
-export default function ReportSettings({ sPath, vInfo, setInfo, onClose }) {
+export default function ReportSettings({ vProject }) {
   const { t } = usePrefs()
   const toast = useToast()
-  const { vUser } = useAuth()
-  const { vProject } = useOutletContext()
+  const { bAdmin } = useAuth()
   const { bBusy, sError, run } = useAction()
-  const vInput = useRef({})
-  const { vPictures } = usePictures(vProject.ProjectId, Object.values(vInfo.Images).map((v) => v.ImageId))
-  const done = (vImages, sUse) => {
+  const { sError: sLoad, runLoad } = useAction()
+  const [vInfo, setInfo] = useState(null)
+  const [vCrop, setCrop] = useState(null) // { sUse, sName, vPic }
+  const [vDrop, setDrop] = useState(null) // { sUse, sName }
+  const vInput = useRef(null)
+  const vPick = useRef(null) // gambar mana yang sedang dipilih filenya
+  const sPath = `/projects/${vProject.ProjectId}/reports`
+  const load = useCallback(() => runLoad(async () => setInfo(await apiFetch(sPath))), [runLoad, sPath])
+  useEffect(() => {
+    load()
+  }, [load])
+  const { vPictures } = usePictures(vProject.ProjectId, Object.values(vInfo?.Images ?? {}).map((v) => v.ImageId))
+
+  const done = (vImages, sName) => {
     setInfo((v) => ({ ...v, Images: vImages }))
-    toast(t('savedWhat', { what: t(`repUse${sUse}`) }))
+    toast(t('savedWhat', { what: sName }))
   }
-  const upload = (sUse, vFile) =>
+  const choose = (sUse, sName) => {
+    vPick.current = { sUse, sName }
+    vInput.current.click()
+  }
+  const open = (vFile) =>
     run(async () => {
-      const v = await shrink(vFile, ['COVER', 'PAGE'].includes(sUse))
-      if (!v) throw new Error(t('repNotImage'))
-      done(await apiUpload(`${sPath}/images/${sUse}?width=${v.nWide}&height=${v.nHigh}`, v.vBlob), sUse)
+      const vPic = await createImageBitmap(vFile).catch(() => null)
+      if (!vPic) throw new Error(t('repNotImage'))
+      setCrop({ ...vPick.current, vPic })
     })
 
-  return (
-    <Modal sTitle={t('repSettings')} onClose={onClose} vFoot={<Button onClick={onClose}>{t('done')}</Button>}>
-      <Select sLabel={t('repMeeting')} sHint={t('repMeetingHint')} disabled={bBusy} value={vInfo.MeetingDay} onChange={(e) =>
-          run(async () => {
-            setInfo(await apiPut(`${sPath}/meeting`, { day: Number(e.target.value) }))
-            toast(t('savedWhat', { what: t('repMeeting') }))
-          })}>
-        {t('dayNames').split(',').map((s, n) => (
-          <option key={s} value={n}>
-            {s}
-          </option>
-        ))}
-      </Select>
-      {aUSES.map((s) => {
-        const vPic = vInfo.Images[s]
-        const bMay = s !== 'TEAM' || vUser.Role === 'ADMIN'
-        return (
-          <div key={s} className="report-image">
-            <div className="report-thumb">{vPic && vPictures[vPic.ImageId] ? <img src={vPictures[vPic.ImageId]} alt={t(`repUse${s}`)} /> : <span className="text-muted">{t('repNoImage')}</span>}</div>
-            <div className="min-w-0 flex-1">
-              <b>{t(`repUse${s}`)}</b>
-              <p className="field-hint">{t(bMay ? `repUse${s}Hint` : 'repTeamOnly')}</p>
-              {bMay && (
-                <div className="mt-2 flex flex-wrap gap-2">
-                  <input ref={(v) => (vInput.current[s] = v)} type="file" accept="image/png,image/jpeg,image/webp" hidden aria-label={t(`repUse${s}`)} onChange={(e) => {
-                      const vFile = e.target.files[0]
-                      e.target.value = ''
-                      if (vFile) upload(s, vFile)
-                    }} />
-                  <Button bSmall sKind="plain" disabled={bBusy} onClick={() => vInput.current[s].click()}>
-                    {t(vPic ? 'repReplace' : 'repUpload')}
-                  </Button>
-                  {vPic && (
-                    <Button bSmall sKind="danger" disabled={bBusy} onClick={() => run(async () => done(await apiDelete(`${sPath}/images/${s}`), s))}>
-                      {t('delete')}
-                    </Button>
-                  )}
-                </div>
+  if (!vInfo) return sLoad ? <Notice>{sLoad}</Notice> : <p className="text-muted">{t('loading')}</p>
+
+  const picture = (sUse, sName, sHint, bMay) => {
+    const vPic = vInfo.Images[sUse]
+    return (
+      <div key={sUse} className="report-image">
+        <div className={`report-thumb ${sUse.includes('_') ? 'is-photo' : ''}`}>
+          {vPic && vPictures[vPic.ImageId] ? <img src={vPictures[vPic.ImageId]} alt={sName} /> : <span className="text-muted">{t('repNoImage')}</span>}
+        </div>
+        <div className="min-w-0 flex-1 basis-52">
+          <b>{sName}</b>
+          <p className="field-hint">{sHint}</p>
+          {bMay && (
+            <div className="mt-2 flex flex-wrap gap-2">
+              <Button bSmall sKind="plain" disabled={bBusy} onClick={() => choose(sUse, sName)}>
+                {t(vPic ? 'repReplace' : 'repUpload')}
+              </Button>
+              {vPic && (
+                <Button bSmall sKind="danger" disabled={bBusy} onClick={() => setDrop({ sUse, sName })}>
+                  {t('delete')}
+                </Button>
               )}
             </div>
+          )}
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="grid gap-5">
+      <section className="card project-panel">
+        <div>
+          <h2 className="font-bold">{t('repThis', { name: vProject.Name })}</h2>
+          <p className="text-muted">{t('repThisHint')}</p>
+        </div>
+        <Select sLabel={t('repMeeting')} sHint={t('repMeetingHint')} disabled={bBusy} value={vInfo.MeetingDay} onChange={(e) =>
+            run(async () => {
+              setInfo(await apiPut(`${sPath}/meeting`, { day: Number(e.target.value) }))
+              toast(t('savedWhat', { what: t('repMeeting') }))
+            })}>
+          {t('dayNames').split(',').map((s, n) => (
+            <option key={s} value={n}>
+              {s}
+            </option>
+          ))}
+        </Select>
+        {picture('CLIENT', t('repUseCLIENT'), t('repUseCLIENTHint'), true)}
+      </section>
+
+      <section className="card project-panel">
+        <div>
+          <h2 className="font-bold">{t('repAll')}</h2>
+          <p className="text-muted">{t(bAdmin ? 'repAllHint' : 'repAllView')}</p>
+        </div>
+        <Notice sType="warn">{t('repAllWarn')}</Notice>
+        {picture('TEAM', t('repUseTEAM'), t('repUseTEAMHint'), bAdmin)}
+        {Object.entries(vTEMPLATES).map(([s, sTemplate]) => (
+          <div key={s} className="grid gap-4 border-t border-line pt-4">
+            <h3 className="font-bold">Template {sTemplate}</h3>
+            {picture(`COVER_${s}`, `${t('repUseCOVER')} ${sTemplate}`, t(`repCover${s}`), bAdmin)}
+            {picture(`PAGE_${s}`, `${t('repUsePAGE')} ${sTemplate}`, t('repUsePAGEHint'), bAdmin)}
           </div>
-        )
-      })}
+        ))}
+      </section>
       <Notice>{sError}</Notice>
-    </Modal>
+
+      <input ref={vInput} type="file" accept="image/png,image/jpeg,image/webp" hidden aria-label={t('repUpload')} onChange={(e) => {
+          const vFile = e.target.files[0]
+          e.target.value = ''
+          if (vFile) open(vFile)
+        }} />
+      {vCrop && (
+        <CropDialog sTitle={vCrop.sName} vPic={vCrop.vPic} bPhoto={vCrop.sUse.includes('_')} bPage={vCrop.sUse.startsWith('PAGE_')} onClose={() => setCrop(null)}
+          onSave={async (v) => done(await apiUpload(`${sPath}/images/${vCrop.sUse}?width=${v.nWide}&height=${v.nHigh}`, v.vBlob), vCrop.sName)} />
+      )}
+      {vDrop && (
+        <ConfirmDialog sTitle={t('deleteTitle', { id: vDrop.sName })} sButton={t('delete')} onYes={() => run(async () => done(await apiDelete(`${sPath}/images/${vDrop.sUse}`), vDrop.sName))} onClose={() => setDrop(null)}>
+          <p>{t(vDrop.sUse === 'CLIENT' ? 'repDropOne' : 'repDropAll')}</p>
+        </ConfirmDialog>
+      )}
+    </div>
   )
 }

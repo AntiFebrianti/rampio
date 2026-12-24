@@ -27,3 +27,11 @@
 .report-image { @apply flex flex-wrap items-start gap-4 border-t border-line pt-4; }
 .report-thumb { @apply grid h-20 w-36 shrink-0 place-items-center overflow-hidden rounded-xl border border-line bg-white p-2 text-[13px]; }
 .report-thumb img { @apply max-h-full max-w-full object-contain; }
+.report-thumb.is-photo { @apply h-auto aspect-video w-44 p-0; }
+.report-thumb.is-photo img { @apply size-full object-cover; }
+/* Mengatur gambar sebelum diunggah */
+.crop-frame { @apply block min-w-0 aspect-[8/3] w-full cursor-grab touch-none rounded-xl border border-line bg-white active:cursor-grabbing; }
+.crop-frame.is-photo { @apply mx-auto aspect-video max-h-[50dvh] w-auto max-w-full; }
+.crop-line { @apply flex min-w-0 items-center gap-3 max-md:gap-2; }
+.crop-line label { @apply w-20 shrink-0 font-semibold max-md:w-auto; }
+.crop-line input { @apply h-11 w-0 min-w-0 flex-1 cursor-pointer accent-primary md:h-8; }

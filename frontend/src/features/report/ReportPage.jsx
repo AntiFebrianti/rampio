@@ -3,15 +3,14 @@
 // Jenisnya ada di alamat (?type=WEEKLY), jadi bisa ditandai di browser.
 // =========================
 import { useCallback, useEffect, useState } from 'react'
-import { useOutletContext, useSearchParams } from 'react-router-dom'
+import { Link, useOutletContext, useSearchParams } from 'react-router-dom'
 import { apiFetch } from '../../shared/api.service.js'
 import Icon from '../../shared/Icon.jsx'
 import { usePrefs } from '../../shared/PrefsContext.jsx'
-import { Button, Notice } from '../../shared/ui.jsx'
+import { Notice } from '../../shared/ui.jsx'
 import useAction from '../../shared/useAction.js'
 import { aTYPES } from './period.js'
 import PeriodPage from './PeriodPage.jsx'
-import ReportSettings from './ReportSettings.jsx'
 import SentReports from './SentReports.jsx'
 import TimelineReport from './TimelineReport.jsx'
 
@@ -24,7 +23,6 @@ export default function ReportPage() {
   const [vParams, setParams] = useSearchParams()
   const sType = vTABS[vParams.get('type')] ? vParams.get('type') : 'WEEKLY'
   const [vInfo, setInfo] = useState(null) // hari meeting, gambar, dan yang sudah terkirim
-  const [bSettings, setSettings] = useState(false)
   const sPath = `/projects/${vProject.ProjectId}/reports`
   const load = useCallback(() => runLoad(async () => setInfo(await apiFetch(sPath))), [runLoad, sPath])
   useEffect(() => {
@@ -40,10 +38,10 @@ export default function ReportPage() {
         </div>
         {vProject.Access === 'MANAGE' && vInfo && (
           <div className="page-actions">
-            <Button sKind="plain" onClick={() => setSettings(true)}>
+            <Link className="btn btn-plain" to={`/p/${vProject.Code}/properties/report`}>
               <Icon sName="gear" />
               {t('repSettings')}
-            </Button>
+            </Link>
           </div>
         )}
       </div>
@@ -60,7 +58,6 @@ export default function ReportPage() {
       {sType !== 'TIMELINE' && !vInfo && !sError && <p className="text-muted">{t('loading')}</p>}
       {aTYPES.includes(sType) && vInfo && <PeriodPage key={sType} {...{ sType, sPath, vInfo, setInfo }} />}
       {sType === 'SENT' && vInfo && <SentReports {...{ sPath, vInfo }} />}
-      {bSettings && <ReportSettings {...{ sPath, vInfo, setInfo }} onClose={() => setSettings(false)} />}
     </main>
   )
 }

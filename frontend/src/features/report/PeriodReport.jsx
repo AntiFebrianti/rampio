@@ -13,6 +13,7 @@ import useAction from '../../shared/useAction.js'
 import ConfirmDialog from '../plan/ConfirmDialog.jsx'
 import { shortDate } from '../plan/workdays.js'
 import { LateNotice } from './notices.jsx'
+import { vTEMPLATES } from './themes.js'
 import { aPAGES, defaultOptions, defaultPages, periodSlides, reportName, vPAGE_NAMES } from './periodSlides.js'
 import { pictureIds, usePictures } from './pictures.js'
 import { autoRag, autoSummary, gapOf, gapText, reportRows, vRAG } from './reportRows.js'
@@ -20,8 +21,6 @@ import PageRows from './PageRows.jsx'
 import Slide from './Slide.jsx'
 import SlideActions from './SlideActions.jsx'
 import useDraft from './useDraft.js'
-
-const vTEMPLATES = { MODERN: 'Modern', PHOTO: 'Photo', PLAIN: 'Plain' }
 
 // Laporan baru memakai pilihan terakhir. Pilihan halaman hanya dibawa dari jenis laporan yang sama.
 function firstContent(vData, vLast) {
@@ -110,7 +109,7 @@ export default function PeriodReport({ sPath, vData, vInfo, setInfo, vProject, o
                 </option>
               ))}
             </Select>
-            {Options.Template === 'PHOTO' && !vInfo.Images.COVER && <p className="field-hint">{t('repNoCover')}</p>}
+            {Options.Template === 'PHOTO' && !vInfo.Images.COVER_PHOTO && <p className="field-hint">{t('repNoCover')}</p>}
             <div className="segmented" role="group" aria-label={t('reportSize')}>
               {['SUMMARY', 'DETAIL'].map((s) => (
                 <button key={s} type="button" aria-pressed={Options.Size === s} onClick={() => setOption({ Size: s, Pages: null })}>

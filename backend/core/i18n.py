@@ -157,7 +157,7 @@ vTEXT = {
     "REP_REASON": ("Isi alasannya bila lampu status diubah", "Give a reason when you change the status light"),
     "REP_SLIDES": ("Isi laporan tidak bisa disimpan. Muat ulang halaman lalu coba lagi.", "The report could not be saved. Reload the page and try again."),
     "REP_MISSING": ("Laporan atau gambar ini tidak ditemukan", "This report or picture was not found"),
-    "REP_TEAMLOGO": ("Logo tim dipakai semua project, jadi hanya Admin yang bisa mengubahnya", "The team logo is used by every project, so only an Admin can change it"),
+    "REP_SHARED": ("Gambar ini dipakai semua project, jadi hanya Admin yang bisa mengubahnya", "This picture is used by every project, so only an Admin can change it"),
     "REP_IMAGE": ("Gambar terlalu besar atau bukan PNG / JPG", "The picture is too large or is not a PNG / JPG"),
     "XLS_BIG": ("File terlalu besar (batas {n} MB). Hapus gambar di dalamnya atau bagi menjadi beberapa file.", "The file is too large (limit {n} MB). Remove pictures or split it into several files."),
     "XLS_EMPTY": ("Tidak ada baris data di file ini", "This file has no data rows"),

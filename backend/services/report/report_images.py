@@ -1,6 +1,7 @@
 # =========================
 # LOGO DAN LATAR LAPORAN (MYDFMESH_TXNREPIMGS). Kecil karena sudah dikecilkan browser, jadi disimpan di database dan ikut cadangan.
-#   TEAM = logo tim, satu untuk semua project (IPROJID 0), hanya Admin    CLIENT = logo client    COVER = foto sampul    PAGE = latar halaman isi
+#   TEAM = logo tim    COVER_<template> = foto sampul    PAGE_<template> = latar halaman isi. Satu untuk semua project (IPROJID 0), hanya Admin
+#   CLIENT = logo client, milik satu project (Manage)
 # Isi satu nomor gambar tidak pernah berubah. Mengganti logo membuat nomor baru, jadi laporan yang sudah terkirim tetap memakai logo lamanya.
 # =========================
 from bson import Binary
@@ -12,34 +13,34 @@ from core.timeutil import now_utc
 from services.file.image_type import image_type
 from services.project import edit_log
 
-aUSES = ("TEAM", "CLIENT", "COVER", "PAGE")
-vLABELS = {"TEAM": "Team Logo", "CLIENT": "Client Logo", "COVER": "Cover Photo", "PAGE": "Page Background"}
+aTEMPLATES = ("MODERN", "PHOTO", "PLAIN")  # sama dengan themes.js
+vLABELS = {"TEAM": "Team Logo", "CLIENT": "Client Logo", **{f"COVER_{s}": f"Cover Photo {s.capitalize()}" for s in aTEMPLATES}, **{f"PAGE_{s}": f"Page Background {s.capitalize()}" for s in aTEMPLATES}}
 nMAX_BYTES = 900 * 1024
-nTEAM = 0
+nALL = 0
 
 
 def _owner(pProject: dict, pUse: str) -> int:
-    return nTEAM if pUse == "TEAM" else pProject["IPROJID"]
+    return pProject["IPROJID"] if pUse == "CLIENT" else nALL
 
 
 def current(pDb, pProject: dict) -> dict:
-    aRows = pDb[sCOL_REPIMGS].find({"IPROJID": {"$in": [nTEAM, pProject["IPROJID"]]}, "BUSED": True}, {"BDATA": 0}).sort("IIMGID", 1)
+    aRows = pDb[sCOL_REPIMGS].find({"IPROJID": {"$in": [nALL, pProject["IPROJID"]]}, "BUSED": True, "VUSE": {"$in": list(vLABELS)}}, {"BDATA": 0}).sort("IIMGID", 1)
     return {v["VUSE"]: {"ImageId": v["IIMGID"], "Width": v["IWIDTH"], "Height": v["IHEIGHT"]} for v in aRows}
 
 
 def _drop_unused(pDb, pOwner: int, pUse: str) -> None:
     """Yang sudah diganti dan tidak dipakai laporan terkirim mana pun."""
-    vWhere = {} if pOwner == nTEAM else {"IPROJID": pOwner}
+    vWhere = {} if pOwner == nALL else {"IPROJID": pOwner}
     for v in list(pDb[sCOL_REPIMGS].find({"IPROJID": pOwner, "VUSE": pUse, "BUSED": False}, {"IIMGID": 1})):
         if not pDb[sCOL_REPORTS].find_one({**vWhere, "AIMAGES": v["IIMGID"]}, {"_id": 1}):
             pDb[sCOL_REPIMGS].delete_one({"IIMGID": v["IIMGID"]})
 
 
 def _may(pUser: dict, pUse: str) -> None:
-    if pUse not in aUSES:
+    if pUse not in vLABELS:
         raise AppError(422, "INVALID_REQUEST")
-    if pUse == "TEAM" and pUser["VROLE"] != "ADMIN":
-        raise AppError(403, "REP_TEAMLOGO")
+    if pUse != "CLIENT" and pUser["VROLE"] != "ADMIN":
+        raise AppError(403, "REP_SHARED")
 
 
 def save(pDb, pUser: dict, pProject: dict, pUse: str, pWidth: int, pHeight: int, pData: bytes) -> dict:
@@ -64,7 +65,7 @@ def remove(pDb, pUser: dict, pProject: dict, pUse: str) -> dict:
 
 
 def read(pDb, pProject: dict, pImageId: int) -> tuple[bytes, str]:
-    v = pDb[sCOL_REPIMGS].find_one({"IIMGID": pImageId, "IPROJID": {"$in": [nTEAM, pProject["IPROJID"]]}})
+    v = pDb[sCOL_REPIMGS].find_one({"IIMGID": pImageId, "IPROJID": {"$in": [nALL, pProject["IPROJID"]]}})
     if not v:
         raise AppError(404, "REP_MISSING")
     return bytes(v["BDATA"]), image_type(bytes(v["BDATA"]))
@@ -72,5 +73,5 @@ def read(pDb, pProject: dict, pImageId: int) -> tuple[bytes, str]:
 
 def check(pDb, pProject: dict, pIds: list[int]) -> None:
     """Laporan hanya boleh memuat gambar milik project ini atau logo tim."""
-    if pDb[sCOL_REPIMGS].count_documents({"IIMGID": {"$in": pIds}, "IPROJID": {"$in": [nTEAM, pProject["IPROJID"]]}}) != len(pIds):
+    if pDb[sCOL_REPIMGS].count_documents({"IIMGID": {"$in": pIds}, "IPROJID": {"$in": [nALL, pProject["IPROJID"]]}}) != len(pIds):
         raise AppError(422, "REP_SLIDES")

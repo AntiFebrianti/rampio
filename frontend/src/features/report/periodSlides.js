@@ -310,7 +310,7 @@ function agenda(vCtx, aNames) {
 
 // =========================
 // SEMUA HALAMAN. Hasil: [halaman], setiap halaman = daftar bentuk
-// vImages = { TEAM, CLIENT, COVER, PAGE } dengan ukuran aslinya
+// vImages = { TEAM, CLIENT, COVER_MODERN, PAGE_MODERN, ... } dengan ukuran aslinya
 // =========================
 export function periodSlides({ vData, vContent, vProject, vImages, nMeetingDay, sNow, nRev }) {
   const { Options } = vContent
@@ -321,7 +321,7 @@ export function periodSlides({ vData, vContent, vProject, vImages, nMeetingDay, 
   const sDay = Type === 'WEEKLY' ? toIso(toDay(To) + 1) : sNow // tanggal di sampul
   let nPage = 1
   const vCtx = {
-    vData, vContent, vProject, vImages, vTheme, nMeetingDay, nRev, sDay,
+    vData, vContent, vProject, vTheme, vImages: { TEAM: vImages.TEAM, CLIENT: vImages.CLIENT, COVER: vImages[`COVER_${Options.Template}`], PAGE: vImages[`PAGE_${Options.Template}`] }, nMeetingDay, nRev, sDay,
     sToday: Plan.Today, // jatuh tempo dihitung dari akhir periode
     sTitle: vTITLES[Type], sDate: longDate(sDay), sPeriod: periodText(vData, Plan.Settings.Start), bPic: Options.Pic,
     sQuote: Options.Quote, sQuoteBy: Options.QuoteBy,

@@ -112,7 +112,7 @@ Menu **Planning > Report**: Timeline per fase dalam bentuk slide 16:9 untuk shar
 - Persen periode yang sudah lewat memakai catatan harian. Bila tidak ada catatannya, dipakai angka hari ini dan ada pemberitahuannya.
 - **Tandai terkirim** menyimpan slide persis seperti yang terlihat. Tidak bisa diubah lagi; mengirim ulang periode yang sama menjadi Rev 1, 2, dan seterusnya.
 - Tiga template di `themes.js`: Modern (bawaan), Photo, Plain. Halamannya di `periodSlides.js`, jadi satu kali diubah berlaku untuk ketiganya.
-- Tabel: `MYDFMESH_TXNREPORTS` (konsep dan terkirim) dan `MYDFMESH_TXNREPIMGS` (logo dan foto). Logo tim berlaku untuk semua project dan hanya Admin yang mengubahnya.
+- Tabel: `MYDFMESH_TXNREPORTS` (konsep dan terkirim) dan `MYDFMESH_TXNREPIMGS` (logo dan foto). Semua gambar diatur di **Properties > Report**: logo client per project; logo tim serta foto sampul dan latar tiap template satu untuk semua project, hanya Admin.
 
 ### Urutan tanggal
 

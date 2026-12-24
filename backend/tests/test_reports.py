@@ -108,8 +108,8 @@ def test_images(vRep, vAdmin, vDb, fnMember, fnProject):
     iOne, sUrl, _, vSari, vView, _ = vRep
     fnUp = lambda c, sUse, aBody=aPNG: c.post(f"{sUrl}/images/{sUse}?width=300&height=80", content=aBody)
     _, vBoss = fnMember("boss", iOne, pAccess="MANAGE")
-    assert fnUp(vSari, "CLIENT").status_code == 403 and code(fnUp(vBoss, "TEAM")) == "REP_TEAMLOGO" and code(vBoss.delete(f"{sUrl}/images/TEAM")) == "REP_TEAMLOGO"
-    assert code(fnUp(vAdmin, "COVER", b"<svg/>")) == "REP_IMAGE" == code(fnUp(vAdmin, "COVER", aPNG + b"0" * 950_000)) and code(fnUp(vAdmin, "LAIN")) == "INVALID_REQUEST"
+    assert fnUp(vSari, "CLIENT").status_code == 403 and code(fnUp(vBoss, "TEAM")) == "REP_SHARED" and code(vBoss.delete(f"{sUrl}/images/TEAM")) == "REP_SHARED"
+    assert code(fnUp(vAdmin, "COVER_PHOTO", b"<svg/>")) == "REP_IMAGE" == code(fnUp(vAdmin, "COVER_PHOTO", aPNG + b"0" * 950_000)) and code(fnUp(vAdmin, "COVER")) == "INVALID_REQUEST" == code(fnUp(vAdmin, "COVER_LAIN"))
     iTeam, iOld = data(fnUp(vAdmin, "TEAM"))["TEAM"]["ImageId"], data(fnUp(vBoss, "CLIENT"))["CLIENT"]["ImageId"]
     r = vView.get(f"{sUrl}/images/{iOld}")
     assert r.content == aPNG and r.headers["content-type"] == "image/png" and "private" in r.headers["cache-control"]
@@ -117,6 +117,13 @@ def test_images(vRep, vAdmin, vDb, fnMember, fnProject):
     iTwo = fnProject("TWO")
     sTwo = f"/api/projects/{iTwo}/reports"
     assert vAdmin.get(f"{sTwo}/images/{iTeam}").status_code == 200 and vAdmin.get(f"{sTwo}/images/{iOld}").status_code == 404
+    # Foto per template juga satu untuk semua project, dan hanya Admin
+    assert code(fnUp(vBoss, "COVER_MODERN")) == "REP_SHARED"
+    iCover = data(fnUp(vAdmin, "COVER_MODERN"))["COVER_MODERN"]["ImageId"]
+    vTwo = data(vAdmin.get(sTwo))["Images"]
+    assert set(vTwo) == {"TEAM", "COVER_MODERN"} and vTwo["COVER_MODERN"]["ImageId"] == iCover
+    data(vAdmin.delete(f"{sTwo}/images/COVER_MODERN"))
+    assert "COVER_MODERN" not in data(vAdmin.get(sUrl))["Images"]
     aSlide = lambda i: [[{"sKind": "image", "x": 0, "y": 0, "w": 5, "h": 5, "iImage": i}]]
     assert code(vAdmin.post(f"{sTwo}/send", json={**vWEEK, "content": {}, "slides": aSlide(iOld), "name": "X", "rev": 0})) == "REP_SLIDES"
     # Logo di laporan yang sudah terkirim tetap ada setelah diganti; yang tidak pernah dipakai dibuang

@@ -4,7 +4,7 @@
 # - Status lama disesuaikan: issue READY FOR RETEST -> DONE, DONE -> PASSED. SIT CLOSED -> OPEN (SIT tidak punya CLOSED).
 # - Versi 2: Linked Issue ID di skenario dihapus. Hubungannya dipindah ke Source ID milik issue, jadi arahnya selalu ke belakang.
 # =========================
-from core.database import sCOL_FILES, sCOL_ISSUES, sCOL_LOGS, sCOL_PROJECTS, sCOL_SCENARIOS
+from core.database import sCOL_FILES, sCOL_ISSUES, sCOL_LOGS, sCOL_PROJECTS, sCOL_REPIMGS, sCOL_REPORTS, sCOL_SCENARIOS
 from core.timeutil import to_wib
 from services.log.log_service import add_log, nLOG_VERSION
 from services.record.kinds import sRISK, vDEFAULT_HIDDEN
@@ -56,9 +56,17 @@ def _risk_fields(pDb) -> None:
             pDb[sCOL_LOGS].update_one({"ILOGID": v["ILOGID"]}, {"$set": {"AHIDDEN": aNew}})
 
 
+def _old_pictures(pDb) -> None:
+    """Tahap 23: foto sampul dan latar tidak lagi per project. Yang lama dibuang, kecuali dipakai report yang sudah terkirim."""
+    for v in list(pDb[sCOL_REPIMGS].find({"VUSE": {"$in": ["COVER", "PAGE"]}}, {"IIMGID": 1})):
+        if not pDb[sCOL_REPORTS].find_one({"AIMAGES": v["IIMGID"]}, {"_id": 1}):
+            pDb[sCOL_REPIMGS].delete_one({"IIMGID": v["IIMGID"]})
+
+
 def migrate(pDb) -> list[str]:
     aDone = []
     _risk_fields(pDb)
+    _old_pictures(pDb)
     for v in list(pDb[sCOL_FILES].find({"IDBSIZE": {"$exists": False}}, {"IFILEID": 1, "ISIZE": 1})):  # gambar dari tahap 6
         pDb[sCOL_FILES].update_one({"IFILEID": v["IFILEID"]}, {"$set": {"IDBSIZE": v["ISIZE"]}})
     for vProject in list(pDb[sCOL_PROJECTS].find({"ILOGVER": {"$ne": nLOG_VERSION}})):
