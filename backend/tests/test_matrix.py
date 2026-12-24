@@ -13,7 +13,7 @@ from tests.test_records import code, data, fnAdd  # noqa: F401
 
 # Boleh dibuka tanpa login. Yang memakai kunci (undangan, reset, link client, data sync) memeriksa kuncinya sendiri.
 aPUBLIC = {"/api/health", "/api/auth/status", "/api/auth/invite/check", "/api/auth/register", "/api/auth/login", "/api/auth/logout",
-           "/api/auth/reset/check", "/api/auth/reset", "/api/data/{sFile}", "/api/guest/{iLink}/open", "/api/guest/{iLink}/join"}
+           "/api/auth/reset/check", "/api/auth/reset", "/api/data/{sFile}", "/api/guest/{iLink}/open", "/api/guest/{iLink}/join", "/api/cron/trash"}
 # Mengubah data, tetapi boleh untuk View: hanya membaca atau menandai diri sendiri
 aVIEW_POST = {"/records/{sLog}/sync", "/records/{sLog}/export"}
 # Khusus Manage / Admin

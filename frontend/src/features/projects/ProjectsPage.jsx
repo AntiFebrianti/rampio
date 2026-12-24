@@ -11,8 +11,8 @@ import { useProjects } from '../../shared/ProjectsContext.jsx'
 import { Button, Notice } from '../../shared/ui.jsx'
 import { colorStyle } from './color.js'
 import DatabaseNotice from './DatabaseNotice.jsx'
-import DeletedProjects from './DeletedProjects.jsx'
 import NewProjectDialog from './NewProjectDialog.jsx'
+import Trash from './Trash.jsx'
 
 export default function ProjectsPage() {
   const { t } = usePrefs()
@@ -24,9 +24,16 @@ export default function ProjectsPage() {
 
   return (
     <main className="page">
-      <div>
-        <h1 className="page-title">{t(bEmpty ? 'noProjects' : 'chooseProject')}</h1>
-        <p className="text-muted">{t(!bEmpty ? 'chooseHint' : bAdmin ? 'noProjectsAdmin' : 'noProjectsMember')}</p>
+      <div className="page-head">
+        <div className="min-w-0">
+          <h1 className="page-title">{t(bEmpty ? 'noProjects' : 'chooseProject')}</h1>
+          <p className="text-muted">{t(!bEmpty ? 'chooseHint' : bAdmin ? 'noProjectsAdmin' : 'noProjectsMember')}</p>
+        </div>
+        {bAdmin && (
+          <div className="page-actions">
+            <Trash />
+          </div>
+        )}
       </div>
       {bAdmin && <DatabaseNotice />}
       {sError && (
@@ -57,7 +64,6 @@ export default function ProjectsPage() {
           )}
         </div>
       )}
-      {bAdmin && aProjects && <DeletedProjects />}
       {bNew && <NewProjectDialog onClose={() => setNew(false)} />}
     </main>
   )

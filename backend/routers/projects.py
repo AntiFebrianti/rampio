@@ -11,7 +11,7 @@ from core.auth_deps import get_admin, get_project, get_project_manage, get_user
 from core.database import get_db
 from core.i18n import tr
 from core.response import res
-from services.project import backup_status, edit_log
+from services.project import backup_status, edit_log, trash
 from services.project import project_service as svc
 
 router = APIRouter(prefix="/api/projects", tags=["projects"])
@@ -53,19 +53,25 @@ def create_project(vBody: ProjectIn, vAdmin: dict = Depends(get_admin)):
     return res(1, tr("OK"), svc.create_project(get_db(), vAdmin, vBody.name, vBody.code, vBody.keepMonths, vBody.logs))
 
 
-@router.get("/deleted/list")
-def list_deleted(vAdmin: dict = Depends(get_admin)):
-    return res(1, tr("OK"), svc.list_deleted(get_db()))
+@router.get("/trash/list")
+def list_trash(vAdmin: dict = Depends(get_admin)):
+    trash.purge_expired(get_db(), 5)  # di laptop tidak ada jadwal harian
+    return res(1, tr("OK"), trash.list_trash(get_db()))
 
 
-@router.post("/deleted/{iDeleted}/restore")
+@router.post("/trash/{iDeleted}/restore")
 def restore_project(iDeleted: int, vAdmin: dict = Depends(get_admin)):
-    return res(1, tr("OK"), svc.restore_project(get_db(), vAdmin, iDeleted))
+    return res(1, tr("OK"), svc.project_res(trash.restore(get_db(), vAdmin, iDeleted)))
+
+
+@router.post("/trash/{iDeleted}/purge")
+def purge_project(iDeleted: int, vBody: CodeIn, vAdmin: dict = Depends(get_admin)):
+    return res(1, tr("OK"), trash.purge(get_db(), vAdmin["IUSERID"], iDeleted, vBody.code))
 
 
 @router.post("/{iProject}/delete")
 def delete_project(vBody: CodeIn, vProject: dict = Depends(get_project), vAdmin: dict = Depends(get_admin)):
-    svc.delete_project(get_db(), vAdmin, vProject, vBody.code)
+    trash.to_trash(get_db(), vAdmin, vProject, vBody.code)
     return res(1, tr("OK"))
 
 

@@ -8,10 +8,11 @@ import sys
 from pymongo.errors import PyMongoError
 
 from core import cloud
-from core.database import (get_client, sCOL_BLOBS, sCOL_EDITING, sCOL_FILES, sCOL_ISSUES, sCOL_LINKS, sCOL_MEMBERS, sCOL_PROJECTS, sCOL_SCENARIOS, sCOL_SEQS, sCOL_USERS)
+from core.database import get_client, sCOL_FILES, sCOL_ISSUES, sCOL_PROJECTS, sCOL_SCENARIOS, sCOL_USERS
 from core.errors import AppError
 from core.settings import pick_database, sAPP, sNAME
-from scripts.go_online import aBY_PROJECT, sLAPTOP, sONLINE
+from scripts.go_online import sLAPTOP, sONLINE
+from services.project.trash import delete_projects
 
 sPROJECTS, sALL = "SEMUA PROJECT", "HAPUS SEMUA"
 vPLACES = {"1": ("ONLINE", (sONLINE,)), "2": ("LAPTOP", (sLAPTOP,)), "3": ("KEDUANYA", (sONLINE, sLAPTOP))}
@@ -19,17 +20,6 @@ vPLACES = {"1": ("ONLINE", (sONLINE,)), "2": ("LAPTOP", (sLAPTOP,)), "3": ("KEDU
 
 def _pictures(pDb, pIds: list[int]) -> set[str]:
     return {v["VCLOUDID"] for v in pDb[sCOL_FILES].find({"IPROJID": {"$in": pIds}}, {"VCLOUDID": 1}) if v.get("VCLOUDID")}
-
-
-def delete_projects(pDb, pIds: list[int]) -> None:
-    """Project dihapus terakhir: kalau terhenti di tengah, project-nya masih terlihat dan bisa diulang."""
-    vIn = {"IPROJID": {"$in": pIds}}
-    pDb[sCOL_BLOBS].delete_many({"IFILEID": {"$in": [v["IFILEID"] for v in pDb[sCOL_FILES].find(vIn, {"IFILEID": 1})]}})
-    for sCol in (sCOL_LINKS, sCOL_MEMBERS, sCOL_EDITING, *(s for s in aBY_PROJECT if s != sCOL_PROJECTS)):
-        pDb[sCol].delete_many(vIn)
-    for iProject in pIds:
-        pDb[sCOL_SEQS].delete_many({"VSEQNM": {"$regex": f"^SE_[A-Z0-9]+_{iProject}$"}})
-    pDb[sCOL_PROJECTS].delete_many(vIn)
 
 
 def delete_pictures(pRefs: set[str]) -> int:
@@ -75,7 +65,7 @@ def main() -> int:
             for v in aAll:
                 vNames[v["VPROJCD"]] = v["VPROJNM"]
                 nRows = sum(vDb[s].count_documents({"IPROJID": v["IPROJID"], "BACTIVE": "Y"}) for s in (sCOL_SCENARIOS, sCOL_ISSUES))
-                print(f"  {v['VPROJCD']:<6} {v['VPROJNM']}  ({nRows} data){'' if v['BACTIVE'] == 'Y' else '  <- sudah dihapus di website'}")
+                print(f"  {v['VPROJCD']:<6} {v['VPROJNM']}  ({nRows} data){'' if v['BACTIVE'] == 'Y' else '  <- di Trash'}")
         print(f"\nKetik kode project, pisahkan dengan koma. Atau {sPROJECTS}: akun dan password tetap ada.")
         if sPlace == "ONLINE":
             print(f"Atau {sALL}: termasuk akun.")

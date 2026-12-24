@@ -74,7 +74,8 @@ Dua project dari repo yang sama: API (Root Directory `backend`) dan website (Roo
 
 - Atlas > Network Access harus mengizinkan `0.0.0.0/0`, karena alamat server Vercel berubah-ubah.
 - `scripts.go_online` bisa dijalankan lagi untuk menambah project dari laptop.
-- Tombol Hapus project (Admin, Properties > General) hanya menyembunyikan. Pulihkan dari bagian bawah halaman Projects.
+- Hapus project (Admin, Properties > General) memindahkannya ke **Trash** di halaman Projects. Dari sana bisa dipulihkan atau dihapus permanen, dan setelah 30 hari terhapus sendiri: setiap hari oleh jadwal di `backend/vercel.json`, atau saat Admin membuka halaman Projects.
+- Hapus permanen ikut membuang gambarnya di Cloudinary, kecuali yang masih dipakai salinan project itu di laptop atau online. File backup tidak ikut terhapus.
 - `scripts.reset_data` menghapus project beserta gambarnya, di online, laptop, atau keduanya. Akun tetap ada.
 - Setelah online, data laptop dan data online terpisah. Gambar di Cloudinary dipakai bersama untuk project yang disalin, jadi menghapus gambar di satu tempat menghilangkannya di keduanya.
 

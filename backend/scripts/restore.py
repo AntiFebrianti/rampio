@@ -10,10 +10,11 @@ from pymongo.errors import PyMongoError
 
 from core.database import get_client, sCOL_BLOBS, sCOL_FILES, sCOL_LINKS, sCOL_MEMBERS, sCOL_PROJECTS, sCOL_SEQS, sCOL_USERS
 from core.settings import get_settings, pick_database, sAPP
+from core.timeutil import now_utc
 from scripts.backup import read_info, read_rows, reFILE, write_backup
 from scripts.go_online import aBY_PROJECT, sLAPTOP, sONLINE
 from scripts.init_db import aSCHEMA, setup_collections
-from scripts.reset_data import delete_projects
+from services.project.trash import delete_projects
 
 vPLACES = {"1": ("ONLINE", sONLINE), "2": ("LAPTOP", sLAPTOP)}
 sALL = "SEMUA"
@@ -53,6 +54,8 @@ def restore_all(pDb, pPath: Path) -> int:
         for sName in sorted(vInfo["Counts"], key=lambda s: s == sCOL_PROJECTS):
             pDb[sName].delete_many({})
             nDone += _put(pDb[sName], read_rows(vZip, sName))
+    # Yang di Trash dihitung 30 hari lagi, supaya tidak langsung terhapus begitu dikembalikan
+    pDb[sCOL_PROJECTS].update_many({"BACTIVE": {"$ne": "Y"}}, {"$set": {"BACTIVE": "N", "DDELETED": now_utc()}})
     _raise_seqs(pDb, vOld)
     return nDone
 
@@ -81,7 +84,8 @@ def restore_project(pDb, pPath: Path, pCode: str) -> int:
         nDone += _put(pDb[sCOL_BLOBS], (v for v in fnRows(sCOL_BLOBS) if v["IFILEID"] in aFiles))
         _raise_seqs(pDb, {v["VSEQNM"]: max(v["ISEQVAL"], vNow.get(v["VSEQNM"], 0)) for v in aSeqs})
         _raise_seqs(pDb, {s: n for s, n in vNow.items() if s.endswith(f"_{iProject}")})
-        pDb[sCOL_PROJECTS].insert_one(vProject)
+        # Dikembalikan berarti dipakai lagi, walaupun saat dicadangkan sedang di Trash
+        pDb[sCOL_PROJECTS].insert_one({**{s: v for s, v in vProject.items() if s not in ("DDELETED", "VDELETER")}, "BACTIVE": "Y"})
     return nDone + 1
 
 

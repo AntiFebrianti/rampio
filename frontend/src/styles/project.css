@@ -37,8 +37,7 @@
 .color-slide input::-moz-range-track { @apply h-1.5 rounded-full bg-linear-to-r/srgb from-(--c-gray-bg) to-(--c); }
 .color-slide input::-webkit-slider-thumb { @apply -mt-[7px] size-5 appearance-none rounded-full border-3 border-card bg-(--c) shadow-md; }
 .color-slide input::-moz-range-thumb { @apply size-3.5 rounded-full border-3 border-card bg-(--c) shadow-md; }
-.project-gone { @apply p-4; }
-.project-gone > summary { @apply cursor-pointer font-semibold; }
-.project-gone > p { @apply mt-3; }
-.project-gone li { @apply flex items-center gap-3 border-b border-line py-2.5; }
-.project-gone small { @apply block text-muted; }
+/* Trash */
+.trash-list li { @apply flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line py-3 last:border-b-0; }
+.trash-list small { @apply block text-[13px] text-muted; }
+.trash-list small.text-danger { @apply text-danger; }
