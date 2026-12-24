@@ -9,6 +9,7 @@ import ResetPage from './features/auth/ResetPage.jsx'
 import GuestLayout, { GuestHome } from './features/guest/GuestLayout.jsx'
 import RiskPage from './features/logs/RiskPage.jsx'
 import MasterPage from './features/master/MasterPage.jsx'
+import NotifyPage from './features/notify/NotifyPage.jsx'
 import HistoryPage from './features/projects/HistoryPage.jsx'
 import ProjectLayout from './features/projects/ProjectLayout.jsx'
 import ProjectPage from './features/projects/ProjectPage.jsx'
@@ -47,6 +48,7 @@ export default function App() {
               <Route path="history" element={<HistoryPage />} />
               <Route path="properties/:sTab?" element={<PropertiesPage />} />
             </Route>
+            <Route path="/notifications" element={<NotifyPage />} />
             <Route element={<RequireAdmin />}>
               <Route path="/users" element={<UsersPage />} />
               <Route path="/usage" element={<UsagePage />} />

@@ -1,3 +1,15 @@
+/* Halaman pengaturan notifikasi. Di HP pilihan role turun ke bawah namanya */
+.ns-head { @apply flex flex-wrap items-center gap-3 border-b border-line bg-hover px-5 py-3.5; }
+.ns-head h2 { @apply font-bold; }
+.ns-head p { @apply text-[13px] text-muted; }
+.ns-row { @apply flex items-center gap-4 border-b border-line px-5 py-3 last:border-b-0; }
+.ns-row.is-rule { @apply max-md:relative max-md:flex-wrap max-md:gap-1; }
+.ns-roles { @apply grid grid-cols-4 max-md:w-full max-md:grid-cols-2 md:w-[380px]; }
+.ns-drop { @apply w-11 shrink-0 max-md:absolute max-md:top-2 max-md:right-3; }
+.switch { @apply relative h-6 w-11 shrink-0 cursor-pointer appearance-none rounded-full bg-(--c-s-none) transition-colors checked:bg-primary disabled:cursor-default disabled:opacity-60; }
+.switch::after { @apply absolute top-0.5 left-0.5 size-5 rounded-full bg-white shadow transition-transform content-['']; }
+.switch:checked::after { @apply translate-x-5; }
+
 /* =========================
    LONCENG NOTIFIKASI. Di HP jendelanya selebar layar.
    ========================= */

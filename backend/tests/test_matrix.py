@@ -31,7 +31,7 @@ def routes() -> list[tuple[str, str]]:
 
 
 def fill(pPath: str, **pIds) -> str:
-    return re.sub(r"{(\w+)}", lambda m: str(pIds[m[1]]), pPath)
+    return re.sub(r"{(\w+)}", lambda m: str(pIds.get(m[1], "C0000")), pPath)
 
 
 @pytest.fixture()
@@ -91,7 +91,7 @@ def test_view_and_edit_limits(vWorld, fnMember):
 def test_admin_only(vWorld, fnMember):
     _, vManage = fnMember("kelola", vWorld["iProject"], pAccess="MANAGE")
     for sMethod, sPath in routes():
-        if sPath.startswith(("/api/users", "/api/usage")) or sPath.endswith("/edits/clear") or (sMethod, sPath) in (("POST", "/api/projects"), ("PUT", "/api/projects/{iProject}")):
+        if sPath.startswith(("/api/users", "/api/usage", "/api/notifications/rules")) or sPath.endswith("/edits/clear") or (sMethod, sPath) in (("POST", "/api/projects"), ("PUT", "/api/projects/{iProject}")):
             assert code(vManage.request(sMethod, fill(sPath, **vWorld), json={})) == "ADMIN_ONLY", (sMethod, sPath)
 
 

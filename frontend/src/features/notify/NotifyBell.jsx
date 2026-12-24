@@ -95,6 +95,10 @@ export default function NotifyBell() {
                 {t('ntMarkAll')}
               </button>
             )}
+            <IconButton sIcon="gear" sLabel={t('nsTitle')} onClick={() => {
+                close()
+                navigate('/notifications')
+              }} />
           </div>
           <div className="px-4 pb-3">
             <div className="segmented">

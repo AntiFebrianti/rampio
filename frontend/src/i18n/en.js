@@ -727,4 +727,14 @@ export default {
   hcAuto: 'Entries older than {n} months are deleted automatically.', hcTitle: 'Delete old history', hcHint: 'Only the change records are deleted. Data, pictures and reports stay as they are.', hcBefore: 'Delete history before', hcBeforeHint: 'History on this date and later is kept.',
   hcWarn: '{n} entries will be permanently deleted and cannot be restored. One entry stays: that you deleted them.', hcNone: 'There is no history before this date.', hcButton: 'Delete {n} entries', hcDone: '{n} entries deleted.',
   repPerTemplate: 'Pictures per template', repPerTemplateHint: 'Used by every project. Empty = default design.',
+  // Notification settings
+  ntStatus: '{user} changed {id} to {value}', ntStatusMany: '{user} changed {n} rows in {log} to {value}, latest {id}',
+  nsTitle: 'Notification settings', nsHint: 'Changes are saved right away and apply to what happens next.', nsMine: 'My notifications', nsMineHint: 'For your account only. Switch off what you do not need.', nsNone: 'There are no notifications for your role yet.',
+  nsRules: 'Rules for every project', nsRulesHint: 'Admin only. Choose the roles that receive each one. None chosen = nobody is notified.', nsAdd: 'Add rule', nsOff: 'Off', nsSaved: 'Notification settings saved',
+  nsLocked: 'Always on, because this request is not shown anywhere else.', nsRoleVIEW: 'View', nsRoleEDIT: 'Edit', nsRoleMANAGE: 'Manage', nsRoleADMIN: 'Admin',
+  nsRESET: 'Forgot password', nsRESETHint: 'A user asks for a reset link.', nsREGISTER: 'New sign-up', nsREGISTERHint: 'Someone signed up and is waiting for approval.', nsSTORAGE: 'Storage filling up', nsSTORAGEHint: 'MongoDB or Cloudinary reaches 60% and 80%.',
+  nsFAILED: 'Test scenario FAILED', nsFAILEDHint: 'UT, SIT and UAT.', nsREOPEN: 'Reopened', nsREOPENHint: 'An issue or retest becomes REOPENED, or a Closed risk is opened again.', nsNEW: 'New rows in issue logs and Risk & Issue', nsNEWHint: 'Including those written by clients through a link.',
+  nsDUE: 'Past due date', nsDUEHint: 'Risks, Issues and Open Items that are not Closed. Checked every night.', nsLATE: 'Test phase past schedule', nsLATEHint: 'Not 100% confirmed on its last day. Checked every night.', nsCustomHint: 'Rule made by an Admin.',
+  nsAdded: 'New row added', nsBecomes: '{field} becomes {value}', nsLog: 'Log type', nsWhen: 'Notify when', nsWho: 'Roles that receive it', nsNoisy: 'Scenarios are usually written many at a time, so this rule can be noisy.',
+  nsDelete: 'Delete rule {name}', nsDeleteTitle: 'Delete this rule?', nsDeleteText: 'Nobody will be notified of "{name}" any more. Notifications already received stay.',
 }

@@ -9,6 +9,9 @@ aLANGS = ("ID", "EN")
 vTEXT = {
     # Umum
     "OK": ("Berhasil", "Success"),
+    "NTF_GONE": ("Aturan ini sudah dihapus", "This rule has been deleted"),
+    "NTF_SAME": ("Aturan yang sama sudah ada", "The same rule already exists"),
+    "NTF_MANY": ("Paling banyak {n} aturan buatan sendiri", "At most {n} custom rules"),
     "INVALID_REQUEST": ("Isian tidak valid", "Invalid request"),
     "FORBIDDEN": ("Akses ditolak", "Forbidden"),
     "NOT_FOUND": ("Tidak ditemukan", "Not found"),

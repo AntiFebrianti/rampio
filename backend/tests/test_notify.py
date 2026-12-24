@@ -73,11 +73,11 @@ def test_client_issue_reaches_the_team(vTeam, fnLink):  # noqa: F811
     _, vGuest, sGuest = fnLink(iOne, ["ISS"])
     for n in range(3):
         data(vGuest.post(f"{sGuest}/records/ISS", json={"values": {"Title": f"Salah {n}", "Description": "x", "Application": "Web"}}))
-    for s in ("admin", "edit", "manage"):
+    for s in ("view", "edit", "manage"):
         vRow, = notes(c[s])["Rows"]  # digabung selama belum dibaca
         assert (vRow["Type"], vRow["Count"], vRow["Args"]["Id"], vRow["Args"]["Log"], vRow["Project"]) == ("NEW", 3, "ONE-ISS-0003", "ISS", "ONE"), s
         assert "Client" in vRow["Args"]["User"] or "(" in vRow["Args"]["User"]
-    assert notes(c["view"])["Total"] == 0
+    assert notes(c["admin"])["Unread"] == 0  # Admin tidak menerima kabar project
     c["edit"].put(f"{sURL}/read", json={"ids": [notes(c["edit"])["Rows"][0]["NotifId"]]})
     data(vGuest.post(f"{sGuest}/records/ISS", json={"values": {"Title": "Lagi", "Description": "x", "Application": "Web"}}))
     assert kinds(c["edit"]) == [("NEW", 1, "ONE-ISS-0004")] and kinds(c["manage"]) == [("NEW", 4, "ONE-ISS-0004")]
@@ -89,7 +89,7 @@ def test_only_what_matters(vTeam, fnAdd):  # noqa: F811
     r = fnAdd(iOne)["Row"]
     assert kinds(c["edit"]) == []
     r = data(edit(c["admin"], iOne, r, Status="FAILED", Actual="x"))["Row"]
-    assert kinds(c["edit"]) == kinds(c["manage"]) == [("FAILED", 1, r["Id"])] and kinds(c["admin"]) == kinds(c["view"]) == []
+    assert kinds(c["edit"]) == kinds(c["manage"]) == kinds(c["view"]) == [("FAILED", 1, r["Id"])] and kinds(c["admin"]) == []
     for s in ("edit", "manage"):
         c[s].put(f"{sURL}/read", json={})
     r = data(edit(c["admin"], iOne, r, Actual="Lebih jelas"))["Row"]
@@ -97,16 +97,17 @@ def test_only_what_matters(vTeam, fnAdd):  # noqa: F811
     r = data(edit(c["admin"], iOne, r, RetestStatus="DONE", Solution="x"))["Row"]
     r = data(edit(c["admin"], iOne, r, RetestStatus="REOPENED", RetestNote="Masih"))["Row"]
     assert kinds(c["edit"]) == [("REOPEN", 1, r["Id"])] and kinds(c["admin"]) == []
+    c["manage"].put(f"{sURL}/read", json={})
     v = fnAdd(iOne, Title="Kedua")["Row"]
     v = data(edit(c["edit"], iOne, v, Status="PASSED"))["Row"]
     data(edit(c["edit"], iOne, v, Status="FAILED", Actual="Rusak lagi"))
-    assert kinds(c["admin"]) == [("FAILED", 1, v["Id"])]
+    assert kinds(c["manage"]) == [("FAILED", 1, v["Id"])] and ("FAILED", 1, v["Id"]) not in kinds(c["edit"])
     vNew = fnAdd(iOne, Title="Langsung gagal", Status="FAILED", Actual="x")["Row"]
     assert kinds(c["edit"])[0] == ("FAILED", 1, vNew["Id"])
     i = add_issue(c["edit"], iOne)
     i = data(edit(c["edit"], iOne, i, pKind="ISS", Status="DONE", Solution="x"))["Row"]
     data(edit(c["edit"], iOne, i, pKind="ISS", Status="REOPENED", RetestNote="x"))
-    assert ("REOPEN", 1, i["Id"]) in kinds(c["admin"]) and ("NEW", 1, i["Id"]) in kinds(c["admin"])
+    assert ("REOPEN", 1, i["Id"]) in kinds(c["manage"]) and ("NEW", 1, i["Id"]) in kinds(c["manage"])
 
 
 def test_failure_never_blocks_saving(vTeam, monkeypatch):
@@ -141,6 +142,8 @@ def test_filter_and_pages(vTeam, vDb):
 
 def test_daily_reminders(vDb, vSit, vAdmin, fnAdd, monkeypatch):  # noqa: F811
     iOne, _, v = vSit
+    for s in ("DUE", "LATE"):
+        data(vAdmin.put(f"{sURL}/rules/{s}", json={"roles": ["ADMIN"]}))
     sYesterday = (date.fromisoformat(today()) - timedelta(days=1)).isoformat()
     data(vAdmin.post(f"/api/projects/{iOne}/logs/risk"))
     for s, sStatus in (("A", "OPEN"), ("B", "OPEN"), ("C", "CLOSED")):
@@ -158,6 +161,78 @@ def test_daily_reminders(vDb, vSit, vAdmin, fnAdd, monkeypatch):  # noqa: F811
     monkeypatch.setattr(notify_service, "today", lambda: "2020-06-01")
     vAdmin.get("/api/cron/daily")
     assert vDb[sCOL_NOTIFS].count_documents({}) == 0
+
+
+# =========================
+# PENGATURAN
+# =========================
+def codes(pClient, pKey="Mine"):
+    return {v["Code"]: v for v in data(pClient.get(f"{sURL}/settings"))[pKey]}
+
+
+def test_everyone_switches_their_own(vTeam):
+    iOne, c = vTeam
+    assert set(codes(c["admin"])) == {"RESET", "REGISTER", "STORAGE"} and set(codes(c["view"])) == {"FAILED", "REOPEN", "NEW", "DUE", "LATE"}
+    assert set(data(c["view"].get(f"{sURL}/settings"))) == {"Mine"}  # aturan orang lain tidak terlihat
+    v = data(c["edit"].put(f"{sURL}/settings", json={"code": "NEW", "on": False}))
+    assert next(x for x in v["Mine"] if x["Code"] == "NEW")["On"] is False
+    add_issue(c["admin"], iOne)
+    assert kinds(c["edit"]) == [] and len(kinds(c["view"])) == 1
+    data(c["edit"].put(f"{sURL}/settings", json={"code": "NEW", "on": True}))
+    add_issue(c["admin"], iOne)
+    assert len(kinds(c["edit"])) == 1
+    for s in ("RESET", "NGAWUR"):  # lupa password tidak bisa dimatikan
+        assert c["admin"].put(f"{sURL}/settings", json={"code": s, "on": False}).status_code == 422
+
+
+def test_admin_sets_the_roles(vTeam, fnAdd):  # noqa: F811
+    iOne, c = vTeam
+    data(c["admin"].put(f"{sURL}/rules/FAILED", json={"roles": ["ADMIN", "MANAGE"]}))
+    r = data(edit(c["edit"], iOne, fnAdd(iOne)["Row"], Status="FAILED", Actual="x"))["Row"]
+    assert [kinds(c[s]) for s in ("admin", "manage", "view")] == [[("FAILED", 1, r["Id"])]] * 2 + [[]]
+    data(c["admin"].put(f"{sURL}/rules/NEW", json={"roles": []}))  # tidak ke siapa pun
+    add_issue(c["admin"], iOne)
+    assert kinds(c["view"]) == [] and "NEW" not in codes(c["view"]) and codes(c["admin"], "Rules")["NEW"]["Roles"] == []
+
+
+def test_admin_makes_rules(vTeam, fnAdd):  # noqa: F811
+    iOne, c = vTeam
+    vRule = {"logType": "SIT", "field": "Status", "value": "PASSED", "roles": ["MANAGE"]}
+    v = data(c["admin"].post(f"{sURL}/rules", json=vRule))["Rules"][-1]
+    assert v["Custom"] == {"LogType": "SIT", "Field": "Status", "Value": "PASSED"} and v["Code"] in codes(c["manage"]) and v["Code"] not in codes(c["view"])
+    assert c["admin"].post(f"{sURL}/rules", json=vRule).status_code == 409
+    for vBad in ({"value": "NGAWUR"}, {"field": "Title"}, {"logType": "XX"}, {"roles": []}, {"logType": "RISK"}, {"roles": ["GUEST"]}):
+        assert c["admin"].post(f"{sURL}/rules", json={**vRule, **vBad}).status_code == 422, vBad
+    r = data(edit(c["edit"], iOne, fnAdd(iOne)["Row"], Status="PASSED"))["Row"]
+    vRow, = notes(c["manage"])["Rows"]
+    assert (vRow["Type"], vRow["Args"]["Id"], vRow["Args"]["Value"]) == ("CUSTOM", r["Id"], "PASSED") and kinds(c["view"]) == []
+    # Aturan sendiri yang sama dengan bawaan: tetap satu notifikasi
+    data(c["admin"].post(f"{sURL}/rules", json={**vRule, "value": "FAILED", "roles": ["MANAGE", "ADMIN"]}))
+    c["manage"].put(f"{sURL}/read", json={})
+    r = data(edit(c["edit"], iOne, r, Status="FAILED", Actual="x"))["Row"]
+    assert kinds(c["manage"]) == [("FAILED", 1, r["Id"])] and kinds(c["admin"]) == [("CUSTOM", 1, r["Id"])]
+    # Dimatikan sendiri, diubah role-nya, lalu dihapus
+    data(c["manage"].put(f"{sURL}/settings", json={"code": v["Code"], "on": False}))
+    data(c["admin"].put(f"{sURL}/rules/{v['Code']}", json={"roles": ["VIEW"]}))
+    assert v["Code"] in codes(c["view"]) and v["Code"] not in codes(c["manage"])
+    assert v["Code"] not in {x["Code"] for x in data(c["admin"].delete(f"{sURL}/rules/{v['Code']}"))["Rules"]}
+    assert c["admin"].delete(f"{sURL}/rules/{v['Code']}").status_code == 404 and c["admin"].put(f"{sURL}/rules/{v['Code']}", json={"roles": []}).status_code == 404
+
+
+def test_new_scenarios_rule(vTeam, fnAdd):  # noqa: F811
+    iOne, c = vTeam
+    data(c["admin"].post(f"{sURL}/rules", json={"logType": "SIT", "field": "ADDED", "roles": ["VIEW"]}))
+    r = fnAdd(iOne)["Row"]
+    assert kinds(c["view"]) == [("CUSTOM", 1, r["Id"])] and kinds(c["edit"]) == []
+
+
+def test_former_member_is_an_admin(vDb, vTeam):
+    """Anggota yang menjadi Admin tidak lagi menerima kabar project lewat akses lamanya."""
+    iOne, c = vTeam
+    iUser = vDb["MYDFMESH_MSTUSERS"].find_one({"VUSERNAME": "kelola"})["IUSERID"]
+    data(c["admin"].put(f"/api/users/{iUser}/role", json={"role": "ADMIN"}))
+    add_issue(c["admin"], iOne)
+    assert kinds(c["edit"]) and kinds(c["manage"]) == []
 
 
 # =========================

@@ -727,4 +727,14 @@ export default {
   hcAuto: 'Yang lebih tua dari {n} bulan terhapus otomatis.', hcTitle: 'Hapus riwayat lama', hcHint: 'Hanya catatan perubahannya yang dihapus. Data, gambar, dan report tidak berubah.', hcBefore: 'Hapus riwayat sebelum tanggal', hcBeforeHint: 'Riwayat pada tanggal ini dan sesudahnya tetap ada.',
   hcWarn: '{n} riwayat akan dihapus permanen dan tidak bisa dikembalikan. Yang tersisa: satu catatan bahwa Anda menghapusnya.', hcNone: 'Tidak ada riwayat sebelum tanggal ini.', hcButton: 'Hapus {n} riwayat', hcDone: '{n} riwayat dihapus.',
   repPerTemplate: 'Gambar tiap template', repPerTemplateHint: 'Berlaku untuk semua project. Kosong = desain bawaan.',
+  // Pengaturan notifikasi
+  ntStatus: '{user} mengubah {id} menjadi {value}', ntStatusMany: '{user} mengubah {n} data di {log} menjadi {value}, terakhir {id}',
+  nsTitle: 'Pengaturan notifikasi', nsHint: 'Perubahan langsung tersimpan dan berlaku untuk kejadian berikutnya.', nsMine: 'Notifikasi saya', nsMineHint: 'Hanya untuk akun Anda. Matikan yang tidak Anda perlukan.', nsNone: 'Belum ada notifikasi untuk role Anda.',
+  nsRules: 'Aturan untuk semua project', nsRulesHint: 'Hanya Admin. Pilih role yang menerima. Tanpa pilihan = tidak dikabarkan ke siapa pun.', nsAdd: 'Tambah aturan', nsOff: 'Mati', nsSaved: 'Pengaturan notifikasi tersimpan',
+  nsLocked: 'Selalu aktif, karena permintaan ini tidak terlihat di tempat lain.', nsRoleVIEW: 'View', nsRoleEDIT: 'Edit', nsRoleMANAGE: 'Manage', nsRoleADMIN: 'Admin',
+  nsRESET: 'Lupa password', nsRESETHint: 'Ada user yang meminta link reset.', nsREGISTER: 'Pendaftaran baru', nsREGISTERHint: 'Ada yang mendaftar dan menunggu persetujuan.', nsSTORAGE: 'Ruang simpan mulai penuh', nsSTORAGEHint: 'MongoDB atau Cloudinary mencapai 60% dan 80%.',
+  nsFAILED: 'Skenario tes FAILED', nsFAILEDHint: 'UT, SIT, dan UAT.', nsREOPEN: 'Dibuka lagi', nsREOPENHint: 'Issue atau retest menjadi REOPENED, atau risk yang sudah Closed dibuka lagi.', nsNEW: 'Data baru di log issue dan Risk & Issue', nsNEWHint: 'Termasuk yang ditulis client lewat link.',
+  nsDUE: 'Melewati Due Date', nsDUEHint: 'Risk, Issue, dan Open Item yang belum Closed. Dicek setiap malam.', nsLATE: 'Fase tes lewat jadwal', nsLATEHint: 'Belum 100% dikonfirmasi di hari terakhirnya. Dicek setiap malam.', nsCustomHint: 'Aturan buatan Admin.',
+  nsAdded: 'Ada data baru', nsBecomes: '{field} menjadi {value}', nsLog: 'Jenis log', nsWhen: 'Dikabarkan saat', nsWho: 'Role yang menerima', nsNoisy: 'Skenario biasanya ditulis banyak sekaligus, jadi aturan ini bisa ramai.',
+  nsDelete: 'Hapus aturan {name}', nsDeleteTitle: 'Hapus aturan ini?', nsDeleteText: '"{name}" tidak akan dikabarkan lagi ke siapa pun. Notifikasi yang sudah masuk tetap ada.',
 }

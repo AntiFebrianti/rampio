@@ -1,22 +1,22 @@
 # =========================
 # NOTIFIKASI (MYDFMESH_TXNNOTIFS). Satu baris untuk satu penerima, kalimatnya disusun browser menurut bahasanya.
-#   Admin      : RESET (lupa password), REGISTER (menunggu persetujuan), STORAGE (ruang hampir penuh)
-#   Edit ke atas: NEW (data baru di log issue dan Risk & Issue), FAILED (skenario gagal, oleh siapa pun), REOPEN (yang sudah selesai dibuka lagi), DUE (lewat Due Date), LATE (fase tes lewat, belum dikonfirmasi)
+#   Akun    : RESET (lupa password), REGISTER (menunggu persetujuan), STORAGE (ruang hampir penuh)
+#   Project : NEW (data baru di log issue dan Risk & Issue), FAILED (skenario gagal), REOPEN (yang sudah selesai dibuka lagi), DUE (lewat Due Date), LATE (fase tes lewat, belum dikonfirmasi),
+#             CUSTOM (aturan buatan Admin). Role penerimanya diatur di notify_rules.py. Client tidak pernah mendapat notifikasi.
 # Kejadian yang sama digabung selama belum dibaca, supaya import 100 baris tidak menjadi 100 notifikasi.
 # Gagal membuat notifikasi tidak pernah menggagalkan pekerjaan utamanya.
 # =========================
 import logging
 from datetime import date, timedelta
 
-from core.auth_deps import member_access
-from core.database import sCOL_ISSUES, sCOL_LOGS, sCOL_MEMBERS, sCOL_NOTIFS, sCOL_PHASES, sCOL_PROJECTS, sCOL_USERS
-from core.parallel import together
+from core.database import sCOL_ISSUES, sCOL_LOGS, sCOL_MEMBERS, sCOL_NOTIFS, sCOL_PHASES, sCOL_PROJECTS
 from core.sequence import next_seq
 from core.settings import sAPP
 from core.timeutil import now_utc, today
+from services.notify import notify_rules
 from services.plan import plan_calc, plan_logs
 from services.plan.workdays import Calendar
-from services.record.kinds import Kind, sRISK
+from services.record.kinds import Kind, sRISK, values_of
 
 vLog = logging.getLogger("mydfmesh")
 nKEEP_DAYS = 30
@@ -27,14 +27,8 @@ nNONE = 0  # tidak terikat project
 # =========================
 # MENGIRIM
 # =========================
-def _admins(pDb) -> list[int]:
-    return [v["IUSERID"] for v in pDb[sCOL_USERS].find({"VROLE": "ADMIN", "VSTATUS": "ACTIVE", "BACTIVE": "Y"}, {"IUSERID": 1})]
-
-
-def _team(pDb, pProjectId: int) -> list[int]:
-    """Admin, dan anggota yang boleh mengisi. View dan client tidak mendapat notifikasi."""
-    aAdmins, aMembers = together(lambda: _admins(pDb), lambda: list(pDb[sCOL_MEMBERS].find({"IPROJID": pProjectId, "BACTIVE": "Y"})))
-    return sorted({*aAdmins, *(v["IUSERID"] for v in aMembers if member_access(v) in ("EDIT", "MANAGE"))})
+def _team(pDb, pProjectId: int, pCode: str) -> list[int]:
+    return notify_rules.receivers(notify_rules.people(pDb, pProjectId), pCode, notify_rules.load(pDb)[0][pCode])
 
 
 def _send(pDb, pUsers: list[int], pType: str, pKey: str, pArgs: dict, pProjectId: int = nNONE, pCount: int = 1, pOnce: bool = False) -> None:
@@ -60,7 +54,7 @@ def _safe(fnWork) -> None:
 
 def user_event(pDb, pType: str, pUser: dict) -> None:
     """RESET atau REGISTER, untuk semua Admin selain orangnya sendiri."""
-    _safe(lambda: _send(pDb, [i for i in _admins(pDb) if i != pUser["IUSERID"]], pType, str(pUser["IUSERID"]), {"User": pUser["VDISPNAME"], "UserId": pUser["IUSERID"]}, pCount=0))
+    _safe(lambda: _send(pDb, [i for i in notify_rules.admins(pDb, pType) if i != pUser["IUSERID"]], pType, str(pUser["IUSERID"]), {"User": pUser["VDISPNAME"], "UserId": pUser["IUSERID"]}, pCount=0))
 
 
 def resolve(pDb, pType: str, pUserId: int) -> None:
@@ -68,36 +62,65 @@ def resolve(pDb, pType: str, pUserId: int) -> None:
     _safe(lambda: pDb[sCOL_NOTIFS].update_many({"VTYPE": pType, "VKEY": str(pUserId), "BREAD": False}, {"$set": {"BREAD": True}}))
 
 
-def _row_event(pDb, pUser: dict, pProject: dict, pKind: Kind, pType: str, pId: str, pTitle: str, pCount: int) -> None:
-    aTo = [i for i in _team(pDb, pProject["IPROJID"]) if i != pUser["IUSERID"]]
-    if aTo:
-        _send(pDb, aTo, pType, f"{pProject['IPROJID']}-{pKind.sKind}-{pUser['IUSERID']}-{pUser['VDISPNAME']}",
-              {"User": pUser["VDISPNAME"], "Log": pKind.sKind, "Id": pId, "Title": pTitle[:200]}, pProject["IPROJID"], pCount)
-
-
-def rows_added(pDb, pUser: dict, pProject: dict, pKind: Kind, pDocs: list[dict]) -> None:
-    """Skenario tes hanya dihitung bila langsung FAILED: tim menulisnya puluhan sekaligus, dan sisanya tidak perlu ditindaklanjuti."""
-    aTell = [v for v in pDocs if v["VSTATUS"] == "FAILED"] if pKind.bTest else pDocs
-    if aTell:
-        _safe(lambda: _row_event(pDb, pUser, pProject, pKind, "FAILED" if pKind.bTest else "NEW", aTell[-1][pKind.sCodeDb], aTell[-1]["VTITLE"], len(aTell)))
-
-
-def event_of(pKind: Kind, pNow: dict, pAll: dict) -> str:
-    """FAILED = skenario baru saja gagal. REOPEN = yang sudah dianggap selesai ternyata belum. Kosong = tidak perlu dikabarkan."""
-    sOld, sNew = pNow.get("Status") or "", pAll["Status"]
+def event_of(pKind: Kind, pNow: dict | None, pAll: dict) -> str:
+    """Aturan bawaan yang cocok. pNow None = data baru. Kosong = tidak perlu dikabarkan.
+    Skenario tes baru hanya dihitung bila langsung FAILED: tim menulisnya puluhan sekaligus."""
+    if pNow is None and not pKind.bTest:
+        return "NEW"
+    vOld, sNew = pNow or {}, pAll["Status"]
+    sOld = vOld.get("Status") or ""
     if pKind.sType == sRISK:
         return "REOPEN" if sOld == "CLOSED" and sNew != "CLOSED" else ""
     if pKind.bTest:
         if sNew == "FAILED" and sOld != "FAILED":
             return "FAILED"
-        return "REOPEN" if pAll["RetestStatus"] == "REOPENED" and pNow.get("RetestStatus") != "REOPENED" else ""
+        return "REOPEN" if pNow and pAll["RetestStatus"] == "REOPENED" and vOld.get("RetestStatus") != "REOPENED" else ""
     return "REOPEN" if sNew == "REOPENED" and sOld != "REOPENED" else ""
 
 
+def _custom_hit(pRule: dict, pNow: dict | None, pAll: dict) -> bool:
+    if pRule["Field"] == notify_rules.sADDED:
+        return pNow is None
+    return pAll.get(pRule["Field"]) == pRule["Value"] and (pNow or {}).get(pRule["Field"]) != pRule["Value"]
+
+
+def _tell(pDb, pUser: dict, pProject: dict, pKind: Kind, pRows: list[tuple[str, dict | None, dict]]) -> None:
+    """pRows = [(ID, isi lama atau None bila baru, isi baru)]. Kejadian yang cocok dengan dua aturan hanya dikabarkan sekali ke orang yang sama."""
+    vRoles, aCustom = notify_rules.load(pDb)
+    vHits: dict[str, list] = {}
+    for sId, vNow, vAll in pRows:
+        sCode = event_of(pKind, vNow, vAll)
+        if sCode:
+            vHits.setdefault(sCode, []).append((sId, vAll["Title"]))
+    vMade = {v["Id"]: v for v in aCustom if v["LogType"] == pKind.sType}
+    for sCode, vRule in vMade.items():
+        aHit = [(sId, vAll["Title"]) for sId, vNow, vAll in pRows if _custom_hit(vRule, vNow, vAll)]
+        if aHit:
+            vHits[sCode] = aHit
+    if not any(vMade[s]["Roles"] if s in vMade else vRoles[s] for s in vHits):
+        return
+    aPeople = [v for v in notify_rules.people(pDb, pProject["IPROJID"]) if v["IUSERID"] != pUser["IUSERID"]]
+    vTold: dict[int, set] = {}
+    for sCode, aHit in vHits.items():
+        vRule, aIds = vMade.get(sCode), {s for s, _ in aHit}
+        aTo = [i for i in notify_rules.receivers(aPeople, sCode, vRule["Roles"] if vRule else vRoles[sCode]) if not aIds <= vTold.get(i, set())]
+        if not aTo:
+            continue
+        for i in aTo:
+            vTold.setdefault(i, set()).update(aIds)
+        _send(pDb, aTo, "CUSTOM" if vRule else sCode, f"{pProject['IPROJID']}-{pKind.sKind}-{pUser['IUSERID']}-{pUser['VDISPNAME']}{f'-{sCode}' if vRule else ''}",
+              {"User": pUser["VDISPNAME"], "Log": pKind.sKind, "Id": aHit[-1][0], "Title": aHit[-1][1][:200], **({"Value": vRule["Value"], "Field": vRule["Field"]} if vRule else {})},
+              pProject["IPROJID"], len(aHit))
+
+
+def rows_added(pDb, pUser: dict, pProject: dict, pKind: Kind, pDocs: list[dict]) -> None:
+    if pDocs:
+        _safe(lambda: _tell(pDb, pUser, pProject, pKind, [(v[pKind.sCodeDb], None, values_of(pKind, v)) for v in pDocs]))
+
+
 def row_changed(pDb, pUser: dict, pProject: dict, pKind: Kind, pRow: dict, pNow: dict, pAll: dict) -> None:
-    sEvent = event_of(pKind, pNow, pAll)
-    if sEvent:
-        _safe(lambda: _row_event(pDb, pUser, pProject, pKind, sEvent, pRow[pKind.sCodeDb], pAll["Title"], 1))
+    if any(pNow.get(s) != pAll.get(s) for s in ("Status", "RetestStatus")):
+        _safe(lambda: _tell(pDb, pUser, pProject, pKind, [(pRow[pKind.sCodeDb], pNow, pAll)]))
 
 
 # =========================
@@ -107,7 +130,7 @@ def _due(pDb, pProject: dict, pDay: str) -> None:
     vRisk = pDb[sCOL_LOGS].find_one({"IPROJID": pProject["IPROJID"], "VTYPE": sRISK})
     aRows = list(pDb[sCOL_ISSUES].find({"IPROJID": pProject["IPROJID"], "VKIND": vRisk["VLOGCD"], "BACTIVE": "Y", "VTARGETDT": pDay, "VSTATUS": {"$ne": "CLOSED"}})) if vRisk else []
     if aRows:
-        _send(pDb, _team(pDb, pProject["IPROJID"]), "DUE", f"{pProject['IPROJID']}-{pDay}", {"Log": vRisk["VLOGCD"], "Id": aRows[0]["VISSUECD"], "Title": aRows[0]["VTITLE"][:200]},
+        _send(pDb, _team(pDb, pProject["IPROJID"], "DUE"), "DUE", f"{pProject['IPROJID']}-{pDay}", {"Log": vRisk["VLOGCD"], "Id": aRows[0]["VISSUECD"], "Title": aRows[0]["VTITLE"][:200]},
               pProject["IPROJID"], len(aRows), True)
 
 
@@ -118,12 +141,12 @@ def _late(pDb, pProject: dict, pDay: str) -> None:
     for p in aPhases:
         v = plan_calc.phase_res(Calendar(vPlan), p, vPlan["VMETHOD"], date.fromisoformat(today()), plan_logs.phase_logs(pDb, p, vLinks.get(p["IPHASEID"], [])))
         if v["Mode"] == "LOG" and v["Progress"] < 100:
-            _send(pDb, _team(pDb, pProject["IPROJID"]), "LATE", f"{p['IPHASEID']}-{pDay}", {"Title": p["VNAME"], "Percent": v["Progress"]}, pProject["IPROJID"], 1, True)
+            _send(pDb, _team(pDb, pProject["IPROJID"], "LATE"), "LATE", f"{p['IPHASEID']}-{pDay}", {"Title": p["VNAME"], "Percent": v["Progress"]}, pProject["IPROJID"], 1, True)
 
 
 def storage(pDb, pName: str, pPercent: int, pLevel: str) -> None:
     """Sekali sebulan untuk setiap tingkat."""
-    _safe(lambda: _send(pDb, _admins(pDb), "STORAGE", f"{pName}-{pLevel}-{today()[:7]}", {"Title": pName, "Percent": pPercent}, pOnce=True))
+    _safe(lambda: _send(pDb, notify_rules.admins(pDb, "STORAGE"), "STORAGE", f"{pName}-{pLevel}-{today()[:7]}", {"Title": pName, "Percent": pPercent}, pOnce=True))
 
 
 def daily(pDb) -> None:
@@ -140,7 +163,7 @@ def daily(pDb) -> None:
 def _mine(pDb, pUser: dict) -> tuple[dict, dict[int, dict]]:
     vWhere = {"BACTIVE": "Y"}
     if pUser["VROLE"] != "ADMIN":
-        vWhere["IPROJID"] = {"$in": [v["IPROJID"] for v in pDb[sCOL_MEMBERS].find({"IUSERID": pUser["IUSERID"], "BACTIVE": "Y"}) if member_access(v) != "VIEW"]}
+        vWhere["IPROJID"] = {"$in": [v["IPROJID"] for v in pDb[sCOL_MEMBERS].find({"IUSERID": pUser["IUSERID"], "BACTIVE": "Y"})]}
     vProjects = {v["IPROJID"]: v for v in pDb[sCOL_PROJECTS].find(vWhere, {"IPROJID": 1, "VPROJCD": 1, "VPROJNM": 1})}
     aTypes = {} if pUser["VROLE"] == "ADMIN" else {"VTYPE": {"$nin": ["RESET", "REGISTER", "STORAGE"]}}  # bekas Admin
     return {"IUSERID": pUser["IUSERID"], "IPROJID": {"$in": [nNONE, *vProjects]}, **aTypes}, vProjects
