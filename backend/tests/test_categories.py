@@ -57,12 +57,15 @@ def test_move_and_back(vAdmin):
 def test_change_the_list(vAdmin):
     make(vAdmin, "MYF", "FNC")
     aCats = cats(vAdmin)
-    aNew = [{"Name": "Human  Resource", "Code": "hrd"}, *({**v, "Code": "FIN"} if v["Id"] == "FNC" else v for v in aCats if v["Id"] != "OTH")]
+    assert code(put(vAdmin, [{**v, "Code": "FIN"} if v["Id"] == "FNC" else v for v in aCats])) == "CAT_LOCKED"  # sudah ada project-nya
+    vNew = {"FNC": {"Name": "Keuangan"}, "SLS": {"Code": "SAL"}}
+    aNew = [{"Name": "Human  Resource", "Code": "hrd"}, *({**v, **vNew.get(v["Id"], {})} for v in aCats if v["Id"] != "OTH")]
     aSaved = data(put(vAdmin, aNew))
-    assert (aSaved[0]["Name"], aSaved[0]["Next"]) == ("Human Resource", "HRD-00001") and one(vAdmin, "MYF")["CategoryId"] == "FIN-00001"
+    assert (aSaved[0]["Name"], aSaved[0]["Next"]) == ("Human Resource", "HRD-00001") and one(vAdmin, "MYF")["CategoryId"] == "FNC-00001"
+    assert one(vAdmin, "MYF")["Category"]["Name"] == "Keuangan" and data(make(vAdmin, "SLA", "SLS"))["CategoryId"] == "SAL-00001"
     assert data(make(vAdmin, "HRM", aSaved[0]["Id"]))["CategoryId"] == "HRD-00001"
     assert code(put(vAdmin, [v for v in aSaved if v["Id"] != "FNC"])) == "CAT_USED"
-    for vBad, sCode in (({"Name": "FINANCE", "Code": "ZZZ"}, "CAT_SAME"), ({"Name": "Baru", "Code": "FIN"}, "CAT_SAME"), ({"Name": "Baru", "Code": "1A"}, "CAT_CODE"), ({"Name": "Baru", "Code": "TERLALU"}, "CAT_CODE"),
+    for vBad, sCode in (({"Name": "KEUANGAN", "Code": "ZZZ"}, "CAT_SAME"), ({"Name": "Baru", "Code": "FNC"}, "CAT_SAME"), ({"Name": "Baru", "Code": "1A"}, "CAT_CODE"), ({"Name": "Baru", "Code": "TERLALU"}, "CAT_CODE"),
                         ({"Name": " ", "Code": "NEW"}, "CAT_NAME"), ({"Id": "HILANG", "Name": "Baru", "Code": "NEW"}, "CAT_GONE")):
         assert code(put(vAdmin, [*aSaved, vBad])) == sCode, vBad
     assert len(cats(vAdmin)) == len(aSaved)
@@ -72,6 +75,7 @@ def test_trash_keeps_the_number(vAdmin):
     v = data(make(vAdmin, "MYF", "FNC"))
     data(vAdmin.post(f"{sURL}/{v['ProjectId']}/delete", json={"code": "MYF"}))
     assert code(put(vAdmin, [x for x in cats(vAdmin) if x["Id"] != "FNC"])) == "CAT_USED"
+    assert code(put(vAdmin, [{**x, "Code": "FIN"} if x["Id"] == "FNC" else x for x in cats(vAdmin)])) == "CAT_LOCKED"
     assert data(make(vAdmin, "FNB", "FNC"))["CategoryId"] == "FNC-00002"
     assert data(vAdmin.post(f"{sURL}/trash/{v['ProjectId']}/restore"))["CategoryId"] == "FNC-00001"
 

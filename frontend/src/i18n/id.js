@@ -742,8 +742,8 @@ export default {
   catFind: 'Cari nama, kode, atau ID kategori', catSort: 'Urutkan', catSortUSED: 'Terakhir dipakai', catSortNAME: 'Nama', catSortID: 'ID kategori', catView: 'Tampilan', catViewCARDS: 'Kartu', catViewTABLE: 'Tabel',
   catNoMatch: 'Tidak ada project yang cocok.', catUsedColumn: 'Terakhir dipakai', catCodeColumn: 'Kode',
   catPick: 'Pilih kategori', catPickHint: 'Menentukan Project Category ID, misalnya FNC-00001.', catNext: 'Project Category ID: {id}', catCreated: 'Project dibuat: {id}', catMoveHint: 'ID project mengikuti kategori yang baru. ID data seperti MYF-SIT-0001 tidak berubah.',
-  catHint: 'Kode dipakai di Project Category ID, misalnya FNC-00001. Kategori tanpa project tidak tampil di halaman Projects.', catName: 'Nama', catCode: 'Kode', catAdd: 'Tambah kategori', catDelete: 'Hapus {name}', catUsed: 'Dipakai {n} project, jadi tidak bisa dihapus',
-  catCodeWarn: 'Project Category ID semua project di kategori ini ikut berganti: {list}. ID lama yang sudah tertulis di dokumen lain tidak akan cocok lagi.',
+  catHint: 'Kode dipakai di Project Category ID, misalnya FNC-00001. Kode terkunci setelah ada project-nya. Kategori tanpa project tidak tampil di halaman Projects.', catName: 'Nama', catCode: 'Kode', catAdd: 'Tambah kategori', catDelete: 'Hapus {name}', catUsed: 'Dipakai {n} project, jadi tidak bisa dihapus',
+  catLocked: 'Dipakai {n} project, jadi kodenya tidak bisa diganti',
   // Fase hari ini
   phNONE: 'Belum ada Timeline', phRUN: '{name}', phLATE: '{name}', phNEXT: 'Berikutnya: {name}, {date}', phDONE: 'Semua fase selesai', phColumn: 'Fase hari ini', phOthers: '+{n} fase lain', phLate: '{n} fase terlambat', phLateOne: '{name} {n}%, seharusnya selesai {date}',
   catOpenAll: 'Buka semua', catCloseAll: 'Tutup semua', catTypeMore: 'Ketik untuk mencari project lainnya.',

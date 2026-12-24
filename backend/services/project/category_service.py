@@ -1,6 +1,6 @@
 # =========================
 # KATEGORI PROJECT (Admin): Finance = FNC, Sales = SLS, ... Disimpan satu baris di MSTCONFIGS.
-# Project Category ID (FNC-00001) disusun dari kode kategori + nomor urut, jadi mengganti kode kategori mengganti ID semua project di dalamnya. ID data (MYF-SIT-0001) tidak ikut berubah.
+# Project Category ID (FNC-00001) disusun dari kode kategori + nomor urut, jadi kode kategori terkunci selama masih dipakai project (termasuk yang di Trash). Namanya selalu bisa diubah.
 # Nomor disimpan per kategori di project (ONUMBERS): tidak pernah dipakai project lain, dan project yang kembali ke kategori lamanya mendapat nomor lamanya.
 # =========================
 import re
@@ -15,7 +15,7 @@ from core.timeutil import now_utc
 sCONFIG = "PROJECT_CATEGORIES"
 nMAX = 50
 _reCODE = re.compile(r"^[A-Z][A-Z0-9]{1,4}$")
-# Id tetap selamanya, Code dan Name bisa diubah Admin
+# Id tetap selamanya. Name selalu bisa diubah Admin, Code hanya selama belum ada project-nya
 aDEFAULTS = [{"Id": s, "Code": s, "Name": sName} for s, sName in (
     ("INV", "Inventory"), ("FNC", "Finance"), ("SLS", "Sales"), ("LOG", "Logistics"), ("ADM", "Administration"), ("PRC", "Purchasing"), ("OTH", "Others"))]
 
@@ -75,6 +75,8 @@ def save(pDb, pAdmin: dict, pItems: list[dict]) -> list[dict]:
             raise AppError(422, "CAT_CODE")
         if v["id"] and v["id"] not in vHave:
             raise AppError(409, "CAT_GONE")
+        if v["id"] and vHave[v["id"]]["Used"] and sCode != vHave[v["id"]]["Code"]:
+            raise AppError(409, "CAT_LOCKED", s=vHave[v["id"]]["Name"], n=vHave[v["id"]]["Used"])
         aNew.append({"Id": v["id"] or f"K{secrets.token_hex(4)}", "Code": sCode, "Name": sName})
     for sKey in ("Id", "Code", "Name"):
         aAll = [v[sKey].casefold() for v in aNew]

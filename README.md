@@ -86,7 +86,7 @@ Halaman Projects terpisah per kategori. Project mendapat **Project Category ID**
 - Admin mengatur nama dan kode di Projects > **Kategori** (disimpan di `MYDFMESH_MSTCONFIGS`, `PROJECT_CATEGORIES`), dan memindahkan project di Properties > General.
 - Nomor tidak pernah diberikan ke project lain. Project yang kembali ke kategori lamanya mendapat nomor lamanya.
 - Kartu menampilkan fase yang berjalan hari ini dan persennya dari Timeline. Tiap kategori bisa ditutup, dan menampilkan 8 project dulu (HP: 4).
-- Mengganti kode kategori mengganti ID semua project di dalamnya. Kategori yang masih dipakai tidak bisa dihapus.
+- Kode kategori terkunci dan kategorinya tidak bisa dihapus selama masih dipakai project, termasuk yang ada di Trash. Namanya selalu bisa diubah.
 
 ## Timeline
 

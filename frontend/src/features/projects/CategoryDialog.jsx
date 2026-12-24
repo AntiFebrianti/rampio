@@ -1,6 +1,6 @@
 // =========================
 // MENGATUR KATEGORI PROJECT (Admin): nama, kode, tambah, hapus. Disimpan sekaligus.
-// Mengganti kode kategori mengganti Project Category ID semua project di dalamnya, jadi disebutkan sebelum disimpan.
+// Kode dan tombol hapus terkunci selama kategorinya masih dipakai project. Namanya selalu bisa diubah.
 // =========================
 import { useState } from 'react'
 import { apiPut } from '../../shared/api.service.js'
@@ -24,7 +24,6 @@ export default function CategoryDialog({ onClose }) {
   const [nNew, setCount] = useState(0) // kunci baris baru
   const aRows = aEdit ?? aCats ?? []
   const set = (iRow, vNew) => setEdit(aRows.map((v, i) => (i === iRow ? { ...v, ...vNew } : v)))
-  const aChanged = aRows.filter((v) => v.Used && v.Code !== aCats.find((x) => x.Id === v.Id).Code)
 
   const save = () =>
     run(async () => {
@@ -51,7 +50,6 @@ export default function CategoryDialog({ onClose }) {
       }
     >
       <p className="text-muted">{t('catHint')}</p>
-      {aChanged.length > 0 && <Notice sType="warn">{t('catCodeWarn', { list: aChanged.map((v) => `${v.Name} (${v.Used})`).join(', ') })}</Notice>}
       <Notice>{sLoad}</Notice>
       {!aCats && !sLoad && <p className="text-muted">{t('loading')}</p>}
       {aCats && (
@@ -62,7 +60,7 @@ export default function CategoryDialog({ onClose }) {
           {aRows.map((v, i) => (
             <div key={v.Id ?? v.sKey} className="contents">
               <input className="field-input" aria-label={t('catName')} maxLength={30} value={v.Name} autoFocus={Boolean(v.sKey) && !v.Name} onChange={(e) => set(i, { Name: e.target.value })} />
-              <input className="field-input" aria-label={t('catCode')} maxLength={5} autoCapitalize="characters" spellCheck={false} value={v.Code} onChange={(e) => set(i, { Code: cleanCode(e.target.value) })} />
+              <input className="field-input" aria-label={t('catCode')} maxLength={5} autoCapitalize="characters" spellCheck={false} disabled={Boolean(v.Used)} title={v.Used ? t('catLocked', { n: v.Used }) : undefined} value={v.Code} onChange={(e) => set(i, { Code: cleanCode(e.target.value) })} />
               <IconButton sIcon="trash" sLabel={v.Used ? t('catUsed', { n: v.Used }) : t('catDelete', { name: v.Name })} disabled={Boolean(v.Used)} onClick={() => setEdit(aRows.filter((x) => x !== v))} />
             </div>
           ))}
