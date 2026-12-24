@@ -14,7 +14,7 @@ export class ApiError extends Error {
   }
 }
 
-const vState = { sLang: 'ID', fnUnauthorized: null, fnGuestOut: null }
+const vState = { sLang: 'EN', fnUnauthorized: null, fnGuestOut: null }
 
 export function setApiLang(pLang) {
   vState.sLang = pLang

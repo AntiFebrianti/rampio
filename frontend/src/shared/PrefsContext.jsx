@@ -1,24 +1,23 @@
 // =========================
 // BAHASA & TEMA
-// Sebelum login dibaca dari browser; setelah login mengikuti pilihan akun.
+// Pertama kali membuka website: Bahasa Inggris. Setelah itu mengikuti pilihan di browser, dan setelah login pilihan akun.
 // =========================
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useState } from 'react'
 import en from '../i18n/en.js'
 import id from '../i18n/id.js'
 import { setApiLang } from './api.service.js'
-import { readLocal, writeLocal } from './storage.js'
+import { readLocal, savedLang, saveLang, writeLocal } from './storage.js'
 
 const vDICT = { ID: id, EN: en }
 const PrefsContext = createContext(null)
 
 export function PrefsProvider({ children }) {
-  const [sLang, setLang] = useState(readLocal('DFM_LANG') === 'EN' ? 'EN' : 'ID')
+  const [sLang, setLang] = useState(savedLang)
   const [sTheme, setTheme] = useState(readLocal('DFM_THEME') === 'DARK' ? 'DARK' : 'LIGHT')
   setApiLang(sLang)
 
   useEffect(() => {
     document.documentElement.lang = sLang.toLowerCase()
-    writeLocal('DFM_LANG', sLang)
   }, [sLang])
 
   useLayoutEffect(() => {
@@ -29,6 +28,7 @@ export function PrefsProvider({ children }) {
   const applyPrefs = useCallback((pPrefs) => {
     setTheme(pPrefs.theme)
     setLang(pPrefs.lang)
+    saveLang(pPrefs.lang)
   }, [])
 
   const t = useCallback(

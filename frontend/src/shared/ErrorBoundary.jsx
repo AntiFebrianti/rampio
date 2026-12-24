@@ -6,7 +6,7 @@ import { Component } from 'react'
 import en from '../i18n/en.js'
 import id from '../i18n/id.js'
 import { isStaleBuildError, reloadOnce } from './staleBuild.js'
-import { readLocal } from './storage.js'
+import { savedLang } from './storage.js'
 
 export default class ErrorBoundary extends Component {
   constructor(props) {
@@ -24,7 +24,7 @@ export default class ErrorBoundary extends Component {
 
   render() {
     if (!this.state.vErr) return this.props.children
-    const vText = readLocal('DFM_LANG') === 'EN' ? en : id
+    const vText = savedLang() === 'EN' ? en : id
     return (
       <div className="p-6">
         <p className="text-xl font-bold">{vText.crashed}</p>

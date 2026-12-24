@@ -14,3 +14,7 @@ export function writeLocal(pKey, pValue) {
     /* mode privat: abaikan */
   }
 }
+
+// Hanya bahasa yang dipilih user yang disimpan, jadi yang belum pernah memilih selalu mendapat Bahasa Inggris
+export const savedLang = () => (readLocal('DFM_LANG_PICK') === 'ID' ? 'ID' : 'EN')
+export const saveLang = (pLang) => writeLocal('DFM_LANG_PICK', pLang)

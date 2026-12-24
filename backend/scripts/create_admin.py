@@ -42,7 +42,7 @@ def main() -> int:
         sUsername = input("Username           : ")
         sName = input("Nama tampilan      : ")
         sEmail = input("Email              : ")
-        vUser = create_user(vDb, sUsername, sName, sEmail, _new_password(), "ID", "ADMIN", "ACTIVE")
+        vUser = create_user(vDb, sUsername, sName, sEmail, _new_password(), "EN", "ADMIN", "ACTIVE")
         print(f"\nAdmin {vUser['VUSERNAME']} sudah dibuat. Silakan masuk di http://localhost:5200")
         return 0
     except AppError as vError:

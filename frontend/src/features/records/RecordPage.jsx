@@ -8,6 +8,7 @@ import { apiUpload } from '../../shared/api.service.js'
 import { useAuth } from '../../shared/AuthContext.jsx'
 import Icon from '../../shared/Icon.jsx'
 import { usePrefs } from '../../shared/PrefsContext.jsx'
+import { readLocal, writeLocal } from '../../shared/storage.js'
 import FilterChips from '../../shared/table/FilterChips.jsx'
 import FilterPopup from '../../shared/table/FilterPopup.jsx'
 import Pager from '../../shared/table/Pager.jsx'
@@ -52,6 +53,8 @@ function LogPage({ vLog }) {
   const { vProject, vMaster, loadMaster, aLogs, loadLogs } = useOutletContext()
   const toast = useToast()
   const bMobile = useMobile()
+  const [bPhoneTable, setPhoneTable] = useState(readLocal('DFM_VIEW') === 'TABLE') // pilihan tampilan di HP
+  const bCards = bMobile && !bPhoneTable
   const vData = useRecords(vProject.ProjectId, vLog.Code)
   const aRows = vData.aRows ?? aNONE
   const vKind = useMemo(() => buildKind(vLog), [vLog])
@@ -72,6 +75,11 @@ function LogPage({ vLog }) {
   const vSum = useMemo(() => summarize(vLog, aRows), [vLog, aRows])
   const closePictures = useCallback(() => setDialog(null), [])
   const closeFilter = useCallback(() => setFilter(null), [])
+
+  function pickView(pTable) {
+    setPhoneTable(pTable)
+    writeLocal('DFM_VIEW', pTable ? 'TABLE' : 'CARDS')
+  }
 
   // UAT ditawarkan sebagai Source hanya bila project ini punya isi di UAT Internal
   const bHasUat = aLogs.some((v) => v.Type === 'UAT_INT' && v.Total > 0)
@@ -210,17 +218,27 @@ function LogPage({ vLog }) {
 
       <div className="flex flex-wrap items-center gap-2.5">
         <input type="search" className="field-input md:w-72" placeholder={t('searchAll')} aria-label={t('searchAll')} value={vTable.sQuery} onChange={(e) => vTable.setQuery(e.target.value)} />
-        {bMobile ? (
+        {bMobile && (
+          <div className="segmented" role="group" aria-label={t('viewAs')}>
+            {[false, true].map((b) => (
+              <button key={String(b)} type="button" aria-pressed={bPhoneTable === b} onClick={() => pickView(b)}>
+                {t(b ? 'viewTable' : 'viewCards')}
+              </button>
+            ))}
+          </div>
+        )}
+        {bMobile && (
           <Button sKind="plain" onClick={() => setFilter({ sKey: 'Status', vRect: null })}>
             <Icon sName="filter" />
             {t('filterSort')}
           </Button>
-        ) : (
+        )}
+        {!bCards && (
           <Button sKind="plain" onClick={() => setAll((b) => !b)}>
             {t(bAll ? 'mainColumns' : 'allColumns')}
           </Button>
         )}
-        <span className="text-muted">{t(!bEdit ? 'viewOnly' : bGuest ? 'guestHint' : bMobile ? 'hintTap' : 'hintCell')}</span>
+        <span className="text-muted">{t(!bEdit ? 'viewOnly' : bGuest ? 'guestHint' : bCards ? 'hintTap' : bMobile ? 'hintRow' : 'hintCell')}</span>
       </div>
       <FilterChips aColumns={aFields} vTable={vTable} />
 
@@ -241,17 +259,18 @@ function LogPage({ vLog }) {
       )}
       {vTable.nFound > 0 && (
         <>
-          {bMobile ? (
+          {bCards ? (
             <RecordCards vKind={vKind} vTable={vTable} aEditing={vData.aEditing} onOpen={(v) => open(v)} />
           ) : (
             <RecordTable
               aFields={bAll ? aColumns : aColumns.filter((f) => f.bMain)}
               vTable={vTable}
+              bTap={bMobile}
               canWrite={canWrite}
               fieldFor={fieldFor}
               aEditing={vData.aEditing}
               getOptions={getOptions}
-              onFilter={(sKey, vRect) => setFilter({ sKey, vRect })}
+              onFilter={(sKey, vRect) => setFilter({ sKey, vRect: bMobile ? null : vRect })}
               onOpen={(v) => open(v)}
               onPictures={(v) => setDialog({ sType: 'PICTURES', vRow: v })}
               onCell={vData.setCell}

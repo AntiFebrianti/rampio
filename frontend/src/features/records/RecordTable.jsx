@@ -1,5 +1,6 @@
 // =========================
 // TABEL DATA: No., ID, dan judul tetap terlihat saat digeser. Klik dua kali (atau Enter) untuk mengedit sel.
+// Di HP (bTap) hanya ID yang tetap terlihat, dan ketukan di baris membuka form karena sel terlalu sempit untuk mengetik.
 // =========================
 import { useState } from 'react'
 import { usePrefs } from '../../shared/PrefsContext.jsx'
@@ -11,7 +12,7 @@ import Value from './Value.jsx'
 
 const vPIN = { Id: 'pin-1', Title: 'pin-2' }
 
-export default function RecordTable({ aFields, vTable, canWrite, fieldFor, aEditing, getOptions, onFilter, onOpen, onPictures, onCell, onSave }) {
+export default function RecordTable({ bTap, aFields, vTable, canWrite, fieldFor, aEditing, getOptions, onFilter, onOpen, onPictures, onCell, onSave }) {
   const { t } = usePrefs()
   const [vCell, setCell] = useState(null) // { iRow, sKey } sel yang sedang diedit
 
@@ -20,6 +21,12 @@ export default function RecordTable({ aFields, vTable, canWrite, fieldFor, aEdit
     if (f.sType === 'steps' || f.sType === 'issue' || f.sType === 'source') return onOpen(pRow)
     setCell({ iRow: pRow.RowId, sKey: f.sKey })
     onCell(pRow.RowId, f.sKey)
+  }
+
+  // Tombol di dalam baris tidak ikut dihitung sebagai ketukan baris
+  function pick(pEvent, pAction, pRow) {
+    pEvent.stopPropagation()
+    pAction(pRow)
   }
 
   function stop() {
@@ -46,18 +53,18 @@ export default function RecordTable({ aFields, vTable, canWrite, fieldFor, aEdit
         </thead>
         <tbody>
           {vTable.aShown.map((v, i) => (
-            <tr key={v.RowId}>
+            <tr key={v.RowId} onClick={bTap ? () => onOpen(v) : undefined}>
               <td className="pin-0 text-muted">{vTable.iFrom + i + 1}</td>
               {aFields.map((f) => {
                 const sText = f.get(v)
                 if (f.sKey === 'Id')
                   return (
                     <td key={f.sKey} className={`pin-1 ${aEditing.some((x) => x.RowId === v.RowId && !x.Field) ? 'is-locked' : ''}`}>
-                      <button type="button" className="link" onClick={() => onOpen(v)}>
+                      <button type="button" className="link" onClick={(e) => pick(e, onOpen, v)}>
                         {sText}
                       </button>
                       {v.Files > 0 && (
-                        <button type="button" className="pic-count" title={t('picCount', { n: v.Files })} aria-label={`${sText}: ${t('picCount', { n: v.Files })}`} onClick={() => onPictures(v)}>
+                        <button type="button" className="pic-count" title={t('picCount', { n: v.Files })} aria-label={`${sText}: ${t('picCount', { n: v.Files })}`} onClick={(e) => pick(e, onPictures, v)}>
                           <Icon sName="image" />
                           {v.Files}
                         </button>
@@ -67,7 +74,7 @@ export default function RecordTable({ aFields, vTable, canWrite, fieldFor, aEdit
                   )
                 const bOn = vCell?.iRow === v.RowId && vCell.sKey === f.sKey
                 const vOther = aEditing.find((x) => x.RowId === v.RowId && x.Field === f.sKey)
-                const bWrite = canWrite(f, v)
+                const bWrite = !bTap && canWrite(f, v)
                 return (
                   <td
                     key={f.sKey}
