@@ -21,9 +21,11 @@ def sync(pDb, pUser: dict, pProject: dict, pKind: Kind, pClientId: str, pSince: 
             "IPROJID": iProject, "VKIND": pKind.sKind, "IROWID": pRowId, "VFIELD": pField, "IUSERID": pUser["IUSERID"],
             "VUSERNM": pUser["VDISPNAME"], "DEXPIRES": dNow + timedelta(seconds=nEXPIRE_SECONDS),
         }}, upsert=True)
-    else:
+        pDb[sCOL_EDITING].delete_many({"IPROJID": iProject, "DEXPIRES": {"$lt": dNow}})
+    aEditing = list(pDb[sCOL_EDITING].find({"IPROJID": iProject, "VKIND": pKind.sKind, "DEXPIRES": {"$gte": dNow}}))
+    # Menulis hanya bila memang ada yang berubah: ini dipanggil semua tab yang terbuka, setiap 15 detik
+    if not pRowId and any(v["VCLIENTID"] == sClient for v in aEditing):
         pDb[sCOL_EDITING].delete_one({"VCLIENTID": sClient})
-    pDb[sCOL_EDITING].delete_many({"IPROJID": iProject, "DEXPIRES": {"$lt": dNow}})
 
     dFrom = pSince - timedelta(seconds=nOVERLAP_SECONDS)
     aRows = list(pDb[pKind.sCol].find({
@@ -34,7 +36,7 @@ def sync(pDb, pUser: dict, pProject: dict, pKind: Kind, pClientId: str, pSince: 
         "Reload": len(aRows) > nMAX_CHANGES,  # terlalu banyak perubahan: frontend memuat ulang semuanya
         "Rows": [row_res(pKind, v) for v in aRows[:nMAX_CHANGES]],
         "Editing": [{"RowId": v["IROWID"], "Field": v["VFIELD"], "User": v["VUSERNM"]}
-                    for v in pDb[sCOL_EDITING].find({"IPROJID": iProject, "VKIND": pKind.sKind, "VCLIENTID": {"$ne": sClient}})
+                    for v in aEditing
                     # Tab lain milik orang yang sama bukan "orang lain". Client di satu link berbagi IUSERID, jadi namanya ikut dilihat.
-                    if (v["IUSERID"], v["VUSERNM"]) != (pUser["IUSERID"], pUser["VDISPNAME"])],
+                    if v["VCLIENTID"] != sClient and (v["IUSERID"], v["VUSERNM"]) != (pUser["IUSERID"], pUser["VDISPNAME"])],
     }

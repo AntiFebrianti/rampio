@@ -49,7 +49,7 @@ def list_logs(pDb, pProject: dict) -> list[dict]:
             {"$group": {"_id": {"VKIND": "$VKIND", "VSTATUS": "$VSTATUS", "VRETSTAT": "$VRETSTAT"}, "N": {"$sum": 1}}},
         ]):
             vCount.setdefault(v["_id"]["VKIND"], Counter())[final_status(v["_id"], vTable is aTABLES[0])] += v["N"]
-    aLocked = locked_logs(pDb, pProject)
+    aLocked = locked_logs(pDb, pProject, pCounts=vCount)
     return [{**log_res(v, vCount.get(v["VLOGCD"], Counter())), "Locked": v["VLOGCD"] in aLocked} for v in pDb[sCOL_LOGS].find({"IPROJID": iProject}).sort("ILOGID", 1)]
 
 

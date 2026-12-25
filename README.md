@@ -144,14 +144,14 @@ Setiap dini hari Vercel memanggil `/api/cron/daily` (jadwal di `backend/vercel.j
 
 ## Notifikasi
 
-Lonceng di sebelah tombol tema. Satu baris per penerima di `MYDFMESH_TXNNOTIFS`, dihapus setelah 30 hari. Client tidak mendapat notifikasi.
+Lonceng di sebelah tombol tema. Satu baris per penerima di `MYDFMESH_TXNNOTIFS`, dihapus 30 hari setelah dibaca, dan yang belum dibaca setelah 180 hari. Client tidak mendapat notifikasi.
 
 - **Urusan akun**, hanya untuk Admin: lupa password (tidak bisa dimatikan), pendaftaran baru, ruang simpan mulai penuh.
 - **Kabar project**: skenario FAILED, dibuka lagi, data baru di log issue dan Risk & Issue, melewati Due Date, fase tes lewat jadwal. Awalnya untuk View, Edit, dan Manage. Admin tidak.
 - Admin mengatur role penerimanya dan bisa menambah aturan sendiri (jenis log + Status) di lonceng > ikon roda gigi. Berlaku di semua project, disimpan di `MYDFMESH_MSTCONFIGS` (`NOTIFY_RULES`).
 - Setiap orang bisa mematikan miliknya sendiri di halaman yang sama.
 - Yang mengerjakan tidak dikabari pekerjaannya sendiri. Kejadian yang sama digabung selama belum dibaca.
-- Due Date, jadwal, dan ruang simpan diperiksa sekali sehari oleh `/api/cron/daily`.
+- Due Date, jadwal, dan ruang simpan diperiksa sekali sehari oleh `/api/cron/daily`. Alamat cron tidak memakai login, jadi pekerjaannya dibatasi sekali per 10 menit (`core/once.py`).
 
 ## Usage dan History
 

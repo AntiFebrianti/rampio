@@ -4,7 +4,7 @@
 # =========================
 from concurrent.futures import ThreadPoolExecutor, wait
 
-_vPool = ThreadPoolExecutor(max_workers=8, thread_name_prefix="db")
+_vPool = ThreadPoolExecutor(max_workers=16, thread_name_prefix="db")
 
 
 def together(*pJobs) -> list:

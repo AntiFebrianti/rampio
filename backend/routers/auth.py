@@ -1,6 +1,7 @@
 # =========================
 # ENDPOINT AKUN (/api/auth/...): status, daftar, masuk, keluar, password, tampilan
 # =========================
+from time import monotonic, sleep
 from typing import Literal
 
 from fastapi import APIRouter, Depends, Request
@@ -15,6 +16,7 @@ from services.auth import auth_service, invite_service, pic_service, reset_servi
 from services.auth.user_common import public_user
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
+nSAME_SECONDS = 0.3  # lama jawaban "Lupa password"
 
 
 class KeyIn(BaseModel):
@@ -123,7 +125,9 @@ def set_alias(vBody: AliasIn, vUser: dict = Depends(get_user)):
 
 @router.post("/forgot")
 def forgot(vBody: ForgotIn):
+    nEnd = monotonic() + nSAME_SECONDS
     reset_service.ask_help(get_db(), vBody.identity)
+    sleep(max(0, nEnd - monotonic()))  # lamanya selalu sama, supaya akun yang ada tidak bisa ditebak dari cepatnya jawaban
     return res(1, tr("OK"))
 
 

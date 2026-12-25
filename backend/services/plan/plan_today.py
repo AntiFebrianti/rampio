@@ -12,13 +12,15 @@ from services.plan.workdays import Calendar
 from services.record.flow import final_status
 from services.record.kinds import aTEST_TYPES
 
+_vGROUP = {s: f"${s}" for s in ("IPROJID", "VKIND", "VSTATUS", "VRETSTAT")}
+
 
 def _counts(pDb, pIds: list[int]) -> dict[tuple[int, str], list[tuple[str, int]]]:
     """{(project, kode log): [(hasil akhir, jumlah)]}"""
     vOut: dict[tuple[int, str], list] = {}
     for v in pDb[sCOL_SCENARIOS].aggregate([
         {"$match": {"IPROJID": {"$in": pIds}, "BACTIVE": "Y"}},
-        {"$group": {"_id": {"IPROJID": "$IPROJID", "VKIND": "$VKIND", "VSTATUS": "$VSTATUS", "VRETSTAT": "$VRETSTAT"}, "N": {"$sum": 1}}},
+        {"$group": {"_id": dict(_vGROUP), "N": {"$sum": 1}}},
     ]):
         sStatus = final_status(v["_id"], True)
         if sStatus != "CLOSED":
@@ -31,8 +33,11 @@ def _newer(pDb, pPhases: list[dict], pLinks: dict[int, list[dict]]) -> set[int]:
     vFrom = {(v["IPROJID"], v["VLOGCD"]): (p["OCLOSE"]["OLAST"].get(v["VLOGCD"], 0), p["IPHASEID"]) for p in pPhases if p.get("OCLOSE") for v in pLinks.get(p["IPHASEID"], [])}
     if not vFrom:
         return set()
-    aRows = pDb[sCOL_SCENARIOS].find({"BACTIVE": "Y", "$or": [{"IPROJID": i, "VKIND": s, "INUMBER": {"$gt": n}} for (i, s), (n, _) in vFrom.items()]}, {"IPROJID": 1, "VKIND": 1, "VSTATUS": 1, "VRETSTAT": 1})
-    return {vFrom[(v["IPROJID"], v["VKIND"])][1] for v in aRows if final_status(v, True) != "CLOSED"}
+    aRows = pDb[sCOL_SCENARIOS].aggregate([
+        {"$match": {"BACTIVE": "Y", "$or": [{"IPROJID": i, "VKIND": s, "INUMBER": {"$gt": n}} for (i, s), (n, _) in vFrom.items()]}},
+        {"$group": {"_id": dict(_vGROUP)}},
+    ])
+    return {vFrom[(v["_id"]["IPROJID"], v["_id"]["VKIND"])][1] for v in aRows if final_status(v["_id"], True) != "CLOSED"}
 
 
 def _logs(pLogs: list[dict], pCounts: dict, pNew: bool) -> dict:

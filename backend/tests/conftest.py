@@ -18,12 +18,15 @@ os.environ.update({
 from fastapi.testclient import TestClient  # noqa: E402
 
 from app import app  # noqa: E402
-from core import database  # noqa: E402
+from core import database, once  # noqa: E402
+from routers import auth  # noqa: E402
 from scripts.init_db import setup_collections  # noqa: E402
 from services.auth.auth_service import create_user  # noqa: E402
 from services.auth.invite_service import make_invite  # noqa: E402
 
 sPASS = "Kopi-Susu_77"
+once.nMINUTES = 0  # tes memanggil cron berkali-kali; batasnya diuji di test_audit.py
+auth.nSAME_SECONDS = 0
 
 
 @pytest.fixture()

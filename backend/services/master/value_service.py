@@ -157,9 +157,12 @@ def count_used(pDb, pProjectId: int) -> tuple[Counter, Counter]:
     vPaths, vUsed = Counter(), Counter()
     for vTable in aTABLES:
         aNeeded = [vLEVEL_FIELDS[s].sDb for s in aLEVELS] + [vTable.vFields[s].sDb for s in vTable.vLists]
-        for v in pDb[vTable.sCol].find({"IPROJID": pProjectId, "BACTIVE": "Y"}, dict.fromkeys(aNeeded, 1)):
-            vPaths[tuple(v.get(vLEVEL_FIELDS[s].sDb) or "" for s in aLEVELS)] += 1
-            vUsed.update({(sList, sName) for s, sList in vTable.vLists.items() for sName in _names(vTable.vFields[s], v)})
+        # Dikelompokkan oleh database, jadi ribuan baris dengan isian yang sama cukup dikirim sekali
+        for vGroup in pDb[vTable.sCol].aggregate([{"$match": {"IPROJID": pProjectId, "BACTIVE": "Y"}}, {"$group": {"_id": {s: f"${s}" for s in aNeeded}, "N": {"$sum": 1}}}]):
+            v, n = vGroup["_id"], vGroup["N"]
+            vPaths[tuple(v.get(vLEVEL_FIELDS[s].sDb) or "" for s in aLEVELS)] += n
+            for vKey in {(sList, sName) for s, sList in vTable.vLists.items() for sName in _names(vTable.vFields[s], v)}:
+                vUsed[vKey] += n
     vUsed.update({("PIC", s): n for s, n in count_pics(pDb, pProjectId).items()})
     return vPaths, vUsed
 

@@ -159,8 +159,29 @@ def test_daily_reminders(vDb, vSit, vAdmin, fnAdd, monkeypatch):  # noqa: F811
     assert notes(vAdmin)["Unread"] == 0
     vDb[sCOL_NOTIFS].update_many({}, {"$set": {"DCREATED": now_utc() - timedelta(days=31)}})
     monkeypatch.setattr(notify_service, "today", lambda: "2020-06-01")
+    vDb[sCOL_NOTIFS].update_many({}, {"$unset": {"DREAD": ""}})  # dibaca sebelum waktunya dicatat
     vAdmin.get("/api/cron/daily")
     assert vDb[sCOL_NOTIFS].count_documents({}) == 0
+
+
+def test_only_read_ones_expire(vDb, vAdmin, vTeam):
+    """30 hari sejak dibaca. Yang belum dibaca tetap ada, sampai batas 180 hari."""
+    for s in ("a", "b", "c"):
+        notify_service._send(vDb, [1], "REGISTER", s, {"User": s, "UserId": 9})
+    fnLeft = lambda: sorted(v["Args"]["User"] for v in notes(vAdmin, "ALL")["Rows"] if len(v["Args"]["User"]) == 1)
+    fnId = lambda s: vDb[sCOL_NOTIFS].find_one({"VKEY": s})["INOTIFID"]
+    vDb[sCOL_NOTIFS].update_many({}, {"$set": {"DCREATED": now_utc() - timedelta(days=45)}})
+    vAdmin.put(f"{sURL}/read", json={"ids": [fnId("a"), fnId("b")]})
+    vAdmin.get("/api/cron/daily")
+    assert fnLeft() == ["a", "b", "c"]  # umurnya 45 hari, tetapi baru saja dibaca
+    vDb[sCOL_NOTIFS].update_one({"VKEY": "a"}, {"$set": {"DREAD": now_utc() - timedelta(days=31)}})
+    vAdmin.put(f"{sURL}/read", json={"ids": [fnId("b")], "read": False})  # ditandai belum dibaca lagi
+    vAdmin.put(f"{sURL}/read", json={"ids": [fnId("a")]})  # membaca ulang tidak memperpanjang
+    vAdmin.get("/api/cron/daily")
+    assert fnLeft() == ["b", "c"]
+    vDb[sCOL_NOTIFS].update_one({"VKEY": "c"}, {"$set": {"DCREATED": now_utc() - timedelta(days=181)}})
+    vAdmin.get("/api/cron/daily")
+    assert fnLeft() == ["b"]
 
 
 # =========================
@@ -295,3 +316,11 @@ def test_clear_history(vDb, vTeam):
     assert data(c["admin"].post(sUrl, json={"before": "2026-01-11", "confirm": True}))["Count"] == nAll
     vLeft, = data(c["admin"].get(f"/api/projects/{iOne}/edits"))["Rows"]
     assert (vLeft["Id"], vLeft["Field"], vLeft["User"]) == ("History", "Deleted", "Admin Satu") and "2026-01-11" in vLeft["OldValue"]
+
+
+def test_unread_ones_stay(vDb, vAdmin):
+    vDb[sCOL_NOTIFS].delete_many({})
+    for n, (nDays, bRead) in enumerate(((29, True), (31, True), (31, False), (179, False), (181, False)), 1):
+        vDb[sCOL_NOTIFS].insert_one({"INOTIFID": n, "IUSERID": 1, "IPROJID": 0, "VTYPE": "REGISTER", "VKEY": str(n), "OARGS": {"User": "X"}, "ICOUNT": 0, "BREAD": bRead, "DCREATED": now_utc() - timedelta(days=nDays)})
+    vAdmin.get("/api/cron/daily")
+    assert sorted(v["INOTIFID"] for v in vDb[sCOL_NOTIFS].find({})) == [1, 3, 4]

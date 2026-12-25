@@ -107,7 +107,7 @@ export default function UsagePage() {
         <>
           <div className="grid items-start gap-4 lg:grid-cols-2">
             <Card sTitle="MongoDB" sHint={t('usMongoHint')} vPart={vMongo} sOff={t('usMongoOff')}
-              sUsed={t('usOf', { a: formatSize(vMongo.Used), b: formatSize(vMongo.Max) })} sFree={t('usFree', { n: formatSize(Math.max(0, vMongo.Max - vMongo.Used)) })}
+              sUsed={vMongo.State === 'ON' && t('usOf', { a: formatSize(vMongo.Used), b: formatSize(vMongo.Max) })} sFree={vMongo.State === 'ON' && t('usFree', { n: formatSize(Math.max(0, vMongo.Max - vMongo.Used)) })}
               aRows={(vMongo.Parts ?? []).map((v) => ({ sName: partName(v), sValue: formatSize(v.Size) }))} />
             <Card sTitle="Cloudinary" sHint={t('usCloudHint')} vPart={vCloud} sOff={t(vCloud.State === 'NONE' ? 'usCloudNone' : 'usCloudOff')}
               sUsed={vCloud.State === 'ON' && t('usOf', { a: credits(vCloud.Used), b: t('usCredits', { n: credits(vCloud.Max) }) })} sFree={vCloud.State === 'ON' && t('usFree', { n: t('usCredits', { n: credits(Math.max(0, vCloud.Max - vCloud.Used)) }) })}

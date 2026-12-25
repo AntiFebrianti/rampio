@@ -1,11 +1,13 @@
 # =========================
 # PEKERJAAN HARIAN, dipanggil Vercel sesuai backend/vercel.json.
-# Tanpa login: hanya mengerjakan yang memang sudah waktunya, jadi dipanggil siapa pun hasilnya sama. Jawabannya tidak memuat data.
+# Tanpa login: hanya mengerjakan yang memang sudah waktunya, jadi dipanggil siapa pun hasilnya sama. Jawabannya tidak memuat data,
+# dan pekerjaannya paling sering dikerjakan sekali per 10 menit (core/once.py).
 # =========================
 from fastapi import APIRouter
 
 from core.database import get_db
 from core.i18n import tr
+from core.once import claim
 from core.response import res
 from services.notify import notify_service
 from services.plan.plan_daily import record_all
@@ -18,14 +20,17 @@ router = APIRouter(prefix="/api/cron", tags=["cron"])
 
 @router.get("/trash")
 def empty_trash():
-    purge_expired(get_db(), 40)
+    if claim(get_db(), "TRASH"):
+        purge_expired(get_db(), 40)
     return res(1, tr("OK"))
 
 
 @router.get("/daily")
 def record_day():
-    record_all(get_db())
-    notify_service.daily(get_db())
-    project_request.purge(get_db())
-    usage_service.warn(get_db())
+    vDb = get_db()
+    if claim(vDb, "DAILY"):
+        record_all(vDb)
+        notify_service.daily(vDb)
+        project_request.purge(vDb)
+        usage_service.warn(vDb)
     return res(1, tr("OK"))

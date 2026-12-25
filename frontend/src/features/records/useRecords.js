@@ -1,9 +1,10 @@
 // =========================
 // DATA SATU LOG DI SATU PROJECT + KERJA BERSAMA
-// Setiap 15 detik (hanya saat tab terlihat) mengambil perubahan orang lain dan sel yang sedang mereka edit.
+// Setiap 15 detik (hanya saat tab terlihat; sekali semenit bila layarnya tidak disentuh) mengambil perubahan orang lain dan sel yang sedang mereka edit.
 // =========================
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { apiDelete, apiFetch, apiPost, apiPut } from '../../shared/api.service.js'
+import { isDue } from '../../shared/idle.js'
 import useAction from '../../shared/useAction.js'
 
 const nEVERY = 15000
@@ -16,7 +17,7 @@ export default function useRecords(iProject, sLog) {
   const [aRows, setRows] = useState(null) // null = sedang dimuat
   const [aEditing, setEditing] = useState([])
   const { sError, runLoad } = useAction()
-  const vSync = useRef({ sSince: null, vCell: null, bBusy: false, bAgain: false })
+  const vSync = useRef({ sSince: null, vCell: null, bBusy: false, bAgain: false, nAt: 0 })
 
   // Menggabungkan baris dari server: baru, berubah, atau terhapus
   const merge = useCallback((pRows) => {
@@ -55,6 +56,7 @@ export default function useRecords(iProject, sLog) {
     v.bAgain = true
     if (v.bBusy) return // putaran yang sedang jalan akan mengulang sekali lagi
     v.bBusy = true
+    v.nAt = Date.now()
     try {
       while (v.bAgain) {
         v.bAgain = false
@@ -78,7 +80,7 @@ export default function useRecords(iProject, sLog) {
     const v = vSync.current
     load()
     const tick = () => document.visibilityState === 'visible' && sync()
-    const iTimer = setInterval(tick, nEVERY)
+    const iTimer = setInterval(() => (v.vCell || isDue(v.nAt)) && tick(), nEVERY)
     document.addEventListener('visibilitychange', tick)
     return () => {
       clearInterval(iTimer)

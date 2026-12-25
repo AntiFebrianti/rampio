@@ -25,3 +25,5 @@ export const markActive = () => {
 }
 export const idleFor = () => Date.now() - Math.max(nLast, Number(readLocal(sKEY)) || 0)
 export const isActive = () => idleFor() < nFRESH
+// Pengambilan data berkala. Tab yang dibiarkan terbuka lebih dari 2 menit cukup sekali semenit, supaya jatah server tidak habis oleh layar yang tidak dipakai
+export const isDue = (pLast) => idleFor() < 2 * nFRESH || Date.now() - pLast >= nFRESH - 1000

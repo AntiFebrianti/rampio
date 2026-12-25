@@ -39,6 +39,8 @@ def get_client() -> MongoClient:
             get_settings().MONGODB_URI,
             appname=sAPP,
             serverSelectionTimeoutMS=5000,
+            maxPoolSize=20,  # Atlas gratis hanya menerima 500 koneksi dari semua server sekaligus
+            maxIdleTimeMS=60_000,
             tz_aware=True,  # tanggal dari database selalu bertimezone (UTC)
         )
     return _vClient
