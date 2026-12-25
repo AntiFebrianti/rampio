@@ -28,6 +28,12 @@ export default function RecordCards({ vKind, vTable, aEditing, onOpen }) {
             </span>
             <b className="break-words">{v.Title}</b>
             <span className="text-muted">{[v.Application, v.Section, v.Module, v.Tab].filter(Boolean).join(' › ')}</span>
+            {v.Simulation && (
+              <span className="sim-note">
+                <Icon sName="link" />
+                {t('simHas')}
+              </span>
+            )}
             <span className="flex w-full flex-wrap items-center gap-1.5">
               {vKind.aTags.filter((s) => v[s] && field(s)).map((s) => (
                 <Value key={s} vField={field(s)} sValue={v[s]} />

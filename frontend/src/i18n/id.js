@@ -140,6 +140,8 @@ export default {
   issueNew: 'Issue baru',
   issueNone: 'Belum ada issue',
   openIt: 'Buka:',
+  simOpen: 'Lihat simulasi',
+  simHas: 'Ada simulasi',
   idMissing: '{id} tidak ditemukan. Mungkin sudah dihapus.',
   openAll: 'Buka semua',
   closeAll: 'Tutup semua',

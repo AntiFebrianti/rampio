@@ -7,6 +7,9 @@
 .empty { @apply grid justify-items-center gap-1 px-5 py-12 text-center; }
 
 .record-card { @apply grid cursor-pointer justify-items-start gap-2 p-4 text-left; }
+.sim-link { @apply mt-1.5 inline-flex min-h-7 w-fit items-center gap-1 rounded-md bg-primary-soft px-2 text-[13px] font-semibold text-primary hover:underline; }
+.sim-link .icon, .sim-note .icon { @apply size-3.5; }
+.sim-note { @apply inline-flex items-center gap-1 text-xs text-muted; }
 
 .form-grid { @apply grid gap-4 md:grid-cols-4; }
 .form-grid > .is-wide { @apply md:col-span-4; }

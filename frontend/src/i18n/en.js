@@ -140,6 +140,8 @@ export default {
   issueNew: 'New issue',
   issueNone: 'No issues yet',
   openIt: 'Open:',
+  simOpen: 'View simulation',
+  simHas: 'Has simulation',
   idMissing: '{id} was not found. It may have been deleted.',
   openAll: 'Expand all',
   closeAll: 'Collapse all',

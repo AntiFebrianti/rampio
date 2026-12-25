@@ -1,7 +1,7 @@
 // Penjelasan field untuk Panduan field: [Indonesia, Inggris]
 const vHINTS = {
   SourceId: ['Data dari tahap sebelumnya yang menjadi asal skenario ini. Terisi otomatis bila disalin, boleh kosong.', 'The item from an earlier stage this scenario comes from. Filled when copied, optional.'],
-  Simulation: ['Link ke sheet simulasi, misalnya rumus yang panjang. Pastikan client punya izin membukanya.', 'Link to a simulation sheet, for example long formulas. Make sure the client may open it.'],
+  Simulation: ['Link ke sheet simulasi, misalnya rumus yang panjang. Tampil otomatis sebagai "Lihat simulasi" di bawah Expected Result. Pastikan client punya izin membukanya.', 'Link to a simulation sheet, for example long formulas. Shown automatically as "View simulation" below the Expected Result. Make sure the client may open it.'],
   TestDate: ['Tanggal tes pertama. Terisi otomatis, bisa diubah.', 'Date of the first test. Filled automatically and can be changed.'],
   RetestStatus: ['Muncul setelah FAILED. IN PROGRESS = sedang dikerjakan, DONE = siap diretest, PASSED = lulus retest, REOPENED = retest gagal, dikerjakan lagi.', 'Appears after FAILED. IN PROGRESS = being fixed, DONE = ready for retest, PASSED = passed the retest, REOPENED = retest failed, work continues.'],
   PicSolving: ['Yang memperbaiki. Boleh lebih dari satu orang.', 'Who fixes it. Several people are allowed.'],

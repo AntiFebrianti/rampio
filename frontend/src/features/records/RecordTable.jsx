@@ -10,6 +10,7 @@ import HeadCell from '../../shared/table/HeadCell.jsx'
 import { dateLimits } from './dateRules.js'
 import EditCell from './EditCell.jsx'
 import { isNeeded } from './kinds.js'
+import SimLink from './SimLink.jsx'
 import Value from './Value.jsx'
 
 const vPIN = { Id: 'pin-1', Title: 'pin-2' }
@@ -61,6 +62,9 @@ export default function RecordTable({ bTap, bSide, aFields, vTable, canWrite, fi
     )
   }
 
+  // Bila kolom Expected Result tidak tampil (List Issue), link simulasi menempel di Description
+  const sSimAt = aFields.some((f) => f.sKey === 'Expected') ? 'Expected' : 'Description'
+
   const isBusy = (v) => aEditing.some((x) => x.RowId === v.RowId && !x.Field)
 
   function cell(v, f) {
@@ -86,6 +90,7 @@ export default function RecordTable({ bTap, bSide, aFields, vTable, canWrite, fi
             <Value vField={f} sValue={sText} />
           </div>
         )}
+        {f.sKey === sSimAt && <SimLink sUrl={v.Simulation} />}
       </td>
     )
   }
