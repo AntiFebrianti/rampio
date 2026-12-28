@@ -7,6 +7,7 @@ import { apiDelete, apiFetch, apiPost, apiPut } from '../../shared/api.service.j
 import { isDue } from '../../shared/idle.js'
 import useAction from '../../shared/useAction.js'
 
+const nBACK = 5_000 // jarak paling dekat antara dua pengambilan saat kursor kembali ke halaman ini
 const nEVERY = 15000
 // Satu per tab browser. Bukan randomUUID, karena itu tidak tersedia saat dibuka lewat alamat IP di HP
 const sCLIENT = Array.from(crypto.getRandomValues(new Uint8Array(12)), (n) => n.toString(16).padStart(2, '0')).join('')
@@ -82,9 +83,15 @@ export default function useRecords(iProject, sLog) {
     const tick = () => document.visibilityState === 'visible' && sync()
     const iTimer = setInterval(() => (v.vCell || isDue(v.nAt)) && tick(), nEVERY)
     document.addEventListener('visibilitychange', tick)
+    // Kembali ke jendela ini: langsung diperbarui, tidak menunggu putaran berikutnya
+    const back = () => Date.now() - v.nAt > nBACK && tick()
+    window.addEventListener('focus', back)
+    document.documentElement.addEventListener('pointerenter', back)
     return () => {
       clearInterval(iTimer)
       document.removeEventListener('visibilitychange', tick)
+      window.removeEventListener('focus', back)
+      document.documentElement.removeEventListener('pointerenter', back)
       if (v.vCell) {
         v.vCell = null
         sync()

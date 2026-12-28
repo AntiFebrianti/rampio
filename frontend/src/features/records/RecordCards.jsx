@@ -2,6 +2,7 @@
 import Icon from '../../shared/Icon.jsx'
 import { usePrefs } from '../../shared/PrefsContext.jsx'
 import { missingFields } from './kinds.js'
+import { whoEdits } from './whoEdits.js'
 import Value from './Value.jsx'
 
 export default function RecordCards({ vKind, vTable, aEditing, onOpen }) {
@@ -11,7 +12,6 @@ export default function RecordCards({ vKind, vTable, aEditing, onOpen }) {
     <div className="grid gap-3">
       {vTable.aShown.map((v) => {
         const nMissing = missingFields(vKind.aFields, v).length
-        const vOther = aEditing.find((x) => x.RowId === v.RowId)
         return (
           <button key={v.RowId} type="button" className="card record-card" onClick={() => onOpen(v)}>
             <span className="flex w-full items-center justify-between">
@@ -41,7 +41,12 @@ export default function RecordCards({ vKind, vTable, aEditing, onOpen }) {
               <span className="ml-auto text-muted">{vKind.person(v)}</span>
             </span>
             {nMissing > 0 && <span className="chip chip-yellow">{t('missingCount', { n: nMissing })}</span>}
-            {vOther && <span className="chip chip-orange">{t('isEditing', { name: vOther.User })}</span>}
+            {whoEdits(aEditing, v, vKind.aFields).map(([sName, sField]) => (
+              <span key={`${sName}|${sField}`} className="chip chip-orange">
+                {t('isEditing', { name: sName })}
+                {sField && `: ${sField}`}
+              </span>
+            ))}
           </button>
         )
       })}

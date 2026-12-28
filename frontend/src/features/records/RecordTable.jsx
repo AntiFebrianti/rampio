@@ -10,6 +10,7 @@ import HeadCell from '../../shared/table/HeadCell.jsx'
 import { dateLimits } from './dateRules.js'
 import EditCell from './EditCell.jsx'
 import { isNeeded } from './kinds.js'
+import { whoEdits } from './whoEdits.js'
 import SimLink from './SimLink.jsx'
 import Value from './Value.jsx'
 
@@ -45,7 +46,6 @@ export default function RecordTable({ bTap, bSide, aFields, vTable, canWrite, fi
 
   function idOf(v) {
     const sText = aFields.find((f) => f.sKey === 'Id').get(v)
-    const vOther = aEditing.find((x) => x.RowId === v.RowId && !x.Field)
     return (
       <>
         <button type="button" className="link" onClick={(e) => pick(e, onOpen, v)}>
@@ -57,7 +57,12 @@ export default function RecordTable({ bTap, bSide, aFields, vTable, canWrite, fi
             {v.Files}
           </button>
         )}
-        {vOther && <small>{t('isEditing', { name: vOther.User })}</small>}
+        {whoEdits(aEditing, v, aFields).map(([sName, sField]) => (
+          <small key={`${sName}|${sField}`} className="whitespace-normal">
+            {t('isEditing', { name: sName })}
+            {sField && `: ${sField}`}
+          </small>
+        ))}
       </>
     )
   }
@@ -65,7 +70,7 @@ export default function RecordTable({ bTap, bSide, aFields, vTable, canWrite, fi
   // Bila kolom Expected Result tidak tampil (List Issue), link simulasi menempel di Description
   const sSimAt = aFields.some((f) => f.sKey === 'Expected') ? 'Expected' : 'Description'
 
-  const isBusy = (v) => aEditing.some((x) => x.RowId === v.RowId && !x.Field)
+  const isBusy = (v) => aEditing.some((x) => x.RowId === v.RowId)
 
   function cell(v, f) {
     const sText = f.get(v)
