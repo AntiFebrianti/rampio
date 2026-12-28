@@ -45,9 +45,10 @@ def clean_one(pType: str, pValue: str) -> str | None:
         return ", ".join(split_names(sValue))
     if pType == "DATE":
         try:
-            return date.fromisoformat(sValue).isoformat()
+            dValue = date.fromisoformat(sValue)
         except ValueError:
             return None
+        return dValue.isoformat() if 1900 <= dValue.year <= 2100 else None  # tahun yang belum selesai diketik menjadi 0002
     if pType == "NUMBER":
         # Hasil rumus Excel bisa 0,3333333333: dibulatkan ke 4 angka di belakang koma
         return plain_number(round(Decimal(sValue.replace(",", ".")), 4)) if re.fullmatch(r"\d{1,9}([.,]\d{1,12})?", sValue) else None

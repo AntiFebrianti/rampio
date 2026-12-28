@@ -26,7 +26,7 @@ export default function RecordCards({ vKind, vTable, aEditing, onOpen }) {
               </span>
               <Value vField={field('Status')} sValue={v.Status} />
             </span>
-            <b className="break-words">{v.Title}</b>
+            <b>{v.Title}</b>
             <span className="text-muted">{[v.Application, v.Section, v.Module, v.Tab].filter(Boolean).join(' › ')}</span>
             {v.Simulation && (
               <span className="sim-note">

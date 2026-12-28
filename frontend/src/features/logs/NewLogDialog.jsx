@@ -46,6 +46,7 @@ export default function NewLogDialog({ vProject, aLogs, onSaved, onClose }) {
       sTitle={t('newLog')}
       onClose={onClose}
       onSubmit={submit}
+      aNeed={[[!sNameNow.trim(), t('logName')], [sCodeNow.length < 2, t('logCode')]]}
       vFoot={
         <>
           <Button sKind="plain" onClick={onClose}>

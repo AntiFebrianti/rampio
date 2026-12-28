@@ -10,7 +10,7 @@ import { useToast } from '../../shared/ToastContext.jsx'
 import { Button, Field, IconButton, Notice, Select } from '../../shared/ui.jsx'
 import Icon from '../../shared/Icon.jsx'
 import useAction from '../../shared/useAction.js'
-import { isDate, makeCalendar, shortDate, toDay, toIso } from './workdays.js'
+import { isDate, makeCalendar, shortDate, spanProblem, toDay, toIso } from './workdays.js'
 
 const aMETHODS = ['DAYS', 'AVERAGE', 'MANUAL']
 const vNEW = { SIT: ['SIT', 'SIT'], UAT_INT: ['UAT Internal', 'UAT'], UAT_EXT: ['UAT External', 'ISS'] } // jenis: [tulisan, kode]. Sama dengan vFIRST_LOGS di backend
@@ -93,6 +93,8 @@ export default function PlanDialog({ sPath, vSettings, sToday, aLogs, bSkip, onP
   const bOffOk = aOff.every((x) => isDate(x.From) && isDate(x.To) && x.To >= x.From)
   const bOk = isDate(v.Start) && isDate(v.End) && v.End >= v.Start && v.Workdays.length > 0 && bOffOk && bRowsOk
 
+  const sWrong = spanProblem(v.Start, v.End)
+
   const submit = () =>
     run(async () => {
       onSaved(
@@ -110,6 +112,7 @@ export default function PlanDialog({ sPath, vSettings, sToday, aLogs, bSkip, onP
     <Modal
       bWide
       sTitle={t(bFirst ? 'planCreate' : 'planSettings')}
+      aNeed={[[!v.Start, t('projectStart')], [!v.End, t('projectEnd')], [!v.Workdays.length, t('workdays')], [!bOffOk, t('holidays')], [!bRowsOk, t('firstPhases')]]}
       onClose={onClose}
       onSubmit={submit}
       vFoot={
@@ -129,6 +132,7 @@ export default function PlanDialog({ sPath, vSettings, sToday, aLogs, bSkip, onP
         <Field sLabel={t('projectStart')} type="date" value={v.Start} onChange={(e) => set({ Start: e.target.value })} />
         <Field sLabel={t('projectEnd')} type="date" min={v.Start} value={v.End} onChange={(e) => set({ End: e.target.value })} />
       </div>
+      {sWrong && <Notice>{t(sWrong)}</Notice>}
       <div className="field">
         <span className="plan-label">{t('workdays')}</span>
         <div className="flex flex-wrap gap-x-4 gap-y-2">
@@ -230,7 +234,7 @@ export default function PlanDialog({ sPath, vSettings, sToday, aLogs, bSkip, onP
             <Icon sName="plus" />
             {t('phase')}
           </Button>}
-          {sLast && isDate(v.End) && <Notice sType={sLast > v.End ? 'warn' : 'info'}>{t(sLast > v.End ? 'firstOver' : 'firstFits', { last: shortDate(sLast, sLang, true), end: shortDate(v.End, sLang, true) })}</Notice>}
+          {sLast && isDate(v.End) && !sWrong && <Notice sType={sLast > v.End ? 'warn' : 'info'}>{t(sLast > v.End ? 'firstOver' : 'firstFits', { last: shortDate(sLast, sLang, true), end: shortDate(v.End, sLang, true) })}</Notice>}
           {sLast && !v.End && (
             <Button bSmall sKind="plain" className="justify-self-start" onClick={() => set({ End: sLast })}>
               {t('useLast', { date: shortDate(sLast, sLang, true) })}

@@ -52,3 +52,11 @@ def test_issue_dates(vAdmin, fnProject, vBad):
     add_log(vAdmin, iOne, "ISS", "UAT_EXT", "List Issue")
     r = add_issue(vAdmin, iOne, RaisedDate=day(-3))
     assert code(vAdmin.put(f"/api/projects/{iOne}/records/ISS/{r['RowId']}", json={"changes": vBad, "base": {s: r[s] for s in vBad}})) == "DATE_WRONG"
+
+
+def test_year_out_of_range(vAdmin, fnProject, fnAdd):  # noqa: F811
+    """Tahun yang belum selesai diketik (0002) tidak boleh tersimpan."""
+    iOne = fnProject("ONE")
+    r = fnAdd(iOne)["Row"]
+    for s in ("0002-01-01", "9999-12-31"):
+        assert code(edit(vAdmin, iOne, r, Status="PASSED", TestDate=s)) == "DATE_INVALID"

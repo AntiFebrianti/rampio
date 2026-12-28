@@ -59,6 +59,7 @@ export default function NewProjectDialog({ sCategory = '', vRequest, onRequests,
       sTitle={t(bAdmin ? 'newProject' : 'rqNew')}
       onClose={onClose}
       onSubmit={submit}
+      aNeed={[[!sName.trim(), t('projectName')], [sCode.length < 2, t('projectCode')]]}
       vFoot={
         <>
           <Button sKind="plain" onClick={onClose}>

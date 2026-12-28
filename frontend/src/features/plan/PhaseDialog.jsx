@@ -65,6 +65,7 @@ export default function PhaseDialog({ sPath, vPlan, vCal, vPhase, aLogs, onSaved
       sTitle={vPhase ? vPhase.Name : t('phaseNew')}
       onClose={onClose}
       onSubmit={submit}
+      aNeed={[[!sName.trim(), t('phaseName')], [!aSpan[0], t('startDate')], [!aSpan[1], t('endDate')], [!/^\d{1,3}$/.test(sWeight), t('weight')], [vNew.sType && !sNewCode, t('logName')]]}
       vFoot={
         <>
           {vPhase && (

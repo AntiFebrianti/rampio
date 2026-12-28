@@ -44,7 +44,7 @@ export default function ClientLinks({ vProject, aLogs }) {
           <h2 className="text-lg font-bold">{t('linkTitle')}</h2>
           <p className="text-muted">{t('linkHint')}</p>
         </div>
-        <Button sKind="plain" onClick={() => setDialog({})}>
+        <Button sKind="plain" disabled={!aLinks} onClick={() => setDialog({})}>
           <Icon sName="plus" />
           {t('linkNew')}
         </Button>
@@ -81,6 +81,7 @@ export default function ClientLinks({ vProject, aLogs }) {
           sPath={sPath}
           vLink={vDialog.vLink}
           aLogs={aLogs}
+          aOthers={aLinks.filter((v) => v.LinkId !== vDialog.vLink?.LinkId && !v.Expired)}
           onSaved={(a, bNew) => {
             setLinks(a)
             setDialog(null)

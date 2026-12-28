@@ -48,7 +48,7 @@ export default function PropertiesPage() {
     <main className="page">
       <div>
         <h1 className="page-title">Properties</h1>
-        <p className="text-muted">{t('propertiesHint', { name: vProject.Name })}</p>
+        <p className="text-muted wrap-anywhere">{t('propertiesHint', { name: vProject.Name })}</p>
       </div>
       <div className="props">
         <nav className="props-menu" aria-label="Properties">

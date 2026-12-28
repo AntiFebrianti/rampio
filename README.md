@@ -188,6 +188,8 @@ Halaman log > **Excel > Sync otomatis** (Admin dan Manage). Satu arah: website k
 
 - **View** hanya melihat. **Edit** bisa mengisi hasil tes dan retest, menambah issue, dan mengunggah gambar. Aturannya di `backend/services/guest/guest_rules.py`, dan harus sama dengan `frontend/src/features/guest/rules.js`.
 - Client hanya bisa memakai alamat yang tertulis di `aOPEN` (`backend/routers/guest.py`). Fitur baru otomatis tertutup untuk client.
+- Master yang dikirim ke client hanya berisi nama yang dipakai di log yang dibagikan, ditambah nilai awal yang umum (`_for_guest` di `value_service.py`). Nama aplikasi, PIC, dan client lain di log lain tidak ikut.
+- Dua link untuk log yang sama saling melihat isi log itu. Untuk perusahaan yang berbeda, pakai log atau project sendiri. Form link memperingatkan hal ini.
 - Kunci link dihitung dari `JWT_SECRET_KEY`. Kalau kunci itu diganti, semua link lama mati dan harus disalin ulang.
 
 ## Isi folder

@@ -173,3 +173,19 @@ def test_same_name_as_team(vAdmin, iOne, fnAdd, fnLink):  # noqa: F811
     vRow = fnAdd(iOne, pKind="UAT", Title="Dua")["Row"]
     _, vGuest, sUrl = fnLink(iOne, ["UAT"], pName="N" * 40, pLabel="L" * 35)
     assert data(put(vGuest, f"{sUrl}/records/UAT", vRow, Status="PASSED"))["Row"]["Pic"] == f"{'N' * 40} ({'L' * 35})"
+
+
+def test_master_only_from_shared_logs(vAdmin, iOne, fnAdd, fnLink):  # noqa: F811
+    """Nama aplikasi, module, PIC, dan client lain dari log yang tidak dibagikan tidak boleh sampai ke client."""
+    fnAdd(iOne, Application="Aplikasi Rahasia", Module="Module Rahasia", Pic="Orang Rahasia")
+    add_issue(vAdmin, iOne, Application="Web Toko", Module="Kasir", RaisedBy="Budi")
+    vShared, vClient, sUrl = fnLink(iOne, ["ISS"])
+    vMaster = data(vClient.get(f"{sUrl}/master"))
+    assert "Rahasia" not in str(vMaster)
+    assert [v["Name"] for v in vMaster["Nodes"]] == ["Web Toko", "Kasir"]
+    assert {"Budi", "Client"} <= {v["Value"] for v in vMaster["Values"]}  # yang dipakai, dan nilai awal yang umum
+    # Nilai baru yang mirip: tim diberi tahu, client tidak, karena yang mirip bisa berasal dari log lain
+    vIssue = {**vISSUE, "Application": "Aplikasi Rahasi"}
+    assert [v["Near"] for v in data(vClient.post(f"{sUrl}/records/ISS", json={"values": vIssue}))["Added"] if v["Near"]] == []
+    # Tim tetap melihat semuanya
+    assert "Rahasia" in str(data(vAdmin.get(f"/api/projects/{iOne}/master")))

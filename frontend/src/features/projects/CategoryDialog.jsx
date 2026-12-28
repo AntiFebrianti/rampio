@@ -38,6 +38,7 @@ export default function CategoryDialog({ onClose }) {
       sTitle={t('categories')}
       onClose={onClose}
       onSubmit={save}
+      aNeed={aRows?.some((v) => !v.Name.trim() || v.Code.length < 2) ? [[true, `${t('catName')} & ${t('catCode')}`]] : []}
       vFoot={
         <>
           <Button sKind="plain" onClick={onClose}>

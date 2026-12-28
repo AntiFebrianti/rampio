@@ -96,7 +96,7 @@ def _known(pDb, pProjectId: int, pValues: dict, pKind: Kind) -> tuple[dict, dict
 
 def learn(pDb, pProjectId: int, pValues: dict, pKind: Kind) -> list[dict]:
     """Mencocokkan isian dengan Master dan menambahkan yang baru. pValues diubah ke ejaan yang sudah ada.
-    Hasil: [{Label, Value, Near}] nilai baru."""
+    Hasil: [{Label, Value, Near}] nilai baru. Untuk client, Near selalu kosong: nilai yang mirip bisa berasal dari log yang tidak dibagikan."""
     aAdded = []
     vNodes, vValues = _known(pDb, pProjectId, pValues, pKind)
     iParent = 0
@@ -128,21 +128,40 @@ def learn(pDb, pProjectId: int, pValues: dict, pKind: Kind) -> list[dict]:
                 aAdded.append({"Label": vLABELS[sList], "Value": vRow["VVALUE"], "Near": near(vRow["VVALUE"], aOthers)})
             aNames.append(vRow["VVALUE"])
         pValues[sKey] = ", ".join(aNames)
-    return aAdded
+    return [{**v, "Near": ""} for v in aAdded] if pKind.bGuest else aAdded
 
 
 # =========================
 # HALAMAN MASTER
 # =========================
+def _for_guest(pNodes: list[dict], pValues: list[dict], pPaths: Counter, pUsed: Counter) -> tuple[list[dict], list[dict]]:
+    """Client hanya menerima nama yang dipakai di log yang dibagikan kepadanya, ditambah nilai awal yang umum.
+    Nama aplikasi, PIC, dan client lain di log yang tidak dibagikan tidak ikut dikirim."""
+    vNodes = {v["INODEID"]: v for v in pNodes}
+
+    def path(pNode: dict) -> tuple:
+        aPath, v = [""] * len(aLEVELS), pNode
+        while v:
+            aPath[v["ILEVEL"]] = v["VNAME"]
+            v = vNodes.get(v["IPARENTID"])
+        return tuple(aPath[:pNode["ILEVEL"] + 1])
+
+    aSeen = {vPath[:n] for vPath in pPaths for n in range(1, len(aLEVELS) + 1)}
+    return ([v for v in pNodes if path(v) in aSeen],
+            [v for v in pValues if pUsed[(v["VLIST"], v["VVALUE"])] or v["VVALUE"] in vDEFAULTS.get(v["VLIST"], ())])
+
+
 def get_master(pDb, pProject: dict) -> dict:
-    iProject = pProject["IPROJID"]
-    vPaths, vUsed = count_used(pDb, iProject)
+    iProject, aLogs = pProject["IPROJID"], pProject.get("aGuestLogs")
+    vPaths, vUsed = count_used(pDb, iProject, aLogs)
+    aNodes = list(pDb[sCOL_NODES].find({"IPROJID": iProject}).sort("INODEID", 1))
+    aValues = list(pDb[sCOL_VALUES].find({"IPROJID": iProject}).sort("VKEY", 1))
+    if aLogs is not None:
+        aNodes, aValues = _for_guest(aNodes, aValues, vPaths, vUsed)
     return {
-        "Nodes": [{"NodeId": v["INODEID"], "ParentId": v["IPARENTID"], "Level": v["ILEVEL"], "Name": v["VNAME"]}
-                  for v in pDb[sCOL_NODES].find({"IPROJID": iProject}).sort("INODEID", 1)],
+        "Nodes": [{"NodeId": v["INODEID"], "ParentId": v["IPARENTID"], "Level": v["ILEVEL"], "Name": v["VNAME"]} for v in aNodes],
         "Values": [{"ValueId": v["IVALUEID"], "List": v["VLIST"], "Value": v["VVALUE"], "Used": vUsed[(v["VLIST"], v["VVALUE"])],
-                    "Locked": is_locked(v["VLIST"], v["VVALUE"])}
-                   for v in pDb[sCOL_VALUES].find({"IPROJID": iProject}).sort("VKEY", 1)],
+                    "Locked": is_locked(v["VLIST"], v["VVALUE"])} for v in aValues],
         "Used": [{**dict(zip(aLEVELS, aPath)), "Count": n} for aPath, n in vPaths.items()],
     }
 
@@ -152,18 +171,21 @@ def _names(pField, pRow: dict) -> list[str]:
     return split_names(sValue) if pField.sType == "MULTI" else [sValue] if sValue else []
 
 
-def count_used(pDb, pProjectId: int) -> tuple[Counter, Counter]:
-    """Jumlah data per jalur aplikasi dan per nilai. Satu data dihitung sekali per nilai, walaupun dipakai di dua field."""
+def count_used(pDb, pProjectId: int, pLogs: list[str] | None = None) -> tuple[Counter, Counter]:
+    """Jumlah data per jalur aplikasi dan per nilai. Satu data dihitung sekali per nilai, walaupun dipakai di dua field.
+    pLogs diisi untuk client: hanya log itu yang dihitung, tanpa PIC di Timeline."""
     vPaths, vUsed = Counter(), Counter()
+    vFind = {"IPROJID": pProjectId, "BACTIVE": "Y", **({} if pLogs is None else {"VKIND": {"$in": pLogs}})}
     for vTable in aTABLES:
         aNeeded = [vLEVEL_FIELDS[s].sDb for s in aLEVELS] + [vTable.vFields[s].sDb for s in vTable.vLists]
         # Dikelompokkan oleh database, jadi ribuan baris dengan isian yang sama cukup dikirim sekali
-        for vGroup in pDb[vTable.sCol].aggregate([{"$match": {"IPROJID": pProjectId, "BACTIVE": "Y"}}, {"$group": {"_id": {s: f"${s}" for s in aNeeded}, "N": {"$sum": 1}}}]):
+        for vGroup in pDb[vTable.sCol].aggregate([{"$match": vFind}, {"$group": {"_id": {s: f"${s}" for s in aNeeded}, "N": {"$sum": 1}}}]):
             v, n = vGroup["_id"], vGroup["N"]
             vPaths[tuple(v.get(vLEVEL_FIELDS[s].sDb) or "" for s in aLEVELS)] += n
             for vKey in {(sList, sName) for s, sList in vTable.vLists.items() for sName in _names(vTable.vFields[s], v)}:
                 vUsed[vKey] += n
-    vUsed.update({("PIC", s): n for s, n in count_pics(pDb, pProjectId).items()})
+    if pLogs is None:
+        vUsed.update({("PIC", s): n for s, n in count_pics(pDb, pProjectId).items()})
     return vPaths, vUsed
 
 

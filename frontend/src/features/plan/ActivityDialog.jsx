@@ -58,6 +58,7 @@ export default function ActivityDialog({ sPath, vCal, vPhase, vAct, bEdit, bMana
       sTitle={vAct ? vAct.Name : t('actNew', { phase: vPhase.Name })}
       onClose={onClose}
       onSubmit={bEdit ? submit : undefined}
+      aNeed={bEdit ? [[!v.Name.trim(), t(v.Milestone ? 'milestoneName' : 'actName')], [!bNone && !v.Start, t(v.Milestone ? 'date' : 'startDate')], [!bNone && !v.Milestone && !v.End, t('endDate')]] : []}
       vFoot={
         <>
           {vAct && bEdit && !bShut && (

@@ -86,6 +86,7 @@ export default function LogSettings({ vLog, onClose }) {
     <Modal
       bWide
       sTitle={`${t('logSettings')}: ${vLog.Name}`}
+      aNeed={[[!sName.trim(), t('logName')], [aCustom.some((v) => !v.Label.trim()), t('fieldName')]]}
       onClose={onClose}
       onSubmit={save}
       vFoot={

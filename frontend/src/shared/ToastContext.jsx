@@ -2,7 +2,7 @@
 // NOTIFIKASI PROSES, selalu di kanan atas. sKind: ok (hijau) | error (merah) | warn (kuning).
 // Yang gagal dan peringatan tampil lebih lama dan bisa ditutup. Pertanyaan konfirmasi tetap di tengah layar (Modal.jsx).
 // =========================
-import { createContext, useCallback, useContext, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useState } from 'react'
 import Icon from './Icon.jsx'
 import { usePrefs } from './PrefsContext.jsx'
 
@@ -23,6 +23,16 @@ export function ToastProvider({ vExtra, children }) {
     },
     [drop],
   )
+  // Browser memotong tempelan yang melewati batas tanpa memberi tahu, jadi bagian akhirnya hilang diam-diam
+  useEffect(() => {
+    const paste = ({ target: v, clipboardData }) => {
+      const nMax = v?.maxLength ?? -1
+      const nRoom = nMax - (v?.value?.length ?? 0) + ((v?.selectionEnd ?? 0) - (v?.selectionStart ?? 0))
+      if (nMax > 0 && (clipboardData?.getData('text') ?? '').length > nRoom) show(t('pasteCut', { n: nMax }), 'warn')
+    }
+    document.addEventListener('paste', paste)
+    return () => document.removeEventListener('paste', paste)
+  }, [show, t])
   return (
     <ToastContext.Provider value={show}>
       {children}

@@ -10,7 +10,7 @@ import useAction from '../../shared/useAction.js'
 
 const aINTERNAL = ['UT', 'SIT'] // biasanya hanya untuk tim, jadi tidak dicentang di awal
 
-export default function LinkDialog({ sPath, vLink, aLogs, onSaved, onClose }) {
+export default function LinkDialog({ sPath, vLink, aLogs, aOthers, onSaved, onClose }) {
   const { t } = usePrefs()
   const toast = useToast()
   const { bBusy, sError, run } = useAction()
@@ -19,6 +19,9 @@ export default function LinkDialog({ sPath, vLink, aLogs, onSaved, onClose }) {
   const [aPick, setPick] = useState(() => vLink?.Logs ?? aLogs.filter((v) => !aINTERNAL.includes(v.Type)).map((v) => v.Code))
   const [sDays, setDays] = useState(vLink ? '' : '30')
   const [sAsk, setAsk] = useState('') // RENEW | CLOSE, menunggu klik kedua
+
+  // Dua link untuk log yang sama saling melihat isinya, termasuk nama orangnya
+  const aShared = aOthers.filter((v) => v.Logs.some((s) => aPick.includes(s))).map((v) => v.Label)
 
   const save = () =>
     run(async () => {
@@ -39,6 +42,7 @@ export default function LinkDialog({ sPath, vLink, aLogs, onSaved, onClose }) {
       sTitle={t(vLink ? 'linkEditTitle' : 'linkNew')}
       onClose={onClose}
       onSubmit={save}
+      aNeed={[[sLabel.trim().length < 2, t('linkLabel')], [!aPick.length, t('linkLogs')]]}
       vFoot={
         <>
           <Button sKind="plain" onClick={onClose}>
@@ -64,6 +68,7 @@ export default function LinkDialog({ sPath, vLink, aLogs, onSaved, onClose }) {
             {aINTERNAL.includes(v.Type) && <span className="text-muted">({t('linkInternal')})</span>}
           </label>
         ))}
+        {aShared.length > 0 && <Notice sType="warn">{t('linkShared', { names: aShared.join(', ') })}</Notice>}
       </fieldset>
       <Select sLabel={t('linkDays')} value={sDays} onChange={(e) => setDays(e.target.value)}>
         {vLink && <option value="">{t('linkKeep', { date: formatDate(vLink.ExpiresAt) })}</option>}

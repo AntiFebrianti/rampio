@@ -8,6 +8,9 @@ export const toIso = (nDay) => new Date(nDay * nDAY).toISOString().slice(0, 10)
 export const weekday = (nDay) => (nDay + 3) % 7 // Senin = 0
 export const isDate = (s) => /^\d{4}-\d\d-\d\d$/.test(s) && s >= '2000' && s < '2101'
 
+// Alasan tanggalnya belum bisa disimpan (kunci teks), kosong = tidak ada masalah atau belum diisi
+export const spanProblem = (sStart, sEnd) => ([sStart, sEnd].some((s) => s && !isDate(s)) ? 'spanYear' : sStart && sEnd && sEnd < sStart ? 'spanOrder' : '')
+
 export function makeCalendar({ Workdays, Holidays }) {
   const aOff = Holidays.filter((v) => isDate(v.From) && isDate(v.To)).map((v) => [toDay(v.From), toDay(v.To), v.Name])
   const holiday = (n) => aOff.find(([a, b]) => n >= a && n <= b)

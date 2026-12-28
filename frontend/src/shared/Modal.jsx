@@ -1,13 +1,15 @@
 // =========================
 // JENDELA DIALOG. Tutup: X, ketuk latar, atau Esc. onSubmit diisi -> isi dialog menjadi form.
+// aNeed = [[belum benar?, nama isian]]: ditulis di samping tombol, supaya jelas kenapa tombolnya belum bisa ditekan.
 // =========================
 import { useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { usePrefs } from './PrefsContext.jsx'
 import { IconButton } from './ui.jsx'
 
-export default function Modal({ sTitle, bWide, onClose, onSubmit, vFoot, children }) {
+export default function Modal({ sTitle, bWide, onClose, onSubmit, vFoot, aNeed = [], children }) {
   const { t } = usePrefs()
+  const sNeed = aNeed.filter(([b]) => b).map(([, s]) => s).join(', ')
   const vBack = useRef(null)
   const fnClose = useRef(onClose)
   useEffect(() => {
@@ -40,7 +42,10 @@ export default function Modal({ sTitle, bWide, onClose, onSubmit, vFoot, childre
           <IconButton sIcon="close" sLabel={t('close')} onClick={onClose} />
         </div>
         <div className="modal-body">{children}</div>
-        <div className="modal-foot">{vFoot}</div>
+        <div className="modal-foot">
+          {sNeed && <p className="modal-need" role="status">{t('needFill', { fields: sNeed })}</p>}
+          {vFoot}
+        </div>
       </form>
     </div>,
     document.body,
