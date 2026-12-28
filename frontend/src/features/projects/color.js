@@ -23,6 +23,8 @@ export function contrast(sA, sB) {
 // Dipasang sebagai style di elemen terluar project
 export const colorStyle = (sHex) => ({ '--p': sHex, '--p-ink': contrast(sHex, '#ffffff') >= 4.5 ? '#ffffff' : contrast(sHex, '#ffffff') > contrast(sHex, '#000000') ? '#ffffff' : '#000000' })
 
+export const inkRatio = (sHex) => contrast(sHex, colorStyle(sHex)['--p-ink'])
+
 // Hampir putih atau hampir hitam: hilang di salah satu tema
 export const isSeen = (sHex) => aCARDS.every((s) => contrast(sHex, s) >= nMIN_SEEN)
 

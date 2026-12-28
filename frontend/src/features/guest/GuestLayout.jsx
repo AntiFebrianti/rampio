@@ -11,9 +11,11 @@ import AuthLayout from '../../shared/AuthLayout.jsx'
 import Icon from '../../shared/Icon.jsx'
 import Logo from '../../shared/Logo.jsx'
 import { usePrefs } from '../../shared/PrefsContext.jsx'
+import StudioBadge from '../../shared/StudioBadge.jsx'
 import Toggles from '../../shared/Toggles.jsx'
 import { Button, Field, IconButton, Notice } from '../../shared/ui.jsx'
 import useAction from '../../shared/useAction.js'
+import { clearSticky } from '../../shared/sticky.js'
 import { readLocal, writeLocal } from '../../shared/storage.js'
 import { vLOG_LOOK } from '../logs/logTypes.js'
 import { colorStyle } from '../projects/color.js'
@@ -64,6 +66,7 @@ export default function GuestLayout() {
     open()
     // Link dimatikan atau sesinya habis di tengah jalan
     onGuestOut(() => {
+      clearSticky()
       setLink(null)
       open()
     })
@@ -121,6 +124,7 @@ export default function GuestLayout() {
           ))}
         </nav>
         <Outlet context={{ vProject, vMaster, setMaster, loadMaster, aLogs, aAllLogs: aLogs, setLogs, loadLogs }} key={vLink.Name} />
+        <StudioBadge className="studio-foot" />
       </div>
     </ActAs>
   )

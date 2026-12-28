@@ -9,6 +9,7 @@ import Icon from '../../shared/Icon.jsx'
 import { usePrefs } from '../../shared/PrefsContext.jsx'
 import { useProjects } from '../../shared/ProjectsContext.jsx'
 import { readLocal, writeLocal } from '../../shared/storage.js'
+import { useSticky } from '../../shared/sticky.js'
 import { useToast } from '../../shared/ToastContext.jsx'
 import { Button, Notice } from '../../shared/ui.jsx'
 import CategoryDialog from './CategoryDialog.jsx'
@@ -42,8 +43,8 @@ export default function ProjectsPage() {
   const bAsk = !bAdmin && Boolean(aProjects?.some((v) => v.Access === 'MANAGE')) // boleh mengajukan project
   const [vNew, setNew] = useState(null) // { sCategory } atau { vRequest }
   const [bCats, setCats] = useState(false)
-  const [sQuery, setQuery] = useState('')
-  const [sPick, setPick] = useState('')
+  const [sQuery, setQuery] = useSticky('q', '')
+  const [sPick, setPick] = useSticky('category', '')
   const [sSort, setSort] = useSaved('DFM_PROJ_SORT', Object.keys(vSORTS))
   const [sView, setView] = useSaved('DFM_PROJ_VIEW', ['CARDS', 'TABLE'])
   const [aClosed, setClosed] = useState(() => (readLocal(sCLOSED) ?? '').split(',').filter(Boolean)) // kategori yang ditutup, diingat di browser ini

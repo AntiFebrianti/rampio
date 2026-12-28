@@ -12,7 +12,7 @@ from core.database import get_db
 from core.i18n import tr, vLangCtx
 from core.response import res
 from core.security import create_session_token, sCOOKIE_SESSION, session_cookie
-from services.auth import auth_service, invite_service, pic_service, reset_service
+from services.auth import auth_service, invite_service, pic_service, reset_service, username_service
 from services.auth.user_common import public_user
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
@@ -52,6 +52,11 @@ class PrefsIn(BaseModel):
 class AliasIn(BaseModel):
     text: str = Field(max_length=100)
     fix: bool = False
+
+
+class UsernameIn(BaseModel):
+    username: str = Field(max_length=100)
+    password: str = Field(min_length=1, max_length=128)
 
 
 class ResetIn(KeyIn):
@@ -110,6 +115,11 @@ def change_password(vBody: PasswordIn, vRequest: Request, vUser: dict = Depends(
     vNew = auth_service.change_password(get_db(), vUser, vBody.oldPassword, vBody.newPassword)
     vRequest.state.sNewToken = None  # token lama sudah tidak berlaku
     return _signed_in(vNew)
+
+
+@router.put("/username")
+def change_username(vBody: UsernameIn, vUser: dict = Depends(get_user)):
+    return res(1, tr("OK"), {"State": "ACTIVE", "User": public_user(username_service.change_own(get_db(), vUser, vBody.username, vBody.password))})
 
 
 @router.get("/alias")

@@ -13,7 +13,7 @@ from core.security import hash_secret, sDUMMY_HASH, verify_secret
 from core.sequence import next_seq
 from core.timeutil import now_utc
 from services.auth.user_common import (
-    clean_email, clean_name, clean_username, confirm_password, find_by_identity, require_strong_password,
+    clean_email, clean_name, clean_username, confirm_password, find_by_identity, require_strong_password, username_taken,
 )
 
 nMAX_PENDING = 50  # pendaftaran berhenti bila antrean persetujuan penuh, agar tidak bisa dibanjiri
@@ -23,7 +23,7 @@ def create_user(pDb, pUsername: str, pName: str, pEmail: str, pPassword: str, pL
                 pRole: str = "MEMBER", pStatus: str = "PENDING") -> dict:
     sUsername, sName, sEmail = clean_username(pUsername), clean_name(pName), clean_email(pEmail)
     require_strong_password(pPassword, sUsername)
-    if pDb[sCOL_USERS].find_one({"VUSERNAME": sUsername}):
+    if username_taken(pDb, sUsername):
         raise AppError(409, "USERNAME_TAKEN")
     if pDb[sCOL_USERS].find_one({"VEMAIL": sEmail}):
         raise AppError(409, "EMAIL_TAKEN")

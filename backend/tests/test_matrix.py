@@ -23,7 +23,7 @@ aMANAGE = {("POST", "/logs"), ("PUT", "/logs/{sLog}"), ("DELETE", "/logs/{sLog}"
            ("POST", "/files-purge"), ("GET", "/records/{sLog}/feed"), ("POST", "/records/{sLog}/feed"), ("DELETE", "/records/{sLog}/feed"), ("PUT", ""), ("PUT", "/color"), ("PUT", "/category"),
            ("GET", "/files-usage"), ("PUT", "/plan/settings"), ("POST", "/plan/phases"), ("PUT", "/plan/phases/{iPhase}"), ("DELETE", "/plan/phases/{iPhase}"),
            ("PUT", "/plan/logs"), ("POST", "/plan/paste"), ("GET", "/plan/templates"), ("POST", "/plan/templates"), ("DELETE", "/plan/templates/{sTemplate}"), ("POST", "/delete"), ("POST", "/edits/clear"),
-           ("PUT", "/reports/meeting"), ("POST", "/reports/images/{sUse}"), ("DELETE", "/reports/images/{sUse}")}
+           ("PUT", "/reports/meeting"), ("PUT", "/reports/templates"), ("POST", "/reports/images/{sUse}"), ("DELETE", "/reports/images/{sUse}")}
 
 
 def routes() -> list[tuple[str, str]]:
@@ -91,7 +91,7 @@ def test_view_and_edit_limits(vWorld, fnMember):
 def test_admin_only(vWorld, fnMember):
     _, vManage = fnMember("kelola", vWorld["iProject"], pAccess="MANAGE")
     for sMethod, sPath in routes():
-        if sPath.startswith(("/api/users", "/api/usage", "/api/notifications/rules", "/api/projects/requests/{iRequest}/")) or sPath.endswith("/edits/clear") or (sMethod, sPath) in (("PUT", "/api/projects/categories"), ("POST", "/api/projects"), ("PUT", "/api/projects/{iProject}")):
+        if sPath.startswith(("/api/users", "/api/usage", "/api/notifications/rules", "/api/projects/requests/{iRequest}/")) or sPath.endswith(("/edits/clear", "/reports/templates")) or (sMethod, sPath) in (("PUT", "/api/projects/categories"), ("POST", "/api/projects"), ("PUT", "/api/projects/{iProject}")):
             assert code(vManage.request(sMethod, fill(sPath, **vWorld), json={})) == "ADMIN_ONLY", (sMethod, sPath)
 
 

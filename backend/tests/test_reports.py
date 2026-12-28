@@ -6,7 +6,7 @@ import pytest
 from core.database import sCOL_DAILY, sCOL_ISSUES, sCOL_LOGS, sCOL_REPIMGS, sCOL_REPORTS
 from scripts import backup, restore
 from scripts.migrate_logs import migrate
-from services.plan import plan_service
+from services.plan import plan_acts, plan_common, plan_service
 from services.record import date_rules
 from services.record.kinds import sRISK, vDEFAULT_HIDDEN
 from services.report import report_service
@@ -27,7 +27,7 @@ def send(pClient, pUrl, pRev=0, **p):
 @pytest.fixture()
 def vRep(vSit, vAdmin, fnMember, monkeypatch):  # noqa: F811
     iOne, _, v = vSit
-    fnDay = lambda s: [monkeypatch.setattr(m, "today", lambda: s) for m in (report_service, plan_service, date_rules)]
+    fnDay = lambda s: [monkeypatch.setattr(m, "today", lambda: s) for m in (report_service, plan_service, plan_common, plan_acts, date_rules)]
     fnDay("2027-01-13")
     return iOne, f"/api/projects/{iOne}/reports", v, fnMember("sari", iOne)[1], fnMember("lihat", iOne, pAccess="VIEW")[1], fnDay
 
@@ -158,3 +158,22 @@ def test_old_risk_log_shows_raised_by(vRep, vAdmin, vDb):
     vDb[sCOL_LOGS].update_one({"VTYPE": sRISK}, {"$set": {"AHIDDEN": ["RaisedParty", "Impact"]}})
     migrate(vDb)
     assert vDb[sCOL_LOGS].find_one({"VTYPE": sRISK})["AHIDDEN"] == ["RaisedParty", "Impact"]  # yang sudah diatur sendiri tidak disentuh
+
+
+def test_hidden_template(vRep, vAdmin):
+    _, sUrl, _, vSari, vView, _ = vRep
+    fnHide = lambda s, b=True, c=vAdmin: c.put(f"{sUrl}/templates", json={"template": s, "hide": b})
+    vPhoto = {"Options": {"Template": "PHOTO"}}
+    assert data(vView.get(sUrl))["Templates"] == ["MODERN", "PHOTO", "PLAIN"]
+    vSent = data(send(vSari, sUrl, content=vPhoto))["Sent"][0]
+    assert fnHide("PHOTO", c=vSari).status_code == 403
+    assert data(fnHide("PHOTO")) == ["MODERN", "PLAIN"] == data(fnHide("PHOTO")) == data(vView.get(sUrl))["Templates"]
+    # Periode lain: ditolak, juga untuk Admin. Yang terkirim tetap bisa dibuka dan diperbaiki dengan template aslinya
+    vNext = {"from": "2027-01-13", "to": "2027-01-19"}
+    for c in (vSari, vAdmin):
+        assert code(send(c, sUrl, content=vPhoto, **vNext)) == "REP_TEMPLATE" == code(c.put(f"{sUrl}/draft", json={**vWEEK, **vNext, "content": vPhoto}))
+    assert data(vView.get(f"{sUrl}/sent/{vSent['ReportId']}"))["Slides"] == aSLIDES and data(vView.get(sUrl + sGET))["SentTemplates"] == ["PHOTO"]
+    assert data(vSari.put(f"{sUrl}/draft", json={**vWEEK, "content": vPhoto}))["Ver"] == 1 and send(vSari, sUrl, 1, content=vPhoto).status_code == 200
+    data(fnHide("MODERN"))
+    assert code(fnHide("PLAIN")) == "REP_LAST_TEMPLATE" and code(fnHide("XXX")) == "INVALID_REQUEST"
+    assert data(fnHide("PHOTO", False)) == ["PHOTO", "PLAIN"] and send(vSari, sUrl, content=vPhoto, **vNext).status_code == 200

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useOutletContext } from 'react-router-dom'
 import { apiFetch } from '../../shared/api.service.js'
 import { usePrefs } from '../../shared/PrefsContext.jsx'
+import { useSticky } from '../../shared/sticky.js'
 import { Notice } from '../../shared/ui.jsx'
 import useAction from '../../shared/useAction.js'
 import { LateNotice, NoPlan } from './notices.jsx'
@@ -18,10 +19,10 @@ export default function TimelineReport() {
   const { vProject } = useOutletContext()
   const { sError, runLoad } = useAction()
   const [vPlan, setPlan] = useState(null)
-  const [bPercent, setPercent] = useState(true)
-  const [bDays, setDays] = useState(true)
-  const [bDetail, setDetail] = useState(false)
-  const [bPic, setPic] = useState(false)
+  const [bPercent, setPercent] = useSticky('tlPercent', true)
+  const [bDays, setDays] = useSticky('tlDays', true)
+  const [bDetail, setDetail] = useSticky('tlDetail', false)
+  const [bPic, setPic] = useSticky('tlPic', false)
 
   const sPath = `/projects/${vProject.ProjectId}/plan`
   const load = useCallback(() => runLoad(async () => setPlan(await apiFetch(sPath))), [runLoad, sPath])

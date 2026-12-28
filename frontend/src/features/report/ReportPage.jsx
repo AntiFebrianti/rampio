@@ -7,6 +7,7 @@ import { Link, useOutletContext, useSearchParams } from 'react-router-dom'
 import { apiFetch } from '../../shared/api.service.js'
 import Icon from '../../shared/Icon.jsx'
 import { usePrefs } from '../../shared/PrefsContext.jsx'
+import { useSticky } from '../../shared/sticky.js'
 import { Notice } from '../../shared/ui.jsx'
 import useAction from '../../shared/useAction.js'
 import { aTYPES } from './period.js'
@@ -21,7 +22,9 @@ export default function ReportPage() {
   const { vProject } = useOutletContext()
   const { sError, runLoad } = useAction()
   const [vParams, setParams] = useSearchParams()
-  const sType = vTABS[vParams.get('type')] ? vParams.get('type') : 'WEEKLY'
+  const [sSaved, setSaved] = useSticky('type', 'WEEKLY') // dibuka lewat menu: jenis yang terakhir dilihat
+  const sType = vTABS[vParams.get('type')] ? vParams.get('type') : sSaved
+  useEffect(() => setSaved(sType), [sType, setSaved])
   const [vInfo, setInfo] = useState(null) // hari meeting, gambar, dan yang sudah terkirim
   const sPath = `/projects/${vProject.ProjectId}/reports`
   const load = useCallback(() => runLoad(async () => setInfo(await apiFetch(sPath))), [runLoad, sPath])

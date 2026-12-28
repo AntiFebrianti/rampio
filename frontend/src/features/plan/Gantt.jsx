@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Icon from '../../shared/Icon.jsx'
 import { usePrefs } from '../../shared/PrefsContext.jsx'
+import { useSticky } from '../../shared/sticky.js'
 import { Button } from '../../shared/ui.jsx'
 import ProgressSelect from './ProgressSelect.jsx'
 import { logPercent } from './ReopenDialog.jsx'
@@ -29,7 +30,7 @@ export default function Gantt({ sBase, vPlan, vCal, sZoom, bLanes, bEdit, bManag
   const { t, sLang } = usePrefs()
   const vBox = useRef(null)
   const vBefore = useRef(new Map()) // persen sebelum dicentang selesai, supaya salah klik bisa dibatalkan
-  const [aShut, setShut] = useState([])
+  const [aShut, setShut] = useSticky('shut', [])
   const [nRoom, setRoom] = useState(0) // lebar yang tersedia untuk batang waktunya
   const [nFrom, nTo] = rangeOf(vPlan)
   // Skala Bulan menyesuaikan diri supaya seluruh project mengisi layar

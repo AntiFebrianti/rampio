@@ -4,6 +4,7 @@
 // list(baris) -> beberapa nilai, untuk kolom yang isinya lebih dari satu (misalnya akses ke beberapa project).
 // =========================
 import { useDeferredValue, useMemo, useState } from 'react'
+import { useSticky } from '../sticky.js'
 import { readLocal, writeLocal } from '../storage.js'
 
 const vCollator = new Intl.Collator('id', { numeric: true, sensitivity: 'base' }) // satu untuk semua: jauh lebih cepat daripada localeCompare
@@ -41,13 +42,14 @@ export function compareValues(pColumn, a, b) {
   return pColumn.aOrder ? pColumn.aOrder.indexOf(a) - pColumn.aOrder.indexOf(b) : compare(a, b)
 }
 
-export default function useTable(aRows, aColumns) {
-  const [sQuery, setQueryText] = useState('')
-  const [vFilters, setFilters] = useState({}) // { kolom: [nilai] }
-  const [vSort, setSort] = useState(null) // { sKey, nDir }
-  const [nPage, setPage] = useState(0)
+// sName membedakan dua tabel di halaman yang sama
+export default function useTable(aRows, aColumns, sName = 'table') {
+  const [sQuery, setQueryText] = useSticky(`${sName}:q`, '')
+  const [vFilters, setFilters] = useSticky(`${sName}:filter`, {}) // { kolom: [nilai] }
+  const [vSort, setSort] = useSticky(`${sName}:sort`, null) // { sKey, nDir }
+  const [nPage, setPage] = useSticky(`${sName}:page`, 0)
   const [nSize, setSizeValue] = usePageSize()
-  const [nMore, setMore] = useState(0)
+  const [nMore, setMore] = useSticky(`${sName}:more`, 0)
 
   // Pencarian ditunda sedikit supaya mengetik tetap lancar, dan teks tiap baris hanya disusun sekali
   const sLater = useDeferredValue(sQuery)

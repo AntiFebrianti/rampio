@@ -2,6 +2,7 @@
 # TES PERSIAPAN ONLINE: salinan database, dan pemeriksaan alamat API
 # =========================
 import json
+import zipfile
 
 import pytest
 from fastapi.testclient import TestClient
@@ -10,6 +11,7 @@ from app import app
 from core.database import get_client
 from core.settings import get_settings
 from scripts import go_online, reset_data, set_address
+from scripts.backup import read_rows
 from scripts.init_db import setup_collections
 from tests.test_files import pack
 from tests.test_issues import add_issue, add_log
@@ -90,7 +92,22 @@ def test_address(vDb, fnClient, monkeypatch, tmp_path):
     assert vEnv.read_text() == "A=1\nFRONTEND_ORIGIN=https://b.vercel.app\nB=2\n"
 
 
-def test_reset(vDb, vAdmin, fnProject, fnAdd, monkeypatch):  # noqa: F811
+def codes_in(pPath) -> list[str]:
+    with zipfile.ZipFile(pPath) as vZip:
+        return [v["VPROJCD"] for v in read_rows(vZip, "MYDFMESH_MSTPROJECTS")]
+
+
+def test_rename_is_recognised(vDb, vAdmin, fnProject, fnMember):
+    """Username yang sudah diganti di online tetap dikenali sebagai orang yang sama."""
+    fnMember("sari", fnProject("ONE"))
+    vTo = get_client()[go_online.sONLINE]
+    setup_collections(vTo)
+    vFirst = go_online.copy_users(vDb, vTo)
+    vTo["MYDFMESH_MSTUSERS"].update_one({"VUSERNAME": "sari"}, {"$set": {"VUSERNAME": "sari.w", "AOLDNAMES": ["sari"]}})
+    assert go_online.copy_users(vDb, vTo) == vFirst and vTo["MYDFMESH_MSTUSERS"].count_documents({}) == 2
+
+
+def test_reset(vDb, vAdmin, fnProject, fnAdd, monkeypatch, tmp_path, capsys):  # noqa: F811
     for sCode in ("ONE", "TWO"):
         i = fnProject(sCode)
         vRow = fnAdd(i)["Row"]
@@ -107,6 +124,8 @@ def test_reset(vDb, vAdmin, fnProject, fnAdd, monkeypatch):  # noqa: F811
     monkeypatch.setattr(reset_data.cloud, "delete", aCloud.append)
     monkeypatch.setattr(reset_data.cloud, "is_on", lambda: True)
     monkeypatch.setattr(reset_data, "pick_database", lambda: None)
+    monkeypatch.setattr(get_settings(), "BACKUP_DIR", str(tmp_path))
+    sDb, vSafe = go_online.sONLINE, tmp_path / "Sebelum reset"
 
     def run(*pReply) -> int:
         aReply = list(pReply)
@@ -117,14 +136,37 @@ def test_reset(vDb, vAdmin, fnProject, fnAdd, monkeypatch):  # noqa: F811
 
     def codes(pDb):
         return sorted(v["VPROJCD"] for v in pDb["MYDFMESH_MSTPROJECTS"].find())
-    assert run("9") == 1 == run("1", "one, xxx") == run("1", "one", "n", "ya") == run("2", "hapus semua") and codes(vOnline) == ["ONE", "TWO"] and not aCloud
-    assert run("1", "one", "n", "online") == 0 and codes(vOnline) == ["TWO"] and aCloud == ["ref1"]  # gambar bersama dipertahankan
+    # Nama database salah ketik, huruf kecil, atau kosong: berhenti sebelum apa pun dibaca
+    assert all(run(s, x) == 1 for s in ("1", "3") for x in ("dbmydfm", "DVMYDFM", "DBMYDFM ", "", "ONLINE", "ya")) and not vSafe.exists()
+    assert run("9") == 1 == run("1", sDb, "one, xxx") == run("1", sDb, "one", "n", "ya") == run("2", "hapus semua") and codes(vOnline) == ["ONE", "TWO"] and not aCloud
+    # Cadangan gagal ditulis, kosong, atau folder belum dipilih: tidak ada yang dihapus
+    with monkeypatch.context() as m:
+        def broken(*a):
+            raise OSError("disk penuh")
+        vEmpty = tmp_path / "kosong.zip"
+        vEmpty.write_bytes(b"")
+        for fnFake in (broken, lambda *a: (vEmpty, {}), lambda *a: (tmp_path / "tidak-ada.zip", {})):
+            m.setattr(reset_data, "write_backup", fnFake)
+            assert run("1", sDb, "one", "n") == 1 == run("3", sDb, "semua project") and "Cadangan GAGAL" in capsys.readouterr().out
+        m.setattr(get_settings(), "BACKUP_DIR", "")
+        m.setattr(reset_data, "ask_folder", lambda: None)
+        assert run("1", sDb, "one", "n") == 1
+    assert codes(vOnline) == ["ONE", "TWO"] == codes(vDb) and not aCloud
+    capsys.readouterr()
+    assert run("1", sDb, "one", "n", "online") == 0 and codes(vOnline) == ["TWO"] and aCloud == ["ref1"]  # gambar bersama dipertahankan
     assert codes(vDb) == ["ONE", "TWO"] and vOnline["MYDFMESH_TXNSCENARIOS"].count_documents({}) == 1 == vOnline["MYDFMESH_MSTLOGS"].count_documents({})
+    sOut, (vFile, *_) = capsys.readouterr().out, sorted(vSafe.glob("*.zip"), reverse=True)
+    assert "Project : 1" in sOut and "Gambar  : 1 di Cloudinary" in sOut and str(vFile) in sOut and "TIDAK ada di file cadangan" in sOut and "ONE" in codes_in(vFile)
+    # Laptop: tanpa cadangan dan tanpa mengetik nama database, seperti sebelumnya
+    nFiles = len(list(vSafe.glob("*.zip")))
+    assert run("2", "one", "laptop") == 0 and codes(vDb) == ["TWO"] and len(list(vSafe.glob("*.zip"))) == nFiles
     # Semua project di keduanya, gambarnya ikut habis, dan akun tetap bisa masuk
-    assert run("3", "semua project", "keduanya") == 0 and sorted(set(aCloud)) == ["ref1", "ref2", "ref3", "ref4"]
+    assert run("3", sDb, "semua project", "keduanya") == 0 and sorted(set(aCloud)) == ["ref1", "ref2", "ref3", "ref4"]
     for d in (vDb, vOnline):
         assert codes(d) == [] and d["MYDFMESH_MSTUSERS"].count_documents({}) == 1
         for s in ("TXNSCENARIOS", "TXNFILES", "TXNBLOBS", "MSTLOGS", "MSTNODES", "MSTVALUES", "LOGEDITS"):
             assert not d[f"MYDFMESH_{s}"].find_one({})
     assert data(vAdmin.get("/api/projects")) == [] and fnProject("ONE")
-    assert run("1", "hapus semua", "online") == 0 and vOnline.list_collection_names() == [] and codes(vDb) == ["ONE"]
+    fnUsers = lambda: vOnline["MYDFMESH_MSTUSERS"].count_documents({})
+    assert run("1", sDb, "hapus semua", "online", "hapus semua") == 1 == run("1", sDb, "hapus semua", "online", "") and fnUsers() == 1
+    assert run("1", sDb, "hapus semua", "online", "HAPUS SEMUA") == 0 and vOnline.list_collection_names() == [] and codes(vDb) == ["ONE"]

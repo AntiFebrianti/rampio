@@ -8,7 +8,7 @@ import pytest
 
 from scripts import backup, restore
 from services.plan.workdays import Calendar
-from services.plan import plan_service
+from services.plan import plan_acts, plan_common, plan_service
 from tests.test_records import code, data, fnAdd  # noqa: F401
 
 aFIRST = [{"name": "Requirement", "days": 3}, {"name": "Development", "days": 5}, {"name": "UAT", "days": 2}]
@@ -16,7 +16,7 @@ aFIRST = [{"name": "Requirement", "days": 3}, {"name": "Development", "days": 5}
 
 @pytest.fixture()
 def fnToday(monkeypatch):
-    return lambda s: monkeypatch.setattr(plan_service, "today", lambda: s)
+    return lambda s: [monkeypatch.setattr(m, "today", lambda: s) for m in (plan_service, plan_common, plan_acts)]
 
 
 def settings(**p) -> dict:

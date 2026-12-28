@@ -5,8 +5,12 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { apiFetch, apiPost, onUnauthorized } from './api.service.js'
 import { idleFor, nIDLE, nWARN } from './idle.js'
 import { usePrefs } from './PrefsContext.jsx'
+import { clearSticky, stickyFor } from './sticky.js'
 
 const AuthContext = createContext(null)
+
+// Halaman client punya sesinya sendiri, jadi ingatannya tidak ikut dihapus
+const forget = () => !location.pathname.startsWith('/g/') && clearSticky()
 
 export function AuthProvider({ children }) {
   const { applyPrefs } = usePrefs()
@@ -14,7 +18,10 @@ export function AuthProvider({ children }) {
 
   const apply = useCallback(
     (pData) => {
-      if (pData.State === 'ACTIVE') applyPrefs({ theme: pData.User.Theme, lang: pData.User.Lang })
+      if (pData.State === 'ACTIVE') {
+        stickyFor(pData.User.UserId)
+        applyPrefs({ theme: pData.User.Theme, lang: pData.User.Lang })
+      } else forget()
       setAuth(pData)
     },
     [applyPrefs],
@@ -30,17 +37,23 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     refresh()
-    onUnauthorized(() => setAuth((v) => (v?.State === 'OUT' ? v : { State: 'OUT', Idle: idleFor() > nIDLE - nWARN }))) // sesi habis atau akses dicabut
+    // Sesi habis atau akses dicabut
+    onUnauthorized(() => {
+      forget()
+      setAuth((v) => (v?.State === 'OUT' ? v : { State: 'OUT', Idle: idleFor() > nIDLE - nWARN }))
+    })
     return () => onUnauthorized(null)
   }, [refresh])
 
   const logout = useCallback(async () => {
     await apiPost('/auth/logout')
+    forget()
     setAuth({ State: 'OUT' })
   }, [])
 
   // Tidak dipakai terlalu lama: keluar, dan halaman masuk menjelaskan sebabnya
   const expire = useCallback(() => {
+    forget()
     setAuth({ State: 'OUT', Idle: true })
     apiPost('/auth/logout').catch(() => {})
   }, [])

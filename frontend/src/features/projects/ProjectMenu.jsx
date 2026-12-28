@@ -8,6 +8,7 @@ import { NavLink, useLocation, useNavigate } from 'react-router-dom'
 import Icon from '../../shared/Icon.jsx'
 import { usePrefs } from '../../shared/PrefsContext.jsx'
 import { useProjects } from '../../shared/ProjectsContext.jsx'
+import StudioBadge from '../../shared/StudioBadge.jsx'
 import { readLocal, writeLocal } from '../../shared/storage.js'
 import { IconButton } from '../../shared/ui.jsx'
 import useMobile from '../../shared/useMobile.js'
@@ -124,6 +125,7 @@ export default function ProjectMenu({ vProject, aLogs, vRisk, setLogs }) {
           {item(`${sBase}/history`, 'clock', 'History')}
           {vProject.Access === 'MANAGE' && item(`${sBase}/properties`, 'gear', 'Properties')}
         </nav>
+        {!bMobile && <StudioBadge bMark={bSlim} className="studio-side" />}
       </aside>
       {bNew && <NewLogDialog vProject={vProject} aLogs={aLogs} onSaved={setLogs} onClose={() => setNew(false)} />}
     </>

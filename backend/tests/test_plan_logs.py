@@ -6,7 +6,7 @@ import pytest
 from core.database import get_client
 from scripts import go_online
 from scripts.init_db import setup_collections
-from services.plan import plan_logs, plan_service
+from services.plan import plan_acts, plan_common, plan_logs, plan_service
 from tests.test_issues import add_issue, add_log
 from tests.test_plan import act, settings
 from tests.test_records import code, data, edit, fnAdd  # noqa: F401
@@ -15,8 +15,8 @@ from tests.test_records import code, data, edit, fnAdd  # noqa: F401
 @pytest.fixture()
 def fnToday(monkeypatch):
     def _set(s):
-        monkeypatch.setattr(plan_service, "today", lambda: s)
-        monkeypatch.setattr(plan_logs, "today", lambda: s)
+        for m in (plan_service, plan_common, plan_acts, plan_logs):
+            monkeypatch.setattr(m, "today", lambda: s)
     return _set
 
 

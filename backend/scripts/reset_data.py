@@ -1,16 +1,19 @@
 # =========================
 # MENGHAPUS PROJECT beserta semua data dan gambarnya. Permanen. Akun dan password tetap ada, kecuali memilih HAPUS SEMUA.
+# Online: wajib mengetik nama databasenya, dan dicadangkan otomatis dulu. Cadangan gagal = tidak ada yang dihapus.
 # Dari folder backend:  python -m scripts.reset_data
 # =========================
 import re
 import sys
+from pathlib import Path
 
 from pymongo.errors import PyMongoError
 
 from core import cloud
 from core.database import get_client, sCOL_FILES, sCOL_ISSUES, sCOL_PROJECTS, sCOL_SCENARIOS, sCOL_USERS
 from core.errors import AppError
-from core.settings import pick_database, sAPP, sNAME
+from core.settings import get_settings, pick_database, sAPP, sNAME
+from scripts.backup import ask_folder, read_info, write_backup
 from scripts.go_online import sLAPTOP, sONLINE
 from services.project.trash import delete_projects
 
@@ -46,6 +49,19 @@ def _ask_place(pClient) -> tuple[str, list]:
     return sName, [pClient[s] for s in aNames]
 
 
+def backup_online(pClient) -> Path:
+    """Disimpan di folder terpisah, jadi tidak ikut dihapus pembersihan cadangan lama. ValueError / OSError = jangan menghapus apa pun."""
+    sFolder = get_settings().BACKUP_DIR
+    vFolder = Path(sFolder) if sFolder else ask_folder()
+    if not vFolder:
+        raise ValueError("Folder cadangan belum dipilih.")
+    print(f"\nMencadangkan {sONLINE} dulu ...")
+    vPath, _ = write_backup(pClient[sONLINE], vFolder / "Sebelum reset")
+    if not vPath.is_file() or not vPath.stat().st_size or not sum(read_info(vPath, pFull=True)["Counts"].values()):
+        raise ValueError(f"File cadangan kosong: {vPath}")
+    return vPath
+
+
 def _yes(pText: str) -> bool:
     return input(pText).strip().lower() in ("y", "ya")
 
@@ -58,6 +74,12 @@ def main() -> int:
         if not aDbs:
             print("Pilih 1, 2, atau 3. Tidak ada yang dihapus.")
             return 1
+        bOnline = vClient[sONLINE] in aDbs
+        if bOnline:
+            print(f"\n{sPlace} berisi data ASLI yang dipakai semua orang.")
+            if input(f"Ketik nama databasenya, {sONLINE}, persis dengan huruf besar: ") != sONLINE:
+                print("Nama database tidak cocok. Dibatalkan, tidak ada yang dihapus.")
+                return 1
         vNames: dict[str, str] = {}
         for vDb in aDbs:
             aAll = list(vDb[sCOL_PROJECTS].find({}).sort("VPROJCD", 1))
@@ -85,8 +107,23 @@ def main() -> int:
         aShared = {v["VCLOUDID"] for s in (sONLINE, sLAPTOP) for v in vClient[s][sCOL_FILES].find({"VCLOUDID": {"$in": list(aRefs)}, "IPROJID": {"$nin": vIds.get(s, [])}})}
         if aShared and not _yes(f"\n{len(aShared)} gambar masih dipakai di {'laptop' if sPlace == 'ONLINE' else 'online'}. Hapus juga? Di sana gambarnya akan hilang. (y/n): "):
             aRefs -= aShared
+        vBackup = None
+        if bOnline:
+            try:
+                vBackup = backup_online(vClient)
+            except (PyMongoError, OSError, ValueError) as vError:
+                print(f"\nCadangan GAGAL: {vError}\nDibatalkan. Tidak ada yang dihapus.")
+                return 1
+        print(f"\nRINGKASAN\n  Project : {len(aCodes)}\n  Gambar  : {len(aRefs)} di Cloudinary")
+        if vBackup:
+            print(f"  Cadangan: {vBackup} ({vBackup.stat().st_size / 1048576:.1f} MB)")
+            if aRefs:
+                print("  PENTING : gambarnya TIDAK ada di file cadangan ini. Unduh dulu lewat Properties > Picture backup bila masih diperlukan.")
         print(f"\nAkan dihapus PERMANEN dari {sPlace}: {', '.join(aCodes) or '-'}, dan {len(aRefs)} gambar di Cloudinary.{' TERMASUK SEMUA AKUN.' if bAll else ' Akun tetap ada.'}")
         if input(f"Ketik {sPlace} untuk melanjutkan: ").strip().upper() != sPlace:
+            print("Dibatalkan. Tidak ada yang dihapus.")
+            return 1
+        if bAll and input(f"Semua akun ikut hilang. Ketik {sALL} persis dengan huruf besar: ") != sALL:
             print("Dibatalkan. Tidak ada yang dihapus.")
             return 1
         nFailed = delete_pictures(aRefs)

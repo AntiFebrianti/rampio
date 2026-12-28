@@ -3,7 +3,7 @@
    ========================= */
 .avatar { @apply grid size-8 shrink-0 place-items-center rounded-full bg-primary-soft text-xs font-bold text-primary; }
 .user-name { @apply flex items-center gap-2.5 font-semibold; }
-.user-actions { @apply flex flex-wrap gap-2 md:flex-nowrap md:justify-end; }
+.user-actions { @apply flex flex-wrap gap-2 md:w-72 md:justify-end; }
 .user-pending td { @apply bg-(--c-yellow-bg)/40; }
 .role-select { @apply w-auto min-w-28 font-semibold; }
 
@@ -18,3 +18,6 @@
 .access-pick .is-view[aria-checked="true"] { @apply bg-(--c-blue-bg) text-(--c-blue-ink); }
 .access-pick .is-edit[aria-checked="true"] { @apply bg-(--c-green-bg) text-(--c-green-ink); }
 .access-pick .is-manage[aria-checked="true"] { @apply bg-(--c-orange-bg) text-(--c-orange-ink); }
+
+.chip-more { @apply inline-flex min-h-7 cursor-pointer items-center rounded-full px-2 text-[13px] font-semibold text-primary hover:bg-primary-soft; }
+.username-row { @apply grid gap-0.5 rounded-lg border border-line px-3 py-2 text-[13px]; }

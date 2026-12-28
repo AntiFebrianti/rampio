@@ -69,13 +69,13 @@ def test_dummy_plan_on_any_day(vDb, vAdmin, fnProject, monkeypatch):
     from datetime import datetime, timedelta, timezone
 
     from scripts import dummy_plan
-    from services.plan import plan_logs, plan_service
+    from services.plan import plan_acts, plan_common, plan_logs, plan_service
     vUser = vDb[sCOL_USERS].find_one({"VUSERNAME": "admin1"})
     vIds = {s: fnProject(s) for s in vSTAGES}
     for nDay in (0, 1, 2, 3, 8, 9, 10, 11, 100, 101, 102):
         dNow = datetime(2026, 12, 23, 14, 0, tzinfo=timezone.utc) + timedelta(days=nDay)
         sToday = dNow.date().isoformat()
-        for m in (dummy_plan, plan_logs, plan_service):
+        for m in (dummy_plan, plan_logs, plan_service, plan_common, plan_acts):
             monkeypatch.setattr(m, "today", lambda s=sToday: s)
         for m in (dummy_plan, dummy_data):
             monkeypatch.setattr(m, "now_utc", lambda d=dNow: d)

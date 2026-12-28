@@ -14,6 +14,7 @@ from core.timeutil import now_utc
 
 nMAX_FAIL = 5
 nLOCK_MINUTES = 15
+nRENAMES = 3  # berapa kali user boleh mengganti username-nya sendiri, selamanya
 _reUSERNAME = re.compile(r"^[a-z0-9_.]{3,30}$")
 _reEMAIL = re.compile(r"^[^@\s<>\"']+@[^@\s<>\"']+\.[A-Za-z]{2,}$")
 
@@ -27,7 +28,8 @@ def public_user(pUser: dict) -> dict:
         "Email": pUser["VEMAIL"],
         "Role": pUser["VROLE"],
         "Theme": pUser.get("VTHEME") or "LIGHT",
-        "Lang": pUser.get("VLANG") or "ID",
+        "Lang": pUser.get("VLANG") or "EN",
+        "RenamesLeft": max(0, nRENAMES - pUser.get("INAMECNT", 0)),
     }
 
 
@@ -67,6 +69,11 @@ def require_strong_password(pPassword: str, pUsername: str) -> None:
 def find_by_identity(pDb, pIdentity: str) -> dict | None:
     sKey = pIdentity.strip().lower()
     return pDb[sCOL_USERS].find_one({"$or": [{"VUSERNAME": sKey}, {"VEMAIL": sKey}]}) if sKey else None
+
+
+def username_taken(pDb, pUsername: str, pExceptId: int = 0) -> bool:
+    """Username lama milik orang lain juga dianggap terpakai, supaya tidak bisa diambil untuk menyamar."""
+    return bool(pDb[sCOL_USERS].find_one({"$or": [{"VUSERNAME": pUsername}, {"AOLDNAMES": pUsername}], "IUSERID": {"$ne": pExceptId}}, {"_id": 1}))
 
 
 # =========================

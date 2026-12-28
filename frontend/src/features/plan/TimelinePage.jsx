@@ -7,6 +7,7 @@ import { apiFetch, apiPost, apiPut } from '../../shared/api.service.js'
 import Icon from '../../shared/Icon.jsx'
 import { usePrefs } from '../../shared/PrefsContext.jsx'
 import { readLocal, writeLocal } from '../../shared/storage.js'
+import { useSticky } from '../../shared/sticky.js'
 import { useToast } from '../../shared/ToastContext.jsx'
 import { Button, Notice } from '../../shared/ui.jsx'
 import useAction from '../../shared/useAction.js'
@@ -41,9 +42,9 @@ export default function TimelinePage() {
   const { sError, runLoad } = useAction()
   const [vPlan, setPlan] = useState(null)
   const [sPick, setPick] = useState(readLocal(sZOOM))
-  const [bChart, setChart] = useState(false) // di HP: daftar dulu
+  const [bChart, setChart] = useSticky('chart', false) // di HP: daftar dulu
   const [vDialog, setDialog] = useState(bNew ? { sType: 'PLAN' } : null) // { sType: PLAN | PHASE | ACT | PASTE | DONE | REOPEN, vPhase, vAct }
-  const [bLater, setLater] = useState(false) // usulan menghubungkan log ditutup dulu
+  const [bLater, setLater] = useSticky('later', false) // usulan menghubungkan log ditutup dulu
   const sPath = `/projects/${vProject.ProjectId}/plan`
   const bManage = vProject.Access === 'MANAGE'
   const bEdit = vProject.Access !== 'VIEW'

@@ -13,6 +13,7 @@ import Logo from './Logo.jsx'
 import Menu from './Menu.jsx'
 import { usePrefs } from './PrefsContext.jsx'
 import { ProjectsProvider } from './ProjectsContext.jsx'
+import StudioBadge from './StudioBadge.jsx'
 import Toggles from './Toggles.jsx'
 import useMobile from './useMobile.js'
 
@@ -58,6 +59,7 @@ export default function AppLayout() {
         </div>
       </header>
       <Outlet />
+      {bMobile && <StudioBadge className="studio-foot" />}
       <IdleGuard />
       {sAccount && <AccountDialog sStart={sAccount} onClose={() => setAccount('')} />}
     </ProjectsProvider>

@@ -3,7 +3,7 @@
 # =========================
 from contextvars import ContextVar
 
-vLangCtx: ContextVar[str] = ContextVar("vLangCtx", default="ID")
+vLangCtx: ContextVar[str] = ContextVar("vLangCtx", default="EN")
 aLANGS = ("ID", "EN")
 
 vTEXT = {
@@ -42,6 +42,10 @@ vTEXT = {
     "USERNAME_INVALID": ("Username 3-30 karakter: huruf kecil, angka, titik, garis bawah",
                          "Username must be 3-30 characters: lowercase letters, numbers, dot, underscore"),
     "USERNAME_TAKEN": ("Username sudah dipakai", "This username is already taken"),
+    "USERNAME_SAME": ("Username ini sama dengan yang sekarang", "This is already the current username"),
+    "USERNAME_LIMIT": ("Username sudah diganti {n} kali. Hubungi Admin bila perlu menggantinya lagi.", "You have changed your username {n} times. Contact an Admin to change it again."),
+    "USERNAME_IN_PW": ("Password Anda berisi username baru ini, jadi mudah ditebak. Pilih username lain, atau ganti password dulu.", "Your password contains this username, so it is easy to guess. Choose another username or change your password first."),
+    "USERNAME_BUSY": ("Username ini baru saja diubah di tempat lain. Muat ulang lalu coba lagi.", "This username was just changed somewhere else. Reload and try again."),
     "NAME_INVALID": ("Nama harus 1 sampai 50 karakter", "Name must be 1 to 50 characters"),
     # User (Admin)
     "USER_MISSING": ("User tidak ditemukan", "User not found"),
@@ -173,6 +177,8 @@ vTEXT = {
     "REP_REASON": ("Isi alasannya bila lampu status diubah", "Give a reason when you change the status light"),
     "REP_SLIDES": ("Isi laporan tidak bisa disimpan. Muat ulang halaman lalu coba lagi.", "The report could not be saved. Reload the page and try again."),
     "REP_MISSING": ("Laporan atau gambar ini tidak ditemukan", "This report or picture was not found"),
+    "REP_TEMPLATE": ("Template ini disembunyikan Admin. Pilih template lain.", "An Admin has hidden this template. Choose another one."),
+    "REP_LAST_TEMPLATE": ("Minimal satu template harus tetap tampil", "At least one template must stay visible"),
     "REP_SHARED": ("Gambar ini dipakai semua project, jadi hanya Admin yang bisa mengubahnya", "This picture is used by every project, so only an Admin can change it"),
     "REP_IMAGE": ("Gambar terlalu besar atau bukan PNG / JPG", "The picture is too large or is not a PNG / JPG"),
     "XLS_BIG": ("File terlalu besar (batas {n} MB). Hapus gambar di dalamnya atau bagi menjadi beberapa file.", "The file is too large (limit {n} MB). Remove pictures or split it into several files."),
@@ -195,7 +201,7 @@ vTEXT = {
 
 def norm_lang(pLang: str | None) -> str:
     sLang = (pLang or "").upper()[:2]
-    return sLang if sLang in aLANGS else "ID"
+    return sLang if sLang in aLANGS else "EN"
 
 
 def tr(pCode: str, **pArgs) -> str:

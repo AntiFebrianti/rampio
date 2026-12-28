@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useOutletContext } from 'react-router-dom'
 import { apiFetch } from '../../shared/api.service.js'
 import { usePrefs } from '../../shared/PrefsContext.jsx'
+import { useSticky } from '../../shared/sticky.js'
 import { Button, Field, Notice, Select } from '../../shared/ui.jsx'
 import useAction from '../../shared/useAction.js'
 import { isDate, shortDate, toDay } from '../plan/workdays.js'
@@ -21,13 +22,13 @@ export default function PeriodPage({ sType, sPath, vInfo, setInfo }) {
   const { sError, runLoad } = useAction()
   const { Today: sToday, MeetingDay, Sent } = vInfo
   const vMeet = meetings(sToday, MeetingDay)
-  const [sPicked, setMeeting] = useState('')
+  const [sPicked, setMeeting] = useSticky('meeting', '')
   const sMeeting = vMeet.aDays.includes(sPicked) ? sPicked : vMeet.sDefault // hari meeting bisa baru saja diganti
-  const [nWeeks, setWeeks] = useState(1)
-  const [sDay, setDay] = useState(() => lastWorkday(sToday, vWEEKDAYS))
-  const [sMonth, setMonth] = useState(() => lastMonth(sToday))
-  const [sYear, setYear] = useState(() => String(Number(sToday.slice(0, 4)) - 1))
-  const [aCustom, setCustom] = useState(() => [`${sToday.slice(0, 7)}-01`, sToday])
+  const [nWeeks, setWeeks] = useSticky(`${sType}:weeks`, 1)
+  const [sDay, setDay] = useSticky('day', () => lastWorkday(sToday, vWEEKDAYS))
+  const [sMonth, setMonth] = useSticky('month', () => lastMonth(sToday))
+  const [sYear, setYear] = useSticky('year', () => String(Number(sToday.slice(0, 4)) - 1))
+  const [aCustom, setCustom] = useSticky('custom', () => [`${sToday.slice(0, 7)}-01`, sToday])
   const [vData, setData] = useState(null)
 
   const [sFrom, sTo] = {

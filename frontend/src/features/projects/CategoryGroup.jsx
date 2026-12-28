@@ -1,7 +1,7 @@
 // Satu kategori di halaman Projects. Bisa ditutup, dan project-nya tampil sebagian dulu supaya kategori besar tidak mendorong yang lain jauh ke bawah.
-import { useState } from 'react'
 import Icon from '../../shared/Icon.jsx'
 import { usePrefs } from '../../shared/PrefsContext.jsx'
+import { useSticky } from '../../shared/sticky.js'
 import { Button, IconButton } from '../../shared/ui.jsx'
 import useMobile from '../../shared/useMobile.js'
 import ProjectCard from './ProjectCard.jsx'
@@ -11,7 +11,7 @@ const nROWS = 2 // baris kartu yang tampil dulu di laptop (4 kartu per baris)
 export default function CategoryGroup({ sName, aRows, bOpen, onToggle, onNew, sHint }) {
   const { t } = usePrefs()
   const nStep = useMobile() ? 4 : 4 * nROWS
-  const [nMore, setMore] = useState(0)
+  const [nMore, setMore] = useSticky(`more:${sName}`, 0)
   const nLeft = aRows.length - nStep - nMore
   return (
     <section className={`project-group ${aRows.length > 3 ? 'is-4' : `is-${aRows.length}`}`}>

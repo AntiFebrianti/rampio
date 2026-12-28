@@ -45,3 +45,5 @@
 .crop-line { @apply flex min-w-0 items-center gap-3 max-md:gap-2; }
 .crop-line label { @apply w-20 shrink-0 font-semibold max-md:w-auto; }
 .crop-line input { @apply h-11 w-0 min-w-0 flex-1 cursor-pointer accent-primary md:h-8; }
+
+.template-switch { @apply mt-2 flex min-h-7 cursor-pointer items-center gap-2.5 text-[13px]; }

@@ -1,6 +1,6 @@
 // =========================
 // BAHASA & TEMA
-// Pertama kali membuka website: Bahasa Inggris. Setelah itu mengikuti pilihan di browser, dan setelah login pilihan akun.
+// Keputusan Rampio: pertama kali membuka website selalu Bahasa Inggris, tidak mengikuti bahasa HP seperti standar AntiasTech. Setelah itu mengikuti pilihan di browser, dan setelah login pilihan akun.
 // =========================
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useState } from 'react'
 import en from '../i18n/en.js'

@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, Query
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
-from core.auth_deps import get_project, get_project_edit, get_project_manage, get_user
+from core.auth_deps import get_admin, get_project, get_project_edit, get_project_manage, get_user
 from core.body import raw_body
 from core.database import get_db
 from core.i18n import tr
@@ -22,6 +22,11 @@ read_image = raw_body(img.nMAX_BYTES, "REP_IMAGE")
 
 class MeetingIn(BaseModel):
     day: int = Field(ge=0, le=6)
+
+
+class TemplateIn(BaseModel):
+    template: str = Field(max_length=20)
+    hide: bool
 
 
 class PeriodIn(BaseModel):
@@ -69,6 +74,11 @@ def read_sent(iReport: int, vProject: dict = Depends(get_project)):
 @router.put("/meeting")
 def save_meeting(vBody: MeetingIn, vProject: dict = Depends(get_project_manage), vUser: dict = Depends(get_user)):
     return res(1, tr("OK"), svc.save_meeting_day(get_db(), vUser, vProject, vBody.day))
+
+
+@router.put("/templates")
+def hide_template(vBody: TemplateIn, vProject: dict = Depends(get_project), vAdmin: dict = Depends(get_admin)):
+    return res(1, tr("OK"), img.hide(get_db(), vAdmin, vBody.template, vBody.hide))
 
 
 @router.post("/images/{sUse}")

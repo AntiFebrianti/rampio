@@ -21,3 +21,5 @@
 
 /* Edge menambah ikon mata sendiri di isian password: disembunyikan supaya tidak dobel */
 .field-input::-ms-reveal, .field-input::-ms-clear { @apply hidden; }
+
+.account-part { @apply grid gap-3 border-b border-line pb-4; }

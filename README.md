@@ -76,7 +76,7 @@ Dua project dari repo yang sama: API (Root Directory `backend`) dan website (Roo
 - `scripts.go_online` bisa dijalankan lagi untuk menambah project dari laptop.
 - Hapus project (Admin, Properties > General) memindahkannya ke **Trash** di halaman Projects. Dari sana bisa dipulihkan atau dihapus permanen, dan setelah 30 hari terhapus sendiri: setiap hari oleh jadwal di `backend/vercel.json`, atau saat Admin membuka halaman Projects.
 - Hapus permanen ikut membuang gambarnya di Cloudinary, kecuali yang masih dipakai salinan project itu di laptop atau online. File backup tidak ikut terhapus.
-- `scripts.reset_data` menghapus project beserta gambarnya, di online, laptop, atau keduanya. Akun tetap ada.
+- `scripts.reset_data` menghapus project beserta gambarnya, di online, laptop, atau keduanya. Akun tetap ada. Bila sasarannya online: wajib mengetik `DBMYDFM`, dan dicadangkan dulu ke folder `Sebelum reset`. Cadangan gagal = tidak ada yang dihapus. Gambar Cloudinary tidak ada di cadangan itu.
 - Setelah online, data laptop dan data online terpisah. Gambar di Cloudinary dipakai bersama untuk project yang disalin, jadi menghapus gambar di satu tempat menghilangkannya di keduanya.
 
 ## Kategori project
@@ -130,6 +130,8 @@ Menu **Planning > Report**: Timeline per fase dalam bentuk slide 16:9 untuk shar
 ### Urutan tanggal
 
 Aturannya di `backend/services/record/date_rules.py` (yang menentukan) dan `frontend/src/features/records/dateRules.js` (kalender). Mencatat kejadian yang sudah lewat boleh, tetapi Due Date, Target Date, Fixed Date, dan Retest Date tidak bisa sebelum Raised At atau Tested Date, Retest Date tidak bisa sebelum Fixed Date, dan tanggal yang sudah terjadi tidak bisa di masa depan. Berlaku juga untuk import Excel. Hanya tanggal yang sedang diubah yang diperiksa.
+
+Template yang disembunyikan Admin (**Properties > Report**) hilang dari pilihan di semua project. Laporan terkirim tetap bisa dibuka dan diperbaiki dengan template aslinya.
 
 ## Risk & Issue
 
@@ -221,6 +223,21 @@ Halaman log > **Excel > Sync otomatis** (Admin dan Manage). Satu arah: website k
 ## Anggota baru
 
 Pendaftaran umum ditutup. Admin membuat link di **Users > Undang anggota** (3 hari, sekali pakai), lalu menyetujui akunnya.
+
+## Standar AntiasTech
+
+Rampio mengikuti `docs/STANDAR-ANTIASTECH.md` di repo `asepms2023/my-finance`. Yang sengaja berbeda, jangan disamakan lagi:
+
+- **Bahasa awal selalu Inggris**, tidak mengikuti bahasa HP. Setelah seseorang memilih ID, pilihannya diingat.
+- Nama field, isi dropdown, ringkasan total, menu, dan field report tetap Inggris di kedua bahasa. Teks Indonesia memakai "Anda", karena client ikut membacanya.
+- Tabel mulai 10 baris.
+- Warna diatur per project, bukan per user. Tombol tetap biru, supaya project berwarna merah tidak membuat Simpan terlihat seperti Hapus.
+- Label "Dikelola oleh AntiasTech" ada di aplikasi dan halaman client, tidak di PPT, PDF, atau mode presentasi. `VITE_SERVICE=powered` mengubahnya menjadi "Didukung oleh".
+- Ingatan tampilan ada di `shared/sticky.js` dan `shared/scrollMemory.js`, dihapus saat keluar atau sesi habis.
+
+## Username
+
+User bisa mengganti username sendiri 3 kali, selamanya, dengan password. Setelah itu lewat Admin di halaman Users. Username lama tidak bisa dipakai akun lain. Login, akses, dan History tidak terpengaruh, karena memakai nomor akun dan nama tampilan.
 
 ## Peran dan akses
 

@@ -9,6 +9,7 @@ import Icon from '../../shared/Icon.jsx'
 import Modal from '../../shared/Modal.jsx'
 import { usePrefs } from '../../shared/PrefsContext.jsx'
 import { useProjects } from '../../shared/ProjectsContext.jsx'
+import { useSticky } from '../../shared/sticky.js'
 import { useToast } from '../../shared/ToastContext.jsx'
 import { Button, Notice } from '../../shared/ui.jsx'
 import useAction from '../../shared/useAction.js'
@@ -16,6 +17,7 @@ import AccessDialog from './AccessDialog.jsx'
 import NameDialog from './NameDialog.jsx'
 import OneTimeLink from './OneTimeLink.jsx'
 import ProjectAccessTable from './ProjectAccessTable.jsx'
+import UsernameDialog from './UsernameDialog.jsx'
 import UserTable from './UserTable.jsx'
 
 export default function UsersPage() {
@@ -24,10 +26,11 @@ export default function UsersPage() {
   const { aProjects } = useProjects()
   const toast = useToast()
   const [aUsers, setUsers] = useState(null)
-  const [bByProject, setByProject] = useState(false)
+  const [bByProject, setByProject] = useSticky('byProject', false)
   const [vEdit, setEdit] = useState(null) // { vUser } atau { vProject } yang aksesnya sedang diatur
   const [sTeam, setTeam] = useState('')
   const [vName, setName] = useState(null) // { vUser } alias yang diubah, atau {} untuk label tim
+  const [vRename, setRename] = useState(null) // user yang username-nya diganti
   const [vReset, setReset] = useState(null) // user yang dibuatkan link reset password
   const [vParams, setParams] = useSearchParams()
   const [bInvite, setInvite] = useState(false)
@@ -75,6 +78,12 @@ export default function UsersPage() {
       if (vName.vUser.UserId === vMe.UserId) refresh() // inisial di kanan atas ikut alias
     } else setTeam((await apiPut('/users/team', { text, fix })).Label)
     toast(t('savedWhat', { what: t(vName.vUser ? 'alias' : 'teamLabel') }))
+  }
+
+  async function saveUsername(vUser, username) {
+    setUsers(await apiPut(`/users/${vUser.UserId}/username`, { username }))
+    if (vUser.UserId === vMe.UserId) refresh()
+    toast(t('savedWhat', { what: `Username ${username}` }))
   }
 
   async function saveUser(pChanges) {
@@ -135,7 +144,7 @@ export default function UsersPage() {
               {vTeamButton}
             </ProjectAccessTable>
           ) : (
-            <UserTable aUsers={aUsers} aProjects={aProjects} iMe={vMe?.UserId} sTeam={sTeam} onAlias={(vUser) => setName({ vUser })} onReset={setReset} onEdit={(vUser) => setEdit({ vUser })} onAsk={ask}>
+            <UserTable aUsers={aUsers} aProjects={aProjects} iMe={vMe?.UserId} sTeam={sTeam} onAlias={(vUser) => setName({ vUser })} onUsername={setRename} onReset={setReset} onEdit={(vUser) => setEdit({ vUser })} onAsk={ask}>
               {vTeamButton}
             </UserTable>
           )}
@@ -162,6 +171,7 @@ export default function UsersPage() {
         />
       )}
       {vName && <NameDialog vUser={vName.vUser} vSample={aUsers.find((v) => v.UserId === vMe?.UserId) ?? aUsers[0]} sTeam={sTeam} onSave={saveName} onClose={() => setName(null)} />}
+      {vRename && <UsernameDialog vUser={vRename} onSave={saveUsername} onClose={() => setRename(null)} />}
       {vEdit?.vUser && aProjects && (
         <AccessDialog
           sTitle={vEdit.vUser.DisplayName}

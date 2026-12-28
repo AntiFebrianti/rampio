@@ -1,5 +1,5 @@
 // =========================
-// AKUN SAYA (inisial nama di kanan atas, semua user). Dua bagian: Profile (alias di field PIC) dan Password.
+// AKUN SAYA (inisial nama di kanan atas, semua user). Dua bagian: Profile (username, dan alias di field PIC) dan Password.
 // Berlaku di semua project, karena itu tidak berada di Properties sebuah project.
 // =========================
 import { useEffect, useState } from 'react'
@@ -13,6 +13,7 @@ import { Button, Field, Notice, PasswordRules } from '../../shared/ui.jsx'
 import useAction from '../../shared/useAction.js'
 import { picName } from '../users/access.js'
 import AliasForm from '../users/AliasForm.jsx'
+import MyUsername from './MyUsername.jsx'
 
 function MyAlias({ vUser }) {
   const { t } = usePrefs()
@@ -111,7 +112,10 @@ export default function AccountDialog({ sStart, onClose }) {
           <Notice>{sError}</Notice>
         </>
       ) : (
-        <MyAlias vUser={vUser} />
+        <>
+          <MyUsername />
+          <MyAlias vUser={vUser} />
+        </>
       )}
     </Modal>
   )

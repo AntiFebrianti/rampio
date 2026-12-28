@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useOutletContext } from 'react-router-dom'
 import Icon from '../../shared/Icon.jsx'
 import { usePrefs } from '../../shared/PrefsContext.jsx'
+import { useSticky } from '../../shared/sticky.js'
 import { Button, IconButton } from '../../shared/ui.jsx'
 import { aSECTIONS } from './lists.js'
 import MasterDialog from './MasterDialog.jsx'
@@ -16,9 +17,10 @@ const aCOLORS = ['blue', 'purple', 'green', 'gray']
 export default function MasterPage() {
   const { t } = usePrefs()
   const { vProject, vMaster, setMaster, loadMaster } = useOutletContext()
-  const [sFind, setFind] = useState('')
+  const [sFind, setFind] = useSticky('find', '')
   const [vItem, setItem] = useState(null)
-  const [aShut, setShut] = useState([]) // bagian yang dilipat
+  const [aShut, setShut] = useSticky('shut', []) // bagian yang dilipat
+  const [aFold, setFold] = useSticky('fold', []) // cabang yang dilipat di dalam pohonnya
   const bEdit = vProject.Access !== 'VIEW'
   const bManage = vProject.Access === 'MANAGE'
   const aTree = useMemo(() => filterTree(vMaster ? buildTree(vMaster) : [], sFind.trim().toLowerCase()), [vMaster, sFind])
@@ -30,6 +32,7 @@ export default function MasterPage() {
   const sPath = `/projects/${vProject.ProjectId}/master`
 
   const setSection = (sKey, bOpen) => setShut((a) => (bOpen ? a.filter((s) => s !== sKey) : [...a.filter((s) => s !== sKey), sKey]))
+  const foldNode = (iNode, bOpen) => setFold((a) => (a.includes(iNode) !== bOpen ? a : bOpen ? a.filter((n) => n !== iNode) : [...a, iNode]))
   const addNode = (nLevel, pParent) =>
     setItem({ sLabel: aLEVEL_NAMES[nLevel], sPath: `${sPath}/nodes`, vBody: { level: nLevel, parentId: pParent?.NodeId ?? 0 }, sUnder: pParent?.Name })
   const editNode = (v) => setItem({ sLabel: aLEVEL_NAMES[v.Level], sPath: `${sPath}/nodes/${v.NodeId}`, sName: v.Name, nUsed: v.nUsed })
@@ -57,7 +60,7 @@ export default function MasterPage() {
   function node(v) {
     if (!v.aChildren.length) return <div key={v.NodeId} className={`node level-${v.Level}`}>{line(v)}</div>
     return (
-      <details key={v.NodeId} className={`node level-${v.Level}`} open>
+      <details key={v.NodeId} className={`node level-${v.Level}`} open={!aFold.includes(v.NodeId)} onToggle={(e) => e.target === e.currentTarget && foldNode(v.NodeId, e.currentTarget.open)}>
         <summary>
           <Icon sName="down" />
           {line(v)}

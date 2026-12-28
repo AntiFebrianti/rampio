@@ -8,11 +8,11 @@ import { useProjects } from '../../shared/ProjectsContext.jsx'
 import { useToast } from '../../shared/ToastContext.jsx'
 import { Button, Notice } from '../../shared/ui.jsx'
 import useAction from '../../shared/useAction.js'
-import { colorStyle, isSeen, isSimilar } from './color.js'
+import { colorStyle, inkRatio, isSeen, isSimilar } from './color.js'
 import ColorPicker from './ColorPicker.jsx'
 
 export default function ProjectColor({ vProject }) {
-  const { t } = usePrefs()
+  const { t, sLang } = usePrefs()
   const { aProjects, put } = useProjects()
   const toast = useToast()
   const { bBusy, sError, run } = useAction()
@@ -37,6 +37,12 @@ export default function ProjectColor({ vProject }) {
         <b>{vProject.Name}</b>
       </div>
       <ColorPicker sColor={sColor} onChange={setColor} />
+      {bSeen && (
+        <p className="flex flex-wrap items-center gap-2">
+          <span className="chip chip-green">{t('colorRatio', { n: inkRatio(sColor).toLocaleString(sLang === 'ID' ? 'id-ID' : 'en-GB', { maximumFractionDigits: 1 }) })}</span>
+          <span className="text-[13px] text-muted">{t(colorStyle(sColor)['--p-ink'] === '#ffffff' ? 'colorWhite' : 'colorBlack')}</span>
+        </p>
+      )}
       {!bSeen && <Notice>{t('colorUnseen')}</Notice>}
       {bSeen && vTwin && <Notice sType="info">{t('colorTwin', { name: vTwin.Name })}</Notice>}
       <Notice>{sError}</Notice>

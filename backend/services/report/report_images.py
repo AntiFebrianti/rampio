@@ -6,7 +6,8 @@
 # =========================
 from bson import Binary
 
-from core.database import sCOL_REPIMGS, sCOL_REPORTS
+from core.audit import write_audit
+from core.database import sCOL_CONFIGS, sCOL_REPIMGS, sCOL_REPORTS
 from core.errors import AppError
 from core.sequence import next_seq
 from core.timeutil import now_utc
@@ -16,7 +17,26 @@ from services.project import edit_log
 aTEMPLATES = ("MODERN", "PHOTO", "PLAIN")  # sama dengan themes.js
 vLABELS = {"TEAM": "Team Logo", "CLIENT": "Client Logo", **{f"COVER_{s}": f"Cover Photo {s.capitalize()}" for s in aTEMPLATES}, **{f"END_{s}": f"Closing Photo {s.capitalize()}" for s in aTEMPLATES}, **{f"PAGE_{s}": f"Page Background {s.capitalize()}" for s in aTEMPLATES}}
 nMAX_BYTES = 900 * 1024
+sHIDDEN = "REPORT_HIDDEN"  # template yang disembunyikan Admin, berlaku di semua project
 nALL = 0
+
+
+def shown(pDb) -> list[str]:
+    """Template yang bisa dipilih. Kalau pengaturannya kosong atau rusak, semuanya tampil."""
+    aHidden = (pDb[sCOL_CONFIGS].find_one({"VCONFCD": sHIDDEN}) or {}).get("AVALUES") or []
+    return [s for s in aTEMPLATES if s not in aHidden] or list(aTEMPLATES)
+
+
+def hide(pDb, pAdmin: dict, pTemplate: str, pHide: bool) -> list[str]:
+    if pTemplate not in aTEMPLATES:
+        raise AppError(422, "INVALID_REQUEST")
+    aShown = shown(pDb)
+    if pHide and aShown == [pTemplate]:
+        raise AppError(409, "REP_LAST_TEMPLATE")
+    if pHide == (pTemplate in aShown):
+        pDb[sCOL_CONFIGS].update_one({"VCONFCD": sHIDDEN}, {"$addToSet" if pHide else "$pull": {"AVALUES": pTemplate}, "$set": {"DUPDATED": now_utc()}}, upsert=True)
+        write_audit(pDb, pAdmin["IUSERID"], "TEMPLATE_HIDDEN" if pHide else "TEMPLATE_SHOWN", "CONFIG", None, {"Template": pTemplate})
+    return shown(pDb)
 
 
 def _owner(pProject: dict, pUse: str) -> int:

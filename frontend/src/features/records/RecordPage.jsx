@@ -7,6 +7,7 @@ import { Link, useOutletContext, useParams, useSearchParams } from 'react-router
 import { useAuth } from '../../shared/AuthContext.jsx'
 import Icon from '../../shared/Icon.jsx'
 import { usePrefs } from '../../shared/PrefsContext.jsx'
+import { useSticky } from '../../shared/sticky.js'
 import { readLocal, writeLocal } from '../../shared/storage.js'
 import FilterChips from '../../shared/table/FilterChips.jsx'
 import FilterPopup from '../../shared/table/FilterPopup.jsx'
@@ -67,7 +68,7 @@ function LogPage({ vLog }) {
   const [vParams, setParams] = useSearchParams()
   const sOpenId = vParams.get('open')
   const vTable = useTable(aRows, aFields)
-  const [bAll, setAll] = useState(false)
+  const [bAll, setAll] = useSticky('allColumns', false)
   const [vFilter, setFilter] = useState(null) // { sKey, vRect }
   const [vDialog, setDialog] = useState(null) // { sType: FORM | COPY | GUIDE | FIELDS | PICTURES, vRow, vPreset }
   const bEdit = vProject.Access !== 'VIEW'

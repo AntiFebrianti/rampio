@@ -43,12 +43,13 @@ def _new_ids(pTo, sCol: str, pOld: list[int]) -> dict[int, int]:
 
 
 def copy_users(pFrom, pTo) -> dict[int, int]:
-    """Akun aktif beserta password-nya. Yang username-nya sudah ada di online tidak diubah."""
+    """Akun aktif beserta password-nya. Yang sudah ada di online tidak diubah. Dicocokkan lewat email dulu, karena username bisa sudah diganti."""
     aUsers = list(pFrom[sCOL_USERS].find({"VSTATUS": "ACTIVE", "BACTIVE": "Y"}))
-    vHave = {v["VUSERNAME"]: v["IUSERID"] for v in pTo[sCOL_USERS].find({})}
-    aEmails = {v["VEMAIL"] for v in pTo[sCOL_USERS].find({})}
-    aNew = [v for v in aUsers if v["VUSERNAME"] not in vHave and v["VEMAIL"] not in aEmails]
-    vMap = {**{v["IUSERID"]: vHave[v["VUSERNAME"]] for v in aUsers if v["VUSERNAME"] in vHave}, **_new_ids(pTo, sCOL_USERS, [v["IUSERID"] for v in aNew])}
+    aHave = list(pTo[sCOL_USERS].find({}))
+    vHave = {**{s: v["IUSERID"] for v in aHave for s in (*(v.get("AOLDNAMES") or []), v["VUSERNAME"])}, **{v["VEMAIL"]: v["IUSERID"] for v in aHave}}
+    fnFind = lambda v: vHave.get(v["VEMAIL"]) or vHave.get(v["VUSERNAME"])
+    aNew = [v for v in aUsers if not fnFind(v)]
+    vMap = {**{v["IUSERID"]: fnFind(v) for v in aUsers if fnFind(v)}, **_new_ids(pTo, sCOL_USERS, [v["IUSERID"] for v in aNew])}
     _insert(pTo, sCOL_USERS, [{**_bare(v), "IUSERID": vMap[v["IUSERID"]]} for v in aNew])
     return vMap
 

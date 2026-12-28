@@ -12,7 +12,6 @@ from pymongo.errors import PyMongoError
 from core import cloud
 from core.database import (get_client, sCOL_AUDITS, sCOL_BLOBS, sCOL_DAILY, sCOL_EDITS, sCOL_FILES, sCOL_ISSUES, sCOL_NOTIFS, sCOL_PHASES, sCOL_PROJECTS, sCOL_REPIMGS,
                            sCOL_REPORTS, sCOL_SCENARIOS)
-from core.errors import AppError
 from core.parallel import together
 from core.settings import sAPP
 from core.timeutil import now_utc

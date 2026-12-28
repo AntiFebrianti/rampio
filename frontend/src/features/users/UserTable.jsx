@@ -10,7 +10,7 @@ import AccessChips from './AccessChips.jsx'
 const vSTATUS = { ACTIVE: ['chip-green', 'Active'], PENDING: ['chip-yellow', 'Pending'], REJECTED: ['chip-gray', 'Rejected'] }
 const roleOf = (v) => (v.Role === 'ADMIN' ? 'Admin' : 'Member')
 
-export default function UserTable({ aUsers, aProjects, iMe, sTeam, onEdit, onAsk, onAlias, onReset, children }) {
+export default function UserTable({ aUsers, aProjects, iMe, sTeam, onEdit, onAsk, onAlias, onUsername, onReset, children }) {
   const { t } = usePrefs()
   // Yang dicari, disaring, dan diurutkan. Tampilan selnya ada di vCells.
   const aData = useMemo(() => {
@@ -27,7 +27,7 @@ export default function UserTable({ aUsers, aProjects, iMe, sTeam, onEdit, onAsk
       { sKey: 'Access', sLabel: t('access'), get: (v) => list(v).join(', '), list, sClass: 'is-wide' },
     ]
   }, [aProjects, sTeam, t])
-  const vTable = useTable(aUsers, aData)
+  const vTable = useTable(aUsers, aData, 'user')
 
   const vCells = {
     User: (v) => (
@@ -51,7 +51,7 @@ export default function UserTable({ aUsers, aProjects, iMe, sTeam, onEdit, onAsk
       v.Role === 'ADMIN' ? (
         <span className="text-muted">{t('allProjects')}</span>
       ) : (
-        <AccessChips aItems={aProjects.filter((p) => v.Access[p.ProjectId]).map((p) => ({ iId: p.ProjectId, sName: p.Name, sShort: p.Code, sAccess: v.Access[p.ProjectId] }))} sNone={t('accessNone')} />
+        <AccessChips sKey={`u${v.UserId}`} aItems={aProjects.filter((p) => v.Access[p.ProjectId]).map((p) => ({ iId: p.ProjectId, sName: p.Name, sShort: p.Code, sAccess: v.Access[p.ProjectId] }))} sNone={t('accessNone')} />
       ),
   }
 
@@ -61,6 +61,9 @@ export default function UserTable({ aUsers, aProjects, iMe, sTeam, onEdit, onAsk
       <span className="user-actions">
         <Button bSmall sKind="plain" onClick={() => onAlias(v)}>
           {t('setAlias')}
+        </Button>
+        <Button bSmall sKind="plain" onClick={() => onUsername(v)}>
+          {t('unChange')}
         </Button>
         {bActive && v.UserId !== iMe && (
           <Button bSmall sKind="plain" onClick={() => onReset(v)}>

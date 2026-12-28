@@ -4,6 +4,7 @@
 // =========================
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { apiPut } from '../../shared/api.service.js'
+import { beforeReload } from '../../shared/langSwitch.js'
 
 let vLast = Promise.resolve() // simpanan terakhir, ditunggu sebelum memuat konsep lagi
 export const draftSaved = () => vLast
@@ -46,7 +47,9 @@ export default function useDraft(sPath, vKey, vStart, nStartVer) {
   useEffect(() => {
     const warn = (e) => vNow.current.bDirty && e.preventDefault()
     window.addEventListener('beforeunload', warn)
+    const drop = beforeReload(flush) // ganti bahasa: tersimpan dulu
     return () => {
+      drop()
       window.removeEventListener('beforeunload', warn)
       flush()
     }

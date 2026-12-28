@@ -47,6 +47,13 @@ export default function ReportSettings({ vProject }) {
       setCrop({ ...vPick.current, vPic })
     })
 
+  const hide = (sTemplate, bHide) =>
+    run(async () => {
+      const aShown = await apiPut(`${sPath}/templates`, { template: sTemplate, hide: bHide })
+      setInfo((v) => ({ ...v, Templates: aShown }))
+      toast(t(bHide ? 'repHidden' : 'repShown', { name: vTEMPLATES[sTemplate] }))
+    })
+
   if (!vInfo) return sLoad ? <Notice>{sLoad}</Notice> : <p className="text-muted">{t('loading')}</p>
 
   const picture = (sUse, sName, sHint, bMay) => {
@@ -114,10 +121,16 @@ export default function ReportSettings({ vProject }) {
         <h2 className="text-lg font-bold">{t('repPerTemplate')}</h2>
         <p className="text-muted">{t('repPerTemplateHint')}</p>
       </div>
-      {Object.entries(vTEMPLATES).map(([s, sTemplate]) => (
+      {Object.entries(vTEMPLATES).filter(([s]) => bAdmin || vInfo.Templates.includes(s)).map(([s, sTemplate]) => (
         <section key={s} className="card report-box">
           <div className="report-box-head">
             <h2>Template {sTemplate}</h2>
+            {bAdmin && (
+              <label className="template-switch">
+                <input type="checkbox" className="switch" checked={vInfo.Templates.includes(s)} disabled={bBusy || (vInfo.Templates.length === 1 && vInfo.Templates[0] === s)} onChange={(e) => hide(s, !e.target.checked)} />
+                {t(vInfo.Templates.includes(s) ? 'repShow' : 'repHide')}
+              </label>
+            )}
           </div>
           <div className="report-box-body">
             {picture(`COVER_${s}`, `${t('repUseCOVER')} ${sTemplate}`, t(`repCover${s}`), bAdmin)}

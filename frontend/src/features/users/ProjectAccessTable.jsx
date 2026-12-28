@@ -32,7 +32,7 @@ export default function ProjectAccessTable({ aProjects, aMembers, onEdit, childr
       { sKey: 'Members', sLabel: t('members'), get: (p) => String(members(p).length), sClass: 'max-md:hidden' },
       {
         sKey: 'Access', sLabel: t('access'), get: (p) => list(p).join(', '), list, sClass: 'is-wide',
-        render: (p) => <AccessChips aItems={members(p).map((v) => ({ iId: v.UserId, sName: v.DisplayName, sShort: v.DisplayName, sAccess: v.Access[p.ProjectId] }))} sNone={t('onlyAdmin')} />,
+        render: (p) => <AccessChips sKey={`p${p.ProjectId}`} aItems={members(p).map((v) => ({ iId: v.UserId, sName: v.DisplayName, sShort: v.DisplayName, sAccess: v.Access[p.ProjectId] }))} sNone={t('onlyAdmin')} />,
       },
       {
         sKey: 'Actions', sLabel: '', bPlain: true, get: () => '',
@@ -46,7 +46,7 @@ export default function ProjectAccessTable({ aProjects, aMembers, onEdit, childr
       },
     ]
   }, [aMembers, onEdit, t])
-  const vTable = useTable(aProjects, aColumns)
+  const vTable = useTable(aProjects, aColumns, 'project')
   return (
     <DataTable vTable={vTable} aColumns={aColumns} rowKey={(p) => p.ProjectId} sSearch={t('findProject')}>
       {children}

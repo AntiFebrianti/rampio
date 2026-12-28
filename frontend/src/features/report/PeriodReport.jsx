@@ -23,7 +23,15 @@ import SlideActions from './SlideActions.jsx'
 import useDraft from './useDraft.js'
 
 // Laporan baru memakai pilihan terakhir. Pilihan halaman hanya dibawa dari jenis laporan yang sama.
-function firstContent(vData, vLast) {
+// Template yang disembunyikan Admin diganti dengan yang pertama tampil. Perbaikan laporan terkirim tetap memakai template aslinya.
+const usable = (vData, vInfo) => Object.keys(vTEMPLATES).filter((s) => vInfo.Templates.includes(s) || vData.SentTemplates.includes(s))
+function firstContent(vData, vInfo) {
+  const v = lastContent(vData, vInfo.LastOptions)
+  const aUse = usable(vData, vInfo)
+  const bNew = !vData.Content && !vInfo.Templates.includes(v.Options.Template)
+  return aUse.includes(v.Options.Template) && !bNew ? v : { ...v, Options: { ...v.Options, Template: vData.SentTemplates[0] ?? vInfo.Templates[0] } }
+}
+function lastContent(vData, vLast) {
   if (vData.Content) return { ...vData.Content, Options: { ...defaultOptions(vData.Type), ...vData.Content.Options } }
   const vNew = defaultOptions(vData.Type)
   if (!vLast) return { Options: vNew }
@@ -39,7 +47,7 @@ export default function PeriodReport({ sPath, vData, vInfo, setInfo, vProject, o
   const [sFill, setFill] = useState('') // halaman yang formulirnya sedang dibuka
   const bEdit = vProject.Access !== 'VIEW'
   const vKey = { type: vData.Type, from: vData.From, to: vData.To }
-  const { vContent, change, sState, flush, isSaved } = useDraft(sPath, vKey, () => firstContent(vData, vInfo.LastOptions), vData.Ver)
+  const { vContent, change, sState, flush, isSaved } = useDraft(sPath, vKey, () => firstContent(vData, vInfo), vData.Ver)
   const { Options } = vContent
   const set = (vNew) => change((v) => ({ ...v, ...vNew }))
   const setOption = (vNew) => change((v) => ({ ...v, Options: { ...v.Options, ...vNew } }))
@@ -104,9 +112,9 @@ export default function PeriodReport({ sPath, vData, vInfo, setInfo, vProject, o
         <fieldset className="report-form" disabled={!bEdit}>
           <section className="card">
             <Select sLabel="Template" value={Options.Template} onChange={(e) => setOption({ Template: e.target.value })}>
-              {Object.entries(vTEMPLATES).map(([s, sText]) => (
+              {usable(vData, vInfo).map((s) => (
                 <option key={s} value={s}>
-                  {sText}
+                  {vTEMPLATES[s]}
                 </option>
               ))}
             </Select>

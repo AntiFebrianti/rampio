@@ -41,7 +41,7 @@ def overview(pDb, pProject: dict) -> dict:
     aSent = [_res(v) for v in pDb[sCOL_REPORTS].find({**vWhere, "IREV": {"$gt": nDRAFT}}, {"BSLIDES": 0, "OCONTENT": 0}).sort("DSENT", -1)]
     vLast = next(iter(pDb[sCOL_REPORTS].find({**vWhere, "OCONTENT": {"$exists": True}}, {"OCONTENT": 1}).sort("DUPDATED", -1).limit(1)), None)
     vSet = pProject.get("OREPORT") or {}
-    return {"Today": today(), "MeetingDay": vSet.get("IMEETDAY", nWEDNESDAY), "Images": report_images.current(pDb, pProject), "Sent": aSent,
+    return {"Today": today(), "MeetingDay": vSet.get("IMEETDAY", nWEDNESDAY), "Images": report_images.current(pDb, pProject), "Templates": report_images.shown(pDb), "Sent": aSent,
             "LastOptions": vLast["OCONTENT"].get("Options") if vLast else None}
 
 
@@ -118,7 +118,7 @@ def build(pDb, pProject: dict, pType: str, pFrom: date, pTo: date) -> dict:
     aSent = list(pDb[sCOL_REPORTS].find({**vWhere, "IREV": {"$gt": nDRAFT}}, {"BSLIDES": 0, "OCONTENT": 0}).sort("IREV", 1))
     return {"Type": pType, "From": vKey["DFROM"], "To": vKey["DTO"], "Plan": vPlan, "Before": vBefore["Progress"] if vBefore else None, "BeforeDay": vBefore["Day"] if vBefore else "",
             "RecordDay": vRecord["Day"] if vRecord else "", "NoRecord": bNone, "FirstRecord": plan_daily.first_day(pDb, pProject["IPROJID"]) if bNone else "", "Risks": _risks(pDb, pProject, vKey["DFROM"], vKey["DTO"]),
-            "Content": vDraft["OCONTENT"] if vDraft else None, "Ver": vDraft["IVER"] if vDraft else 0, "DraftBy": vDraft["VEDITOR"] if vDraft else "", "Sent": [_res(v) for v in aSent]}
+            "Content": vDraft["OCONTENT"] if vDraft else None, "Ver": vDraft["IVER"] if vDraft else 0, "DraftBy": vDraft["VEDITOR"] if vDraft else "", "Sent": [_res(v) for v in aSent], "SentTemplates": _sent_templates(pDb, vWhere)}
 
 
 # =========================
@@ -132,10 +132,23 @@ def _clean_content(pContent: dict) -> dict:
     return pContent
 
 
+def _check_template(pDb, pWhere: dict, pContent: dict) -> None:
+    """Template yang disembunyikan Admin hanya boleh untuk memperbaiki laporan terkirim yang memang memakainya."""
+    sTemplate = (pContent.get("Options") or {}).get("Template") if isinstance(pContent.get("Options"), dict) else None
+    if sTemplate and sTemplate not in report_images.shown(pDb) and sTemplate not in _sent_templates(pDb, pWhere):
+        raise AppError(409, "REP_TEMPLATE")
+
+
+def _sent_templates(pDb, pWhere: dict) -> list[str]:
+    aRows = pDb[sCOL_REPORTS].find({**pWhere, "IREV": {"$gt": nDRAFT}}, {"OCONTENT.Options.Template": 1})
+    return sorted({s for v in aRows if (s := ((v.get("OCONTENT") or {}).get("Options") or {}).get("Template")) in report_images.aTEMPLATES})
+
+
 def save_draft(pDb, pUser: dict, pProject: dict, pType: str, pFrom: date, pTo: date, pContent: dict, pVer: int) -> dict:
     vKey = {"IPROJID": pProject["IPROJID"], **_period(pType, pFrom, pTo), "IREV": nDRAFT}
     if len(json.dumps(pContent)) > nMAX_CONTENT:
         raise AppError(422, "REP_SLIDES")
+    _check_template(pDb, {s: v for s, v in vKey.items() if s != "IREV"}, pContent)
     vSet = {"OCONTENT": pContent, "IVER": pVer + 1, "IEDITOR": pUser["IUSERID"], "VEDITOR": pUser["VDISPNAME"], "DUPDATED": now_utc()}
     if pVer:
         if not pDb[sCOL_REPORTS].update_one({**vKey, "IVER": pVer}, {"$set": vSet}).matched_count:
@@ -178,6 +191,7 @@ def _pack(pSlides: list) -> tuple[Binary, list[int]]:
 def send(pDb, pUser: dict, pProject: dict, pType: str, pFrom: date, pTo: date, pContent: dict, pSlides: list, pName: str, pRev: int) -> dict:
     """pRev = nomor revisi yang tertulis di laporannya. Berbeda dengan urutan di database berarti orang lain baru saja mengirim periode yang sama."""
     vKey, pContent = {"IPROJID": pProject["IPROJID"], **_period(pType, pFrom, pTo)}, _clean_content(pContent)
+    _check_template(pDb, vKey, pContent)
     aData, aImages = _pack(pSlides)
     report_images.check(pDb, pProject, aImages)
     sName = " ".join(re.sub(r"[^\w .-]", "", pName).split())[:120]

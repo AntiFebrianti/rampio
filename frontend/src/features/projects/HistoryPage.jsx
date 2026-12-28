@@ -7,6 +7,7 @@ import { useAuth } from '../../shared/AuthContext.jsx'
 import { formatDateTime } from '../../shared/format.js'
 import Icon from '../../shared/Icon.jsx'
 import { usePrefs } from '../../shared/PrefsContext.jsx'
+import { useSticky } from '../../shared/sticky.js'
 import DataTable from '../../shared/table/DataTable.jsx'
 import useServerTable from '../../shared/table/useServerTable.js'
 import { Button, Notice } from '../../shared/ui.jsx'
@@ -25,8 +26,8 @@ export default function HistoryPage() {
   const { vProject } = useOutletContext()
   const { bAdmin } = useAuth()
   const [bClear, setClear] = useState(false)
-  const [sFrom, setFrom] = useState('')
-  const [sTo, setTo] = useState('')
+  const [sFrom, setFrom] = useSticky('from', '')
+  const [sTo, setTo] = useSticky('to', '')
   const vRange = new URLSearchParams()
   if (sFrom) vRange.set('since', dayStart(sFrom, 0))
   if (sTo) vRange.set('until', dayStart(sTo, 1))

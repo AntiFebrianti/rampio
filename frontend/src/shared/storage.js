@@ -17,4 +17,15 @@ export function writeLocal(pKey, pValue) {
 
 // Hanya bahasa yang dipilih user yang disimpan, jadi yang belum pernah memilih selalu mendapat Bahasa Inggris
 export const savedLang = () => (readLocal('DFM_LANG_PICK') === 'ID' ? 'ID' : 'EN')
+// Tata letak yang terakhir dipakai. Ikut dilupakan saat keluar, bersama ingatan tampilan (sticky.js)
+export function clearView() {
+  try {
+    Object.keys(localStorage)
+      .filter((s) => /^DFM_(VIEW|ROWS|PLAN_|PROJ_|PICK_)/.test(s))
+      .forEach((s) => localStorage.removeItem(s))
+  } catch {
+    /* abaikan */
+  }
+}
+
 export const saveLang = (pLang) => writeLocal('DFM_LANG_PICK', pLang)

@@ -1,10 +1,12 @@
 // =========================
 // PROPERTIES: semua pengaturan satu project (Admin & Manage), satu halaman per bagian
 // =========================
+import { useEffect } from 'react'
 import { Navigate, NavLink, useOutletContext, useParams } from 'react-router-dom'
 import { useAuth } from '../../shared/AuthContext.jsx'
 import Icon from '../../shared/Icon.jsx'
 import { usePrefs } from '../../shared/PrefsContext.jsx'
+import { readSticky, writeSticky } from '../../shared/sticky.js'
 import PictureBackup from '../files/PictureBackup.jsx'
 import ClientLinks from '../guest/ClientLinks.jsx'
 import ReportSettings from '../report/ReportSettings.jsx'
@@ -32,9 +34,15 @@ const vTABS = {
 
 export default function PropertiesPage() {
   const { t } = usePrefs()
-  const { sTab = 'general' } = useParams()
+  const { sTab: sAsked } = useParams()
   const { vProject, aLogs, aAllLogs } = useOutletContext()
+  // Dibuka lewat menu tanpa bagian tertentu: bagian yang terakhir dilihat
+  const sKey = `/p/${vProject.Code}|properties`
+  const sTab = sAsked ?? readSticky(sKey, 'general')
   const vTab = vTABS[sTab]
+  useEffect(() => {
+    if (vTABS[sTab]) writeSticky(sKey, sTab)
+  }, [sKey, sTab])
   if (vProject.Access !== 'MANAGE' || !vTab) return <Navigate to={`/p/${vProject.Code}`} replace />
   return (
     <main className="page">

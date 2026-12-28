@@ -19,6 +19,7 @@ import RecordPage from './features/records/RecordPage.jsx'
 import UsagePage from './features/usage/UsagePage.jsx'
 import UsersPage from './features/users/UsersPage.jsx'
 import AppLayout from './shared/AppLayout.jsx'
+import ScrollMemory from './shared/scrollMemory.js'
 import RequireAuth, { RequireAdmin } from './shared/RequireAuth.jsx'
 
 // Dimuat saat dibuka saja, supaya halaman lain tetap ringan
@@ -28,6 +29,7 @@ const ReportPage = lazy(() => import('./features/report/ReportPage.jsx'))
 export default function App() {
   return (
     <>
+      <ScrollMemory />
       <Routes>
         <Route path="/register/:sKey" element={<RegisterPage />} />
         <Route path="/reset/:sKey" element={<ResetPage />} />
