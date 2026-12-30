@@ -7,6 +7,8 @@ import { usePrefs } from '../../shared/PrefsContext.jsx'
 import { useToast } from '../../shared/ToastContext.jsx'
 import { Button, Field, Notice, Select } from '../../shared/ui.jsx'
 import useAction from '../../shared/useAction.js'
+import { nMAX_PEOPLE, readPeople } from './people.js'
+import PeopleInput from './PeopleInput.jsx'
 
 const aINTERNAL = ['UT', 'SIT'] // biasanya hanya untuk tim, jadi tidak dicentang di awal
 
@@ -18,14 +20,27 @@ export default function LinkDialog({ sPath, vLink, aLogs, aOthers, onSaved, onCl
   const [sAccess, setAccess] = useState(vLink?.Access ?? 'EDIT')
   const [aPick, setPick] = useState(() => vLink?.Logs ?? aLogs.filter((v) => !aINTERNAL.includes(v.Type)).map((v) => v.Code))
   const [sDays, setDays] = useState(vLink ? '' : '30')
+  const [sMode, setMode] = useState(vLink?.Mode ?? 'PEOPLE')
+  const [aKept, setKept] = useState(vLink?.People ?? [])
+  const [sText, setText] = useState('')
+  const [aOut, setOut] = useState([]) // email dari teks tempelan yang dibuang lagi
   const [sAsk, setAsk] = useState('') // RENEW | CLOSE, menunggu klik kedua
 
   // Dua link untuk log yang sama saling melihat isinya, termasuk nama orangnya
   const aShared = aOthers.filter((v) => v.Logs.some((s) => aPick.includes(s))).map((v) => v.Label)
 
+  const vRead = readPeople(sText)
+  const aPeople = [...aKept, ...vRead.aGood.filter((v) => !aOut.includes(v.Email) && !aKept.some((x) => x.Email === v.Email))]
+  const bPeople = sMode === 'PEOPLE'
+  const bNoOne = bPeople && !aPeople.length
+  const remove = (pEmail) => {
+    setKept((a) => a.filter((v) => v.Email !== pEmail))
+    setOut((a) => [...a, pEmail])
+  }
+
   const save = () =>
     run(async () => {
-      const vBody = { label: sLabel, access: sAccess, logs: aPick, days: sDays ? Number(sDays) : null }
+      const vBody = { label: sLabel, access: sAccess, logs: aPick, days: sDays ? Number(sDays) : null, mode: sMode, people: bPeople ? aPeople.map((v) => ({ email: v.Email, name: v.Name })) : [] }
       onSaved(await (vLink ? apiPut(`${sPath}/${vLink.LinkId}`, vBody) : apiPost(sPath, vBody)), !vLink)
       if (vLink) toast(t('savedWhat', { what: `Link ${sLabel}` }))
     })
@@ -42,19 +57,27 @@ export default function LinkDialog({ sPath, vLink, aLogs, aOthers, onSaved, onCl
       sTitle={t(vLink ? 'linkEditTitle' : 'linkNew')}
       onClose={onClose}
       onSubmit={save}
-      aNeed={[[sLabel.trim().length < 2, t('linkLabel')], [!aPick.length, t('linkLogs')]]}
+      aNeed={[[sLabel.trim().length < 2, t('linkLabel')], [!aPick.length, t('linkLogs')], [bNoOne, t('linkPaste')]]}
       vFoot={
         <>
           <Button sKind="plain" onClick={onClose}>
             {t('cancel')}
           </Button>
-          <Button type="submit" bBusy={bBusy} disabled={sLabel.trim().length < 2 || !aPick.length}>
+          <Button type="submit" bBusy={bBusy} disabled={sLabel.trim().length < 2 || !aPick.length || bNoOne || (bPeople && aPeople.length > nMAX_PEOPLE)}>
             {t(vLink ? 'save' : 'linkCreate')}
           </Button>
         </>
       }
     >
       <Field sLabel={t('linkLabel')} sHint={t('linkLabelHint', { label: sLabel.trim() || 'Tim Finance' })} maxLength={35} placeholder="Tim Finance" value={sLabel} onChange={(e) => setLabel(e.target.value)} />
+      <PeopleInput
+        {...{ sMode, setMode, sText, aPeople, vRead }}
+        setText={(s) => {
+          setText(s)
+          setOut([])
+        }}
+        onRemove={remove}
+      />
       <Select sLabel={t('linkAccess')} sHint={t(sAccess === 'EDIT' ? 'linkEditRule' : 'linkViewRule')} value={sAccess} onChange={(e) => setAccess(e.target.value)}>
         <option value="EDIT">Edit</option>
         <option value="VIEW">View</option>
@@ -78,7 +101,7 @@ export default function LinkDialog({ sPath, vLink, aLogs, aOthers, onSaved, onCl
           </option>
         ))}
       </Select>
-      {sAccess === 'EDIT' && <Notice sType="info">{t('linkRisk')}</Notice>}
+      {sAccess === 'EDIT' && <Notice sType="info">{t(bPeople ? 'linkRiskPEOPLE' : 'linkRisk')}</Notice>}
       {vLink && (
         <div className="grid gap-2 border-t border-line pt-4">
           <p className="text-muted">{t('linkLeak')}</p>

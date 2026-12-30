@@ -1,5 +1,5 @@
 // =========================
-// HALAMAN CLIENT (/g/nomor-kunci): masuk dengan mengetik nama, lalu hanya melihat log yang dibagikan.
+// HALAMAN CLIENT (/g/nomor-kunci): masuk dengan mengetik nama (dan email untuk link orang tertentu), lalu hanya melihat log yang dibagikan.
 // Memakai halaman log yang sama dengan tim. Batasannya diperiksa backend (routers/guest.py dan guest_rules.py).
 // =========================
 import { useCallback, useEffect, useMemo, useState } from 'react'
@@ -21,26 +21,31 @@ import { vLOG_LOOK } from '../logs/logTypes.js'
 import { colorStyle } from '../projects/color.js'
 
 const sNAME = 'DFM_GUEST_NAME'
+const sEMAIL = 'DFM_GUEST_EMAIL'
 
 function NameForm({ vLink, sPath, sKey, onJoined }) {
   const { t } = usePrefs()
   const { bBusy, sError, run } = useAction(true)
   const [sName, setName] = useState(() => vLink.Name ?? readLocal(sNAME) ?? '')
+  const [sEmail, setEmail] = useState(() => (vLink.NeedEmail && readLocal(sEMAIL)) || '')
+  const bEmail = !vLink.NeedEmail || /^\S+@\S+\.\S+$/.test(sEmail.trim())
   function submit(e) {
     e.preventDefault()
     run(async () => {
-      const vNew = await apiPost(`${sPath}/join`, { key: sKey, name: sName })
+      const vNew = await apiPost(`${sPath}/join`, { key: sKey, name: sName, email: vLink.NeedEmail ? sEmail : '' })
       writeLocal(sNAME, vNew.Name)
+      if (vLink.NeedEmail) writeLocal(sEMAIL, sEmail.trim())
       onJoined(vNew)
     })
   }
   return (
     <AuthLayout sTitle={vLink.Project}>
       <form onSubmit={submit} className="grid gap-4">
-        <p className="text-muted">{t('guestWelcome', { label: vLink.Label })}</p>
+        <p className="text-muted">{t(vLink.NeedEmail ? 'guestWelcomeEmail' : 'guestWelcome', { label: vLink.Label })}</p>
         <Field sLabel={t('guestName')} sHint={t('guestNameHint')} autoComplete="name" autoFocus maxLength={40} value={sName} onChange={(e) => setName(e.target.value)} required />
+        {vLink.NeedEmail && <Field sLabel={t('guestEmail')} sHint={t('guestEmailHint')} type="email" autoComplete="email" maxLength={150} value={sEmail} onChange={(e) => setEmail(e.target.value)} required />}
         <Notice>{sError}</Notice>
-        <Button type="submit" bBusy={bBusy} disabled={sName.trim().length < 2}>
+        <Button type="submit" bBusy={bBusy} disabled={sName.trim().length < 2 || !bEmail}>
           {t('guestEnter')}
         </Button>
       </form>

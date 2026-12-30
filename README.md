@@ -190,6 +190,8 @@ Halaman log > **Excel > Sync otomatis** (Admin dan Manage). Satu arah: website k
 - Client hanya bisa memakai alamat yang tertulis di `aOPEN` (`backend/routers/guest.py`). Fitur baru otomatis tertutup untuk client.
 - Master yang dikirim ke client hanya berisi nama yang dipakai di log yang dibagikan, ditambah nilai awal yang umum (`_for_guest` di `value_service.py`). Nama aplikasi, PIC, dan client lain di log lain tidak ikut.
 - Dua link untuk log yang sama saling melihat isi log itu. Untuk perusahaan yang berbeda, pakai log atau project sendiri. Form link memperingatkan hal ini.
+- **Siapa yang bisa membuka:** *Orang tertentu* (`VMODE` PEOPLE) memakai satu link, tetapi hanya email di `APEOPLE` yang bisa masuk; *Siapa saja* cukup mengetik nama. Link lama tetap *Siapa saja*. Email tidak dibuktikan dengan kode, atas keputusan pemilik.
+- Email yang dihapus dari daftar langsung keluar. Daftarnya hanya terlihat oleh Admin dan Manage; di History hanya jumlahnya yang tertulis.
 - Kunci link dihitung dari `JWT_SECRET_KEY`. Kalau kunci itu diganti, semua link lama mati dan harus disalin ulang.
 
 ## Isi folder
@@ -234,7 +236,7 @@ Rampio mengikuti `docs/STANDAR-ANTIASTECH.md` di repo `asepms2023/my-finance`. Y
 - Nama field, isi dropdown, ringkasan total, menu, dan field report tetap Inggris di kedua bahasa. Teks Indonesia memakai "Anda", karena client ikut membacanya.
 - Tabel mulai 10 baris.
 - Warna diatur per project, bukan per user. Tombol tetap biru, supaya project berwarna merah tidak membuat Simpan terlihat seperti Hapus.
-- Label "Dikelola oleh AntiasTech" ada di aplikasi dan halaman client, tidak di PPT, PDF, atau mode presentasi. `VITE_SERVICE=powered` mengubahnya menjadi "Didukung oleh".
+- Logo dan nama AntiasTech ada di aplikasi dan halaman client, tidak di PPT, PDF, atau mode presentasi.
 - Ingatan tampilan ada di `shared/sticky.js` dan `shared/scrollMemory.js`, dihapus saat keluar atau sesi habis.
 
 ## Username

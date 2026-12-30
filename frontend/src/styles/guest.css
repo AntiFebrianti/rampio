@@ -9,3 +9,7 @@
 .guest-tabs { @apply flex gap-1 overflow-x-auto border-b border-line bg-card px-3; }
 .guest-tabs a { @apply flex min-h-11 items-center gap-2 whitespace-nowrap border-b-2 border-transparent px-3 font-semibold text-muted hover:text-ink; }
 .guest-tabs a.active { @apply border-(--p) text-ink; }
+.link-who { @apply flex cursor-pointer items-start gap-2.5 rounded-[10px] border border-line px-3 py-2.5 has-checked:border-primary has-checked:bg-primary-soft; }
+.link-who input { @apply mt-1 accent-primary; }
+.link-people { @apply mt-1 max-h-64 overflow-y-auto; }
+.link-people li { @apply flex items-center gap-2 border-t border-line py-1.5; }

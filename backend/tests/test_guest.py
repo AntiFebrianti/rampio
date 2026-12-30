@@ -189,3 +189,48 @@ def test_master_only_from_shared_logs(vAdmin, iOne, fnAdd, fnLink):  # noqa: F81
     assert [v["Near"] for v in data(vClient.post(f"{sUrl}/records/ISS", json={"values": vIssue}))["Added"] if v["Near"]] == []
     # Tim tetap melihat semuanya
     assert "Rahasia" in str(data(vAdmin.get(f"/api/projects/{iOne}/master")))
+
+
+# =========================
+# LINK UNTUK ORANG TERTENTU: satu link, hanya email di daftar yang bisa masuk
+# =========================
+def test_only_listed_emails(vAdmin, iOne, fnClient):
+    sUrl = f"/api/projects/{iOne}/links"
+    vBody = {"label": "Tim Finance", "access": "EDIT", "logs": ["ISS"], "mode": "PEOPLE",
+             "people": [{"email": " Budi@Contoh.com ", "name": "Budi (S), A"}, {"email": "budi@contoh.com"}, {"email": "siti@contoh.com"}]}
+    assert code(vAdmin.post(sUrl, json={**vBody, "people": []})) == "LINK_PEOPLE"
+    assert code(vAdmin.post(sUrl, json={**vBody, "people": [{"email": "dewi@contoh"}]})) == "EMAIL_INVALID"
+    assert code(vAdmin.post(sUrl, json={**vBody, "mode": "LAIN"})) == "INVALID_REQUEST"
+    v = data(vAdmin.post(sUrl, json=vBody))[-1]
+    assert [(x["Email"], x["Name"]) for x in v["People"]] == [("budi@contoh.com", "Budi S A"), ("siti@contoh.com", "")]
+    sBase, vGuest = f"/api/guest/{v['LinkId']}", fnClient()
+    vOpen = data(vGuest.post(f"{sBase}/open", json={"key": v["Key"]}))
+    assert vOpen["NeedEmail"] and "contoh.com" not in str(vOpen)  # daftar emailnya tidak pernah dikirim ke client
+    for sEmail in ("", "andi@contoh.com", "budi@contoh.co", "budi"):
+        assert code(vGuest.post(f"{sBase}/join", json={"key": v["Key"], "name": "Andi", "email": sEmail})) == "LINK_EMAIL"
+    vIn = vGuest.post(f"{sBase}/join", json={"key": v["Key"], "name": "Siti Aminah", "email": "SITI@contoh.com "})
+    assert "contoh.com" not in vIn.text and vGuest.get(f"{sBase}/projects/{iOne}/records/ISS").status_code == 200
+    vSiti = data(vAdmin.get(sUrl))[-1]["People"][1]
+    assert vSiti["Name"] == "Siti Aminah" and vSiti["LastUsed"]
+    # Frontend lama yang belum mengenal mode tidak boleh membuka link ini untuk semua orang
+    vOld = {s: x for s, x in vBody.items() if s not in ("mode", "people")}
+    assert data(vAdmin.put(f"{sUrl}/{v['LinkId']}", json=vOld))[-1]["Mode"] == "PEOPLE"
+    # Dihapus dari daftar: langsung keluar. Yang lain dan alamat link-nya tidak berubah
+    vNew = data(vAdmin.put(f"{sUrl}/{v['LinkId']}", json={**vBody, "people": [{"email": "budi@contoh.com"}, {"email": "rina@contoh.com"}]}))[-1]
+    assert vNew["Key"] == v["Key"] and vNew["People"][0]["Name"] == "Budi S A"
+    assert code(vGuest.get(f"{sBase}/projects/{iOne}/records/ISS")) == "GUEST_NAME"
+    assert data(vGuest.post(f"{sBase}/open", json={"key": v["Key"]}))["Name"] is None
+    # Riwayat bisa dibaca semua anggota, jadi hanya jumlahnya yang ditulis
+    sHistory = vAdmin.get(f"/api/projects/{iOne}/edits").text
+    assert "2 people (+1 -1)" in sHistory and "contoh.com" not in sHistory
+
+
+def test_open_link_becomes_listed(vAdmin, iOne, fnLink):
+    """Link lama yang diubah menjadi orang tertentu: yang sudah masuk harus mengisi emailnya dulu."""
+    v, vGuest, sUrl = fnLink(iOne, ["ISS"])
+    assert v["Mode"] == "ANYONE" and vGuest.get(f"{sUrl}/records/ISS").status_code == 200
+    vBody = {"label": "Tim Finance", "access": "EDIT", "logs": ["ISS"], "mode": "PEOPLE", "people": [{"email": "budi@contoh.com"}]}
+    vAdmin.put(f"/api/projects/{iOne}/links/{v['LinkId']}", json=vBody)
+    assert code(vGuest.get(f"{sUrl}/records/ISS")) == "GUEST_NAME"
+    vAdmin.put(f"/api/projects/{iOne}/links/{v['LinkId']}", json={**vBody, "mode": "ANYONE", "people": []})
+    assert vGuest.get(f"{sUrl}/records/ISS").status_code == 200

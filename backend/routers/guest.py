@@ -6,7 +6,7 @@ from fastapi import APIRouter, Request
 from pydantic import BaseModel, Field
 
 from core.database import get_db
-from core.guest import check_key, guest_cookie, session_name
+from core.guest import check_key, guest_cookie, session
 from core.i18n import tr
 from core.response import res
 from routers import files, logs, master, records
@@ -35,24 +35,25 @@ class KeyIn(BaseModel):
 
 class JoinIn(KeyIn):
     name: str = Field(max_length=200)
+    email: str = Field("", max_length=200)
 
 
 @router.post("/open")
 def open_link(iLink: int, vBody: KeyIn, vRequest: Request):
     """Name terisi = browser ini sudah pernah masuk lewat link ini."""
     vLink = check_key(iLink, vBody.key)
-    sName = session_name(vRequest, vLink)
+    sName, sEmail = session(vRequest, vLink) or (None, "")
     if sName:
-        svc.touch(get_db(), vLink, sName)
+        svc.touch(get_db(), vLink, sName, sEmail)
     return res(1, tr("OK"), svc.guest_res(get_db(), vLink, sName))
 
 
 @router.post("/join")
 def join_link(iLink: int, vBody: JoinIn):
     vLink = check_key(iLink, vBody.key)
-    sName = svc.join(get_db(), vLink, vBody.name)
+    sName, sEmail = svc.join(get_db(), vLink, vBody.name, vBody.email)
     vResp = res(1, tr("OK"), svc.guest_res(get_db(), vLink, sName))
-    vResp.set_cookie(**guest_cookie(vLink, sName))
+    vResp.set_cookie(**guest_cookie(vLink, sName, sEmail))
     return vResp
 
 

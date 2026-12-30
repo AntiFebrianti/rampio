@@ -13,11 +13,21 @@ from services.guest import link_service as svc
 router = APIRouter(prefix="/api/projects/{iProject}/links", tags=["links"])
 
 
+class PersonIn(BaseModel):
+    email: str = Field(max_length=200)
+    name: str = Field("", max_length=200)
+
+
 class LinkIn(BaseModel):
     label: str = Field(max_length=200)
     access: str = Field(max_length=10)
     logs: list[str] = Field(max_length=100)
     days: int | None = None
+    mode: str | None = Field(None, max_length=10)  # ANYONE | PEOPLE. Kosong = tidak diubah
+    people: list[PersonIn] = Field([], max_length=svc.nMAX_PEOPLE)
+
+    def who(self) -> tuple[str | None, list[tuple[str, str]]]:
+        return self.mode, [(v.email, v.name) for v in self.people]
 
 
 def _links(pProject: dict):
@@ -31,13 +41,13 @@ def list_links(vProject: dict = Depends(get_project_manage)):
 
 @router.post("")
 def create_link(vBody: LinkIn, vProject: dict = Depends(get_project_manage), vUser: dict = Depends(get_user)):
-    svc.create_link(get_db(), vUser, vProject, vBody.label, vBody.access, vBody.logs, vBody.days or 30)
+    svc.create_link(get_db(), vUser, vProject, vBody.label, vBody.access, vBody.logs, vBody.days or 30, vBody.who())
     return _links(vProject)
 
 
 @router.put("/{iLinkId}")
 def update_link(iLinkId: int, vBody: LinkIn, vProject: dict = Depends(get_project_manage), vUser: dict = Depends(get_user)):
-    svc.update_link(get_db(), vUser, vProject, iLinkId, vBody.label, vBody.access, vBody.logs, vBody.days)
+    svc.update_link(get_db(), vUser, vProject, iLinkId, vBody.label, vBody.access, vBody.logs, vBody.days, vBody.who())
     return _links(vProject)
 
 

@@ -9,17 +9,18 @@ from datetime import timedelta
 from core.audit import write_audit
 from core.database import sCOL_LINKS, sCOL_LOGS, sCOL_PROJECTS
 from core.errors import AppError
-from core.guest import link_key
+from core.guest import link_key, only_people, person_of
 from core.sequence import next_seq
 from core.timeutil import now_utc
 from services.auth.pic_service import team_label
+from services.auth.user_common import clean_email
 from services.project import edit_log
 from services.project.project_service import color_of
 from services.record.kinds import sRISK
 
 aDAYS = (7, 30, 90)
 nMAX_LABEL, nMAX_NAME = 35, 40  # digabung menjadi 'Budi (Tim Finance)', dan harus muat di daftar PIC (80 huruf)
-nMAX_NAMES = 50
+nMAX_NAMES, nMAX_PEOPLE = 50, 200
 
 
 def _clean(pText: str, pMax: int) -> str:
@@ -32,7 +33,9 @@ def _clean(pText: str, pMax: int) -> str:
 
 def link_res(v: dict) -> dict:
     return {"LinkId": v["ILINKID"], "Key": link_key(v), "Label": v["VLABEL"], "Access": v["VACCESS"], "Logs": v["ALOGS"], "ExpiresAt": v["DEXPIRES"],
-            "Expired": v["DEXPIRES"] <= now_utc(), "LastUsed": v.get("DLASTUSED"), "Names": v.get("ANAMES") or [], "CreatedBy": v["VCREATOR"]}
+            "Expired": v["DEXPIRES"] <= now_utc(), "LastUsed": v.get("DLASTUSED"), "Names": v.get("ANAMES") or [], "CreatedBy": v["VCREATOR"],
+            "Mode": "PEOPLE" if only_people(v) else "ANYONE",
+            "People": [{"Email": x["VEMAIL"], "Name": x["VNAME"], "LastUsed": x.get("DLASTUSED")} for x in v.get("APEOPLE") or []]}
 
 
 def list_links(pDb, pProject: dict) -> list[dict]:
@@ -54,13 +57,37 @@ def _values(pDb, pProject: dict, pLabel: str, pAccess: str, pLogs: list[str], pD
     return {"VLABEL": sLabel, "VACCESS": pAccess, "ALOGS": aLogs, "DUPDATED": dNow, **({"DEXPIRES": dNow + timedelta(days=pDays)} if pDays else {})}
 
 
+def _people(pWho: tuple[str | None, list[tuple[str, str]]], pLink: dict | None = None) -> dict:
+    """Siapa yang boleh masuk. Orang yang sudah ada di daftar tetap menyimpan nama dan waktu terakhirnya."""
+    sMode, aWho = pWho
+    if sMode is None:
+        return {} if pLink else {"VMODE": "ANYONE", "APEOPLE": []}
+    if sMode == "ANYONE":
+        return {"VMODE": sMode, "APEOPLE": []}
+    vPeople = {}
+    for sEmail, sName in aWho:
+        sEmail = clean_email(sEmail)
+        sName = " ".join(re.sub(r"[(),\x00-\x1f]", " ", sName).split())[:nMAX_NAME]
+        vPeople.setdefault(sEmail, (pLink and person_of(pLink, sEmail)) or {"VEMAIL": sEmail, "VNAME": sName, "DLASTUSED": None})
+    if sMode != "PEOPLE" or not vPeople:
+        raise AppError(422, "INVALID_REQUEST" if sMode != "PEOPLE" else "LINK_PEOPLE")
+    return {"VMODE": sMode, "APEOPLE": list(vPeople.values())}
+
+
 def _note(pDb, pUser: dict, pProject: dict, pAction: str, pLinkId: int, pOld: str, pNew: str) -> None:
     edit_log.write_edit(pDb, pProject["IPROJID"], pUser, pProject["VPROJCD"], "Client Link", pOld, pNew)
     write_audit(pDb, pUser["IUSERID"], pAction, "LINK", pLinkId)
 
 
 def _text(v: dict) -> str:
-    return f"{v['VLABEL']}: {v['VACCESS']}, {', '.join(v['ALOGS'])}, until {v['DEXPIRES']:%Y-%m-%d}"
+    # Emailnya tidak ditulis, karena riwayat bisa dibaca semua anggota project
+    sWho = f"{len(v['APEOPLE'])} people" if only_people(v) else "anyone with the link"
+    return f"{v['VLABEL']}: {v['VACCESS']}, {', '.join(v['ALOGS'])}, until {v['DEXPIRES']:%Y-%m-%d}, {sWho}"
+
+
+def _changes(pOld: dict, pNew: dict) -> str:
+    aOld, aNew = ({x["VEMAIL"] for x in v.get("APEOPLE") or []} for v in (pOld, pNew))
+    return f" (+{len(aNew - aOld)} -{len(aOld - aNew)})" if only_people(pOld) and only_people(pNew) and aOld != aNew else ""
 
 
 def find_link(pDb, pProject: dict, pLinkId: int) -> dict:
@@ -70,21 +97,22 @@ def find_link(pDb, pProject: dict, pLinkId: int) -> dict:
     return vLink
 
 
-def create_link(pDb, pUser: dict, pProject: dict, pLabel: str, pAccess: str, pLogs: list[str], pDays: int) -> None:
-    vValues, dNow = _values(pDb, pProject, pLabel, pAccess, pLogs, pDays), now_utc()
+def create_link(pDb, pUser: dict, pProject: dict, pLabel: str, pAccess: str, pLogs: list[str], pDays: int, pWho: tuple = (None, [])) -> None:
+    vValues, dNow = {**_values(pDb, pProject, pLabel, pAccess, pLogs, pDays), **_people(pWho)}, now_utc()
     vLink = {"ILINKID": next_seq(pDb, "SE_MSTLINKS"), "IPROJID": pProject["IPROJID"], **vValues, "VNONCE": secrets.token_urlsafe(12), "ANAMES": [],
              "BACTIVE": "Y", "ICREATOR": pUser["IUSERID"], "VCREATOR": pUser["VDISPNAME"], "DCREATED": dNow}
     pDb[sCOL_LINKS].insert_one(vLink)
     _note(pDb, pUser, pProject, "LINK_CREATED", vLink["ILINKID"], "", _text(vLink))
 
 
-def update_link(pDb, pUser: dict, pProject: dict, pLinkId: int, pLabel: str, pAccess: str, pLogs: list[str], pDays: int | None) -> None:
+def update_link(pDb, pUser: dict, pProject: dict, pLinkId: int, pLabel: str, pAccess: str, pLogs: list[str], pDays: int | None, pWho: tuple = (None, [])) -> None:
     """pDays kosong = masa berlakunya tidak diubah. Alamat link tetap sama."""
     vLink = find_link(pDb, pProject, pLinkId)
-    vNew = _values(pDb, pProject, pLabel, pAccess, pLogs, pDays, pLinkId)
+    vNew = {**_values(pDb, pProject, pLabel, pAccess, pLogs, pDays, pLinkId), **_people(pWho, vLink)}
+    sOld, sNew = _text(vLink), _text({**vLink, **vNew}) + _changes(vLink, {**vLink, **vNew})
     pDb[sCOL_LINKS].update_one({"ILINKID": pLinkId}, {"$set": vNew})
-    if _text(vLink) != _text({**vLink, **vNew}):
-        _note(pDb, pUser, pProject, "LINK_CHANGED", pLinkId, _text(vLink), _text({**vLink, **vNew}))
+    if sOld != sNew:
+        _note(pDb, pUser, pProject, "LINK_CHANGED", pLinkId, sOld, sNew)
 
 
 def renew_link(pDb, pUser: dict, pProject: dict, pLinkId: int) -> None:
@@ -106,19 +134,24 @@ def close_link(pDb, pUser: dict, pProject: dict, pLinkId: int) -> None:
 def guest_res(pDb, pLink: dict, pName: str | None) -> dict:
     """Sebelum mengetik nama, yang terlihat hanya nama project dan label link."""
     vProject = pDb[sCOL_PROJECTS].find_one({"IPROJID": pLink["IPROJID"]})
-    vOut = {"Project": vProject["VPROJNM"], "Label": pLink["VLABEL"], "Name": pName}
+    vOut = {"Project": vProject["VPROJNM"], "Label": pLink["VLABEL"], "Name": pName, "NeedEmail": only_people(pLink)}
     return vOut if not pName else {**vOut, "ProjectId": pLink["IPROJID"], "Code": vProject["VPROJCD"], "Color": color_of(vProject), "Access": pLink["VACCESS"]}
 
 
-def touch(pDb, pLink: dict, pName: str) -> None:
+def touch(pDb, pLink: dict, pName: str, pEmail: str = "") -> None:
     vSet = {"$set": {"DLASTUSED": now_utc()}}
     if pName not in (pLink.get("ANAMES") or []) and len(pLink.get("ANAMES") or []) < nMAX_NAMES:
         vSet["$addToSet"] = {"ANAMES": pName}
     pDb[sCOL_LINKS].update_one({"ILINKID": pLink["ILINKID"]}, vSet)
+    if only_people(pLink):
+        pDb[sCOL_LINKS].update_one({"ILINKID": pLink["ILINKID"], "APEOPLE.VEMAIL": pEmail}, {"$set": {"APEOPLE.$.DLASTUSED": now_utc(), "APEOPLE.$.VNAME": pName}})
 
 
-def join(pDb, pLink: dict, pName: str) -> str:
-    sName = _clean(pName, nMAX_NAME)
-    touch(pDb, pLink, sName)
-    write_audit(pDb, None, "LINK_JOINED", "LINK", pLink["ILINKID"], {"Name": sName})
-    return sName
+def join(pDb, pLink: dict, pName: str, pEmail: str) -> tuple[str, str]:
+    """Email hanya dicocokkan dengan daftar, tidak dibuktikan. Ini keputusan pemilik: tanpa PIN atau kode."""
+    sName, sEmail = _clean(pName, nMAX_NAME), pEmail.strip().lower() if only_people(pLink) else ""
+    if only_people(pLink) and not person_of(pLink, sEmail):
+        raise AppError(403, "LINK_EMAIL")
+    touch(pDb, pLink, sName, sEmail)
+    write_audit(pDb, None, "LINK_JOINED", "LINK", pLink["ILINKID"], {"Name": sName, **({"Email": sEmail} if sEmail else {})})
+    return sName, sEmail

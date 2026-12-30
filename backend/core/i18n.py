@@ -142,6 +142,8 @@ vTEXT = {
     "RESET_INVALID": ("Link reset ini sudah dipakai atau kedaluwarsa. Minta link baru ke Admin.", "This reset link was already used or has expired. Ask an Admin for a new one."),
     "RESET_NOT_ACTIVE": ("Link reset hanya untuk user lain yang aktif. Password sendiri diganti lewat ikon pengaturan.", "Reset links are only for other active users. Change your own password from the settings icon."),
     "ALIAS_LONG": ("Paling panjang {n} huruf", "At most {n} characters"),
+    "LINK_PEOPLE": ("Isi minimal satu email", "Enter at least one email"),
+    "LINK_EMAIL": ("Email ini tidak ada di daftar. Periksa penulisannya, atau hubungi tim yang mengirim link.", "This email is not on the list. Check the spelling, or contact the team that sent the link."),
     "LINK_TEXT": ("Isi 2 sampai {n} huruf", "Enter 2 to {n} characters"),
     "LINK_LOGS": ("Pilih minimal satu log", "Choose at least one log"),
     "GUEST_NAME": ("Isi nama Anda dulu", "Enter your name first"),

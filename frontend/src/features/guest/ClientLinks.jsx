@@ -60,6 +60,7 @@ export default function ClientLinks({ vProject, aLogs }) {
           <div className="min-w-0 flex-1 basis-60">
             <b className="break-words">{v.Label}</b>{' '}
             <span className={`chip chip-${v.Access === 'EDIT' ? 'blue' : 'gray'}`}>{v.Access === 'EDIT' ? 'Edit' : 'View'}</span>{' '}
+            <span className={`chip chip-${v.Mode === 'PEOPLE' ? 'green' : 'orange'}`}>{v.Mode === 'PEOPLE' ? t('linkPeople', { n: v.People.length }) : t('linkWhoANYONE')}</span>{' '}
             {v.Expired && <span className="chip chip-red">{t('linkExpired')}</span>}
             <p className="text-muted">
               {v.Logs.map((s) => aLogs.find((x) => x.Code === s)?.Name ?? s).join(', ')} · {t(v.Expired ? 'linkEnded' : 'linkUntil', { date: formatDate(v.ExpiresAt) })}

@@ -47,21 +47,33 @@ def _secret() -> str:
     return get_settings().JWT_SECRET_KEY + "|guest"
 
 
-def guest_cookie(pLink: dict, pName: str) -> dict:
+def person_of(pLink: dict, pEmail: str) -> dict | None:
+    """Orang di daftar link ini. Hanya dipakai untuk link orang tertentu (VMODE PEOPLE)."""
+    return next((v for v in pLink.get("APEOPLE") or [] if v["VEMAIL"] == pEmail), None)
+
+
+def only_people(pLink: dict) -> bool:
+    return pLink.get("VMODE") == "PEOPLE"  # link lama tidak punya VMODE: siapa saja yang punya link
+
+
+def guest_cookie(pLink: dict, pName: str, pEmail: str = "") -> dict:
     """Berlaku hanya untuk alamat link ini, jadi beberapa link bisa dibuka di satu browser."""
     dNow = now_utc()
-    sToken = jwt.encode({"lnk": pLink["ILINKID"], "ver": pLink["VNONCE"], "nam": pName, "exp": int((dNow + timedelta(days=nSESSION_DAYS)).timestamp())},
+    sToken = jwt.encode({"lnk": pLink["ILINKID"], "ver": pLink["VNONCE"], "nam": pName, "eml": pEmail, "exp": int((dNow + timedelta(days=nSESSION_DAYS)).timestamp())},
                         _secret(), algorithm="HS256")
     return {"key": sCOOKIE_GUEST, "value": sToken, "httponly": True, "secure": get_settings().APP_ENV == "production", "samesite": "lax",
             "path": f"{sPREFIX}{pLink['ILINKID']}", "max_age": nSESSION_DAYS * 86400}
 
 
-def session_name(pRequest: Request, pLink: dict) -> str | None:
+def session(pRequest: Request, pLink: dict) -> tuple[str, str] | None:
+    """Hasil: (nama, email). Orang yang dihapus dari daftar langsung keluar, walaupun sesinya masih berlaku."""
     try:
         v = jwt.decode(pRequest.cookies.get(sCOOKIE_GUEST, ""), _secret(), algorithms=["HS256"], options={"require": ["exp", "lnk", "ver", "nam"]})
     except jwt.InvalidTokenError:
         return None
-    return v["nam"] if v["lnk"] == pLink["ILINKID"] and v["ver"] == pLink["VNONCE"] else None
+    if v["lnk"] != pLink["ILINKID"] or v["ver"] != pLink["VNONCE"] or (only_people(pLink) and not person_of(pLink, v.get("eml", ""))):
+        return None
+    return v["nam"], v.get("eml", "")
 
 
 def is_guest_path(pRequest: Request) -> bool:
@@ -71,9 +83,10 @@ def is_guest_path(pRequest: Request) -> bool:
 def guest_user(pRequest: Request) -> dict:
     """Bentuknya sama dengan user biasa. ID-nya minus nomor link, jadi tidak pernah sama dengan akun mana pun."""
     vLink = live_link(int(pRequest.path_params["iLink"]))
-    sName = session_name(pRequest, vLink)
-    if not sName:
+    vSession = session(pRequest, vLink)
+    if not vSession:
         raise AppError(401, "GUEST_NAME")
+    sName = vSession[0]
     return {"IUSERID": -vLink["ILINKID"], "VROLE": "GUEST", "VDISPNAME": f"{sName} ({vLink['VLABEL']})", "sGuest": sName, "vLink": vLink}
 
 
