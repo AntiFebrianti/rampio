@@ -9,6 +9,7 @@ from core.database import get_db
 from core.i18n import tr
 from core.once import claim
 from core.response import res
+from services.backup import backup_service
 from services.notify import notify_service
 from services.plan.plan_daily import record_all
 from services.project import project_request
@@ -21,7 +22,8 @@ router = APIRouter(prefix="/api/cron", tags=["cron"])
 @router.get("/trash")
 def empty_trash():
     if claim(get_db(), "TRASH"):
-        purge_expired(get_db(), 40)
+        backup_service.run_due(get_db(), 25)  # sejam setelah /daily: melanjutkan yang belum sempat atau gagal
+        purge_expired(get_db(), 25)
     return res(1, tr("OK"))
 
 
@@ -33,4 +35,5 @@ def record_day():
         notify_service.daily(vDb)
         project_request.purge(vDb)
         usage_service.warn(vDb)
+        backup_service.run_due(vDb, 40)
     return res(1, tr("OK"))

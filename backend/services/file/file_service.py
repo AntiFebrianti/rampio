@@ -1,18 +1,18 @@
 # =========================
 # GAMBAR BUKTI. Keterangannya di TXNFILES. Gambar kecilnya selalu di TXNBLOBS supaya daftar cepat tampil.
-# Gambar aslinya di Cloudinary bila sudah disambungkan (VCLOUDID terisi), atau di TXNBLOBS.
+# Gambar aslinya di tempat yang diatur core/images.py (VCLOUDID terisi), atau di TXNBLOBS.
 # Di mana pun tempatnya, gambar selalu dibuka lewat website, jadi aksesnya diperiksa.
 # =========================
 from bson import Binary
 
-from core import cloud
+from core import images
 from core.audit import write_audit
 from core.database import sCOL_BLOBS, sCOL_FILES, sCOL_ISSUES, sCOL_LOGS, sCOL_PROJECTS, sCOL_SCENARIOS
 from core.errors import AppError
 from core.guest import owns
 from core.parallel import together
 from core.sequence import next_seq
-from core.settings import get_settings, sNAME
+from core.settings import get_settings
 from core.timeutil import now_utc
 from services.file.image_type import image_type
 from services.guest.guest_rules import check_quota
@@ -46,7 +46,7 @@ def usage(pDb, pProject: dict) -> dict:
     """Pemakaian ruang di database. Batasnya untuk semua project, karena database-nya satu."""
     vSum = {v["_id"]: v["N"] for v in pDb[sCOL_FILES].aggregate([{"$group": {"_id": "$IPROJID", "N": {"$sum": "$IDBSIZE"}}}])}
     return {"Project": vSum.get(pProject["IPROJID"], 0), "Total": sum(vSum.values()), "Max": get_settings().FILES_MAX_MB * 1024 * 1024,
-            "Cloud": cloud.is_on()}
+            "Cloud": images.is_on()}
 
 
 def _count(pDb, pProject: dict, pKind: Kind, pRowId: int) -> None:
@@ -60,13 +60,13 @@ def _log_name(pDb, pProjectId: int, pLogCode: str) -> str:
     return pDb[sCOL_LOGS].find_one({"IPROJID": pProjectId, "VLOGCD": pLogCode})["VLOGNM"]
 
 
-def _to_cloud(pProject: str, pLog: str, pCode: str, pGroup: str, pFileId: int, pImage: bytes) -> str:
-    """Folder: nama aplikasi / nama project / nama log. Nama gambar diawali ID data, jadi mudah dicari."""
-    return cloud.upload(f"{pCode} {vLABELS[pGroup]} {pFileId}", [sNAME, pProject, pLog], pImage)
+def _to_cloud(pProject: dict, pLog: str, pCode: str, pGroup: str, pFileId: int, pImage: bytes) -> str:
+    """Nama gambar diawali ID data, jadi mudah dicari."""
+    return images.upload(f"{pCode} {vLABELS[pGroup]} {pFileId}", images.folders(pProject, pLog), pImage, image_type(pImage) or "image/webp")
 
 
 def move_to_cloud(pDb) -> tuple[int, int]:
-    """Memindahkan gambar yang masih di database. Isi di database baru dihapus setelah salinannya ada di Cloudinary."""
+    """Memindahkan gambar yang masih di database. Isi di database baru dihapus setelah salinannya ada di tempat baru."""
     nMoved = nFailed = 0
     for v in list(pDb[sCOL_FILES].find({"VCLOUDID": {"$in": [None, ""]}})):
         vBlob = pDb[sCOL_BLOBS].find_one({"IFILEID": v["IFILEID"]}) or {}
@@ -75,8 +75,8 @@ def move_to_cloud(pDb) -> tuple[int, int]:
             nFailed += 1
             continue
         try:
-            sProject = pDb[sCOL_PROJECTS].find_one({"IPROJID": v["IPROJID"]})["VPROJNM"]
-            sRef = _to_cloud(sProject, _log_name(pDb, v["IPROJID"], v["VKIND"]), sCode, v["VGROUP"], v["IFILEID"], bytes(vBlob["BDATA"]))
+            vProject = pDb[sCOL_PROJECTS].find_one({"IPROJID": v["IPROJID"]})
+            sRef = _to_cloud(vProject, _log_name(pDb, v["IPROJID"], v["VKIND"]), sCode, v["VGROUP"], v["IFILEID"], bytes(vBlob["BDATA"]))
         except AppError:
             nFailed += 1
             continue
@@ -127,7 +127,7 @@ def purge(pDb, pUser: dict, pProject: dict, pIds: list[int]) -> dict:
     vKinds = {s: kind_of(find_log(pDb, pProject["IPROJID"], s)) for s in {v["VKIND"] for v in aFiles}}
     for v in aFiles:
         if v.get("VCLOUDID"):
-            cloud.delete(v["VCLOUDID"])
+            images.delete(v["VCLOUDID"])
         pDb[sCOL_FILES].delete_one({"IFILEID": v["IFILEID"]})
         pDb[sCOL_BLOBS].delete_one({"IFILEID": v["IFILEID"]})
         _count(pDb, pProject, vKinds[v["VKIND"]], v["IROWID"])
@@ -146,7 +146,7 @@ def add_file(pDb, pUser: dict, pProject: dict, pKind: Kind, pRowId: int, pGroup:
         raise AppError(422, "FILE_TYPE")
     if len(aImage) > nMAX_BYTES or nThumb > nMAX_THUMB:
         raise AppError(422, "FILE_BIG", n=nMAX_BYTES // 1024 // 1024)
-    bCloud = cloud.is_on()
+    bCloud = images.is_on()
     nHave, _, vUsage, iFile, sLog = together(
         lambda: pDb[sCOL_FILES].count_documents(_where(pProject, pKind, pRowId)), lambda: check_quota(pDb, pUser, sCOL_FILES),
         lambda: usage(pDb, pProject), lambda: next_seq(pDb, "SE_TXNFILES"),
@@ -161,7 +161,7 @@ def add_file(pDb, pUser: dict, pProject: dict, pKind: Kind, pRowId: int, pGroup:
     sCloud, vBlob = "", {"IFILEID": iFile, "BTHUMB": Binary(aThumb)}
     if bCloud:  # gambar kecilnya disimpan selagi gambar aslinya dikirim
         try:
-            sCloud, _ = together(lambda: _to_cloud(pProject["VPROJNM"], sLog, vRow[pKind.sCodeDb], pGroup, iFile, aImage),
+            sCloud, _ = together(lambda: _to_cloud(pProject, sLog, vRow[pKind.sCodeDb], pGroup, iFile, aImage),
                                  lambda: pDb[sCOL_BLOBS].insert_one(vBlob))
         except Exception:
             pDb[sCOL_BLOBS].delete_one({"IFILEID": iFile})
@@ -189,10 +189,12 @@ def _find(pDb, pProject: dict, pKind: Kind, pFileId: int) -> dict:
 def read_file(pDb, pProject: dict, pKind: Kind, pFileId: int, pThumb: bool) -> tuple[bytes, str]:
     vFile = _find(pDb, pProject, pKind, pFileId)
     if vFile.get("VCLOUDID") and not pThumb:
-        aData = cloud.download(vFile["VCLOUDID"])
+        aData = images.download(vFile["VCLOUDID"])
     else:
         sField = "BTHUMB" if pThumb else "BDATA"
         aData = (pDb[sCOL_BLOBS].find_one({"IFILEID": pFileId}, {sField: 1}) or {}).get(sField)
+        if pThumb and not aData and vFile.get("VCLOUDID"):  # gambar kecil tidak ikut backup; setelah database dibangun ulang dipakai aslinya
+            aData = images.download(vFile["VCLOUDID"])
     if not aData or not image_type(aData := bytes(aData)):  # hilang, atau isinya bukan gambar lagi
         raise AppError(404, "FILE_MISSING")
     return aData, image_type(aData)
@@ -205,7 +207,7 @@ def delete_file(pDb, pUser: dict, pProject: dict, pKind: Kind, pFileId: int) -> 
         raise AppError(403, "FILE_DELETE")
     vRow = find_row(pDb, pProject, pKind, vFile["IROWID"])
     if vFile.get("VCLOUDID"):
-        cloud.delete(vFile["VCLOUDID"])
+        images.delete(vFile["VCLOUDID"])
     pDb[sCOL_FILES].delete_one({"IFILEID": pFileId})
     pDb[sCOL_BLOBS].delete_one({"IFILEID": pFileId})
     _count(pDb, pProject, pKind, vFile["IROWID"])
@@ -218,7 +220,7 @@ def drop_files(pDb, pProjectId: int, pKind: str, pRowIds: list[int]) -> None:
     aFiles = list(pDb[sCOL_FILES].find({"IPROJID": pProjectId, "VKIND": pKind, "IROWID": {"$in": pRowIds}}))
     aIds = [v["IFILEID"] for v in aFiles]
     for v in aFiles:
-        if v.get("VCLOUDID") and cloud.is_on():
-            cloud.delete(v["VCLOUDID"])
+        if v.get("VCLOUDID"):
+            images.delete(v["VCLOUDID"])
     for sCol in (sCOL_FILES, sCOL_BLOBS):
         pDb[sCol].delete_many({"IFILEID": {"$in": aIds}})

@@ -7,6 +7,7 @@ import { useAuth } from '../../shared/AuthContext.jsx'
 import Icon from '../../shared/Icon.jsx'
 import { usePrefs } from '../../shared/PrefsContext.jsx'
 import { readSticky, writeSticky } from '../../shared/sticky.js'
+import BackupPanel from '../backup/BackupPanel.jsx'
 import PictureBackup from '../files/PictureBackup.jsx'
 import ClientLinks from '../guest/ClientLinks.jsx'
 import ReportSettings from '../report/ReportSettings.jsx'
@@ -29,6 +30,7 @@ const vTABS = {
   appearance: { sName: 'Appearance', sIcon: 'palette', View: ({ vProject }) => <ProjectColor key={vProject.Color} vProject={vProject} /> },
   report: { sName: 'Report', sIcon: 'report', View: ReportSettings },
   links: { sName: 'Client links', sIcon: 'link', View: ClientLinks },
+  backups: { sName: 'Backup', sIcon: 'layers', View: BackupPanel },
   backup: { sName: 'Picture backup', sIcon: 'image', View: PictureBackup },
 }
 

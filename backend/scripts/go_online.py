@@ -129,7 +129,8 @@ def write_env() -> bool:
     vCfg = get_settings()
     vFILE.write_text("\n".join([
         "APP_ENV=production", f"MONGODB_URI={vCfg.MONGODB_URI}", f"MONGODB_DB={sONLINE}", f"JWT_SECRET_KEY={secrets.token_urlsafe(64)}",
-        f"FRONTEND_ORIGIN={sWEB}", f"FILES_MAX_MB={vCfg.FILES_MAX_MB}", f"CLOUDINARY_URL={vCfg.CLOUDINARY_URL}", ""]), encoding="utf-8")
+        f"FRONTEND_ORIGIN={sWEB}", f"FILES_MAX_MB={vCfg.FILES_MAX_MB}", f"CLOUDINARY_URL={vCfg.CLOUDINARY_URL}",
+        *(f"{s}={v}" for s in ("IMAGE_STORE", "IMAGE_STORE_URL", "BACKUP_STORE_URL", "BACKUP_KEY") if (v := getattr(vCfg, s))), ""]), encoding="utf-8")
     return True
 
 

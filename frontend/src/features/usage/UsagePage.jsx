@@ -109,7 +109,7 @@ export default function UsagePage() {
             <Card sTitle="MongoDB" sHint={t('usMongoHint')} vPart={vMongo} sOff={t('usMongoOff')}
               sUsed={vMongo.State === 'ON' && t('usOf', { a: formatSize(vMongo.Used), b: formatSize(vMongo.Max) })} sFree={vMongo.State === 'ON' && t('usFree', { n: formatSize(Math.max(0, vMongo.Max - vMongo.Used)) })}
               aRows={(vMongo.Parts ?? []).map((v) => ({ sName: partName(v), sValue: formatSize(v.Size) }))} />
-            <Card sTitle="Cloudinary" sHint={t('usCloudHint')} vPart={vCloud} sOff={t(vCloud.State === 'NONE' ? 'usCloudNone' : 'usCloudOff')}
+            <Card sTitle="Cloudinary" sHint={t('usCloudHint')} vPart={vCloud} sOff={t({ NONE: 'usCloudNone', S3: 'usCloudS3' }[vCloud.State] ?? 'usCloudOff')}
               sUsed={vCloud.State === 'ON' && t('usOf', { a: credits(vCloud.Used), b: t('usCredits', { n: credits(vCloud.Max) }) })} sFree={vCloud.State === 'ON' && t('usFree', { n: t('usCredits', { n: credits(Math.max(0, vCloud.Max - vCloud.Used)) }) })}
               aRows={(vCloud.Parts ?? []).map((v) => ({ sName: partName(v), sValue: `${v.Key === 'TRANSFORM' ? v.Count.toLocaleString('id-ID') : formatSize(v.Size)} · ${t('usCredits', { n: credits(v.Credits) })}` }))}>
               <p className="field-hint">{t('usCreditHint', { n: (vCloud.Resources ?? 0).toLocaleString('id-ID') })}</p>

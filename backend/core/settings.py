@@ -1,6 +1,7 @@
 # =========================
 # SETTINGS (dibaca dari .env di laptop / Environment Variables di Vercel)
 # =========================
+import base64
 import os
 import sys
 from functools import lru_cache
@@ -24,6 +25,10 @@ class Settings(BaseSettings):
     FRONTEND_ORIGIN: str = "http://localhost:5200"
     FILES_MAX_MB: int = 300  # batas semua gambar bukti. Atlas gratis hanya 512 MB untuk seluruh isi database
     CLOUDINARY_URL: str = ""  # gambar bukti, diisi oleh: python -m scripts.connect_cloud. Kosong = gambar disimpan di database
+    IMAGE_STORE_URL: str = ""  # pilihan lain untuk gambar: s3://KEY_ID:SECRET@endpoint/bucket, diisi oleh: python -m scripts.connect_storage
+    IMAGE_STORE: str = ""  # kosong = otomatis. S3, CLOUDINARY, atau MONGODB untuk memaksa (lihat core/images.py)
+    BACKUP_STORE_URL: str = ""  # backup otomatis, bentuknya sama. Kosong = halaman Backup belum aktif
+    BACKUP_KEY: str = ""  # pengunci isi backup, 32 byte base64. Hilang = backup lama tidak bisa dibuka lagi
     BACKUP_DIR: str = ""  # folder cadangan di laptop, diisi oleh: python -m scripts.backup
     APP_TIMEZONE: str = "Asia/Jakarta"
 
@@ -48,6 +53,24 @@ class Settings(BaseSettings):
             raise ValueError(f"MONGODB_DB must be one of {aALLOWED_DB}")
         return pValue
 
+    @field_validator("IMAGE_STORE")
+    @classmethod
+    def _check_store(cls, pValue: str) -> str:
+        if pValue not in ("", "S3", "CLOUDINARY", "MONGODB"):
+            raise ValueError("IMAGE_STORE must be empty, S3, CLOUDINARY or MONGODB")
+        return pValue
+
+    @field_validator("BACKUP_KEY")
+    @classmethod
+    def _check_backup_key(cls, pValue: str) -> str:
+        try:
+            bGood = not pValue or len(base64.b64decode(pValue, validate=True)) == 32
+        except ValueError:
+            bGood = False
+        if not bGood:
+            raise ValueError("BACKUP_KEY must be 32 bytes in base64")
+        return pValue
+
     @field_validator("JWT_SECRET_KEY")
     @classmethod
     def _check_secret(cls, pValue: str) -> str:
@@ -59,6 +82,11 @@ class Settings(BaseSettings):
 @lru_cache
 def get_settings() -> Settings:
     return Settings()
+
+
+def place(pDbName: str = "") -> str:
+    """Nama folder di tempat penyimpanan, supaya isi laptop dan online tidak bercampur."""
+    return "Online" if (pDbName or get_settings().MONGODB_DB) == "DBMYDFM" else "Laptop"
 
 
 def pick_database() -> None:

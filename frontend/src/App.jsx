@@ -4,6 +4,7 @@ import { lazy, Suspense } from 'react'
 // Kode project ada di alamat (/p/MYF), jadi tiap tab browser jelas sedang bekerja di project mana.
 // =========================
 import { Navigate, Route, Routes } from 'react-router-dom'
+import BackupsPage from './features/backup/BackupsPage.jsx'
 import RegisterPage from './features/auth/RegisterPage.jsx'
 import ResetPage from './features/auth/ResetPage.jsx'
 import GuestLayout, { GuestHome } from './features/guest/GuestLayout.jsx'
@@ -53,6 +54,7 @@ export default function App() {
             <Route path="/notifications" element={<NotifyPage />} />
             <Route element={<RequireAdmin />}>
               <Route path="/users" element={<UsersPage />} />
+              <Route path="/backups" element={<BackupsPage />} />
               <Route path="/usage" element={<UsagePage />} />
             </Route>
           </Route>

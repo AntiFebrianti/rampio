@@ -34,6 +34,7 @@ export default function AppLayout() {
             Projects
           </NavLink>
           {bAdmin && <NavLink to="/users">Users</NavLink>}
+          {bAdmin && !bMobile && <NavLink to="/backups">Backup</NavLink>}
           {bAdmin && !bMobile && <NavLink to="/usage">Usage</NavLink>}
         </nav>
         <div className="navbar-side">
@@ -52,7 +53,7 @@ export default function AppLayout() {
             aItems={[
               { sIcon: 'user-check', sText: t('profile'), onClick: () => setAccount('PROFILE') },
               { sIcon: 'lock', sText: t('changePassword'), onClick: () => setAccount('PASSWORD') },
-              ...(bAdmin && bMobile ? [{ sIcon: 'disk', sText: 'Usage', onClick: () => navigate('/usage') }] : []), // di HP navbar tidak cukup lebar
+              ...(bAdmin && bMobile ? [{ sIcon: 'layers', sText: 'Backup', onClick: () => navigate('/backups') }, { sIcon: 'disk', sText: 'Usage', onClick: () => navigate('/usage') }] : []), // di HP navbar tidak cukup lebar
               { sIcon: 'logout', sText: t('signOut'), onClick: () => logout().catch(() => {}) },
             ]}
           />

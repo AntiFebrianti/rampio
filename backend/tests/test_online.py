@@ -121,8 +121,8 @@ def test_reset(vDb, vAdmin, fnProject, fnAdd, monkeypatch, tmp_path, capsys):  #
     vDb["MYDFMESH_TXNBLOBS"].delete_one({"IFILEID": 1})
     vDb["MYDFMESH_TXNFILES"].delete_one({"IFILEID": 1})  # gambar 1 kini hanya ada di online
     aCloud = []
-    monkeypatch.setattr(reset_data.cloud, "delete", aCloud.append)
-    monkeypatch.setattr(reset_data.cloud, "is_on", lambda: True)
+    monkeypatch.setattr(reset_data.images, "delete", aCloud.append)
+    monkeypatch.setattr(reset_data.images, "is_on", lambda: True)
     monkeypatch.setattr(reset_data, "pick_database", lambda: None)
     monkeypatch.setattr(get_settings(), "BACKUP_DIR", str(tmp_path))
     sDb, vSafe = go_online.sONLINE, tmp_path / "Sebelum reset"

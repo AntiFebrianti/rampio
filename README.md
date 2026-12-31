@@ -44,7 +44,7 @@ Buka http://localhost:5200
 
 ## Cloudinary untuk gambar bukti
 
-Tanpa langkah ini, gambar disimpan di database (batas 300 MB). Setelah disambungkan, susunannya: `Rampio / nama project / nama log / gambar`.
+Tanpa langkah ini, gambar disimpan di database (batas 300 MB). Setelah disambungkan, susunannya: `Rampio / Online atau Laptop / KODE - nama project / nama log / gambar`.
 
 1. Buka https://console.cloudinary.com, lalu **Settings > API Keys**.
 2. Salin baris **API environment variable** (`CLOUDINARY_URL=cloudinary://...`) dengan API secret yang sudah ditampilkan.
@@ -61,6 +61,17 @@ Di Vercel, salin baris `CLOUDINARY_URL` dari `.env` ke Environment Variables.
 - Gambar diunggah sebagai *authenticated*: link tanpa tanda tangan ditolak, dan website selalu memeriksa hak akses sebelum menampilkannya.
 - Jangan menghapus atau mengganti nama gambar langsung di Cloudinary, karena di website akan tampil sebagai tidak ditemukan.
 - Cadangan: **Properties > Picture backup > Unduh ZIP** (Admin dan Manage).
+- Mengganti akun Cloudinary: jalankan lagi `scripts.connect_cloud` dengan kunci baru, ganti juga di Vercel, lalu `scripts.move_pictures` dan tempel kunci akun lama. Akun lama jangan ditutup sebelum gambarnya diperiksa.
+
+### Tempat lain untuk gambar
+
+| Tempat | Pengaturan |
+|---|---|
+| Cloudinary | `CLOUDINARY_URL` |
+| Backblaze B2, AWS S3, Cloudflare R2 | `IMAGE_STORE_URL`, lewat `scripts.connect_storage` pilihan 2 |
+| MongoDB | kosongkan keduanya. Hanya untuk gambar sedikit |
+
+`IMAGE_STORE` (`S3`, `CLOUDINARY`, `MONGODB`) memaksa salah satu bila keduanya terisi. Setiap gambar mencatat tempatnya sendiri, jadi gambar lama tetap terbuka selama kunci lamanya masih ada. Memindahkannya: `scripts.move_pictures`.
 
 ## Online (Vercel)
 
@@ -160,9 +171,24 @@ Lonceng di sebelah tombol tema. Satu baris per penerima di `MYDFMESH_TXNNOTIFS`,
 - **Usage** (Admin): MongoDB dari 512 MB (semua database di cluster) dan Cloudinary dari kredit bulanannya. Hijau di bawah 60%, kuning 60%, merah 80%. Pemakaian Vercel dilihat di vercel.com.
 - **History > Hapus riwayat lama** (Admin): semua riwayat sebelum satu tanggal. Penghapusannya sendiri tetap tercatat.
 
-## Cadangan database
+## Backup otomatis dan restore
 
-Atlas gratis tidak punya cadangan otomatis. Dari folder backend, di laptop:
+Tiap project di-backup setiap malam oleh Vercel ke Backblaze B2 (atau AWS S3, Cloudflare R2), terkunci dengan `BACKUP_KEY`.
+
+1. Buat bucket **private** khusus Rampio, dan Application Key dengan hak **Read and Write** hanya untuk bucket itu.
+2. Dari folder backend: `.venv\Scripts\python -m scripts.connect_storage`, pilih 1.
+3. Salin `BACKUP_STORE_URL` dan `BACKUP_KEY` dari `backend\.env.vercel` ke Environment Variables rampio-api, lalu Redeploy.
+
+- **Simpan `BACKUP_KEY` di pengelola password.** Tanpa kunci itu tidak ada backup yang bisa dibuka.
+- Disimpan 30 hari, dan tiga yang terbaru tidak pernah dihapus otomatis. Project yang dihapus permanen ikut membuang semua backup-nya.
+- Membuat: **Properties > Backup** (Admin dan Manage), atau menu **Backup** untuk semua project (Admin). Restore: Admin saja.
+- *Kembalikan yang hilang saja* tidak menyentuh data lain. *Kembalikan seluruh project* menghapus perubahan sesudahnya. Keduanya membuat backup *Before Restore* dulu.
+- Tidak ikut: gambar bukti dan link client. Akses anggota tidak berubah saat restore.
+- Database hilang seluruhnya: `.venv\Scripts\python -m scripts.rebuild` membangunnya lagi dari backup terakhir, termasuk akun.
+
+## Cadangan ke laptop
+
+Tidak wajib bila backup otomatis sudah tersambung. Dari folder backend, di laptop:
 
 ```
 .venv\Scripts\python -m scripts.backup

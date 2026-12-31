@@ -26,4 +26,5 @@ export const vNOTICES = {
   DUE: { sIcon: 'clock', sColor: 'red', text: many('ntDue', 'ntDueMany'), sub: (t, v) => v.Args.Title, link: record },
   LATE: { sIcon: 'calendar', sColor: 'red', text: (t, v) => t('ntLate', { name: v.Args.Title, n: v.Args.Percent }), sub: (t) => t('ntLateSub'), link: (v) => `/p/${v.Project}/timeline` },
   STORAGE: { sIcon: 'disk', sColor: 'red', text: (t, v) => t('ntStorage', { name: v.Args.Title, n: v.Args.Percent }), sub: (t) => t('ntStorageSub'), link: () => '/usage' },
+  BACKUP: { sIcon: 'warning', sColor: 'red', text: (t, v) => t('ntBackup', { n: v.Args.Failed }), sub: (t) => t('ntBackupSub'), link: () => '/backups' },
 }

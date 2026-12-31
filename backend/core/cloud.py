@@ -55,6 +55,8 @@ def sign(pParams: dict, pSecret: str) -> str:
 
 def _call(pAction: str, pParams: dict, pFile: bytes | None = None) -> dict:
     vAcc = account()
+    if not vAcc:
+        raise AppError(503, "CLOUD_KEY")
     vParams = {**pParams, "timestamp": int(time.time())}
     vForm = {**vParams, "api_key": vAcc.sKey, "signature": sign(vParams, vAcc.sSecret)}
     sMark = secrets.token_hex(16)

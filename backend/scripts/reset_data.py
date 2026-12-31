@@ -9,12 +9,13 @@ from pathlib import Path
 
 from pymongo.errors import PyMongoError
 
-from core import cloud
+from core import images
 from core.database import get_client, sCOL_FILES, sCOL_ISSUES, sCOL_PROJECTS, sCOL_SCENARIOS, sCOL_USERS
 from core.errors import AppError
 from core.settings import get_settings, pick_database, sAPP, sNAME
 from scripts.backup import ask_folder, read_info, write_backup
 from scripts.go_online import sLAPTOP, sONLINE
+from services.backup import backup_store
 from services.project.trash import delete_projects
 
 sPROJECTS, sALL = "SEMUA PROJECT", "HAPUS SEMUA"
@@ -30,7 +31,7 @@ def delete_pictures(pRefs: set[str]) -> int:
     nFailed = 0
     for sRef in sorted(pRefs):
         try:
-            cloud.delete(sRef)
+            images.delete(sRef)
         except AppError:
             nFailed += 1
     return nFailed
@@ -100,8 +101,8 @@ def main() -> int:
 
         vIds = {vDb.name: [v["IPROJID"] for v in vDb[sCOL_PROJECTS].find({"VPROJCD": {"$in": aCodes}})] for vDb in aDbs}
         aRefs = set().union(*(_pictures(vDb, vIds[vDb.name]) for vDb in aDbs))
-        if aRefs and not cloud.is_on():
-            print("CLOUDINARY_URL kosong, jadi gambarnya tidak bisa dihapus. Jalankan scripts.connect_cloud dulu. Tidak ada yang dihapus.")
+        if aRefs and not images.is_on():
+            print("Tempat gambar belum diatur, jadi gambarnya tidak bisa dihapus. Jalankan scripts.connect_cloud dulu. Tidak ada yang dihapus.")
             return 1
         # Project yang disalin memakai gambar yang sama di laptop dan online
         aShared = {v["VCLOUDID"] for s in (sONLINE, sLAPTOP) for v in vClient[s][sCOL_FILES].find({"VCLOUDID": {"$in": list(aRefs)}, "IPROJID": {"$nin": vIds.get(s, [])}})}
@@ -128,6 +129,11 @@ def main() -> int:
             return 1
         nFailed = delete_pictures(aRefs)
         for vDb in aDbs:
+            for iProject in vIds[vDb.name]:
+                try:
+                    backup_store.drop_project(vDb.name, iProject)
+                except AppError:
+                    print(f"Backup otomatis project {iProject} belum terhapus, karena tempat penyimpanannya tidak menjawab.")
             delete_projects(vDb, vIds[vDb.name])
             if bAll:
                 drop_all(vDb)

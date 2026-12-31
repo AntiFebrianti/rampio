@@ -128,7 +128,7 @@ def test_old_backups_are_cleaned(tmp_path):
 def test_status_reminds_admin(vDb, vAdmin, fnMember, fnProject, monkeypatch):
     _, vSari = fnMember("sari", fnProject("ONE"))
     fnState = lambda: data(vAdmin.get("/api/projects/backup/status"))
-    assert fnState() == {"LastAt": None, "Late": False}  # di laptop tidak diingatkan
+    assert fnState() == {"On": False, "LastAt": None, "Late": False}  # di laptop tidak diingatkan
     monkeypatch.setattr(settings.get_settings(), "APP_ENV", "production")
     assert backup_status.read_status(vDb)["Late"]
     for nDays, bLate in ((2, False), (4, True)):

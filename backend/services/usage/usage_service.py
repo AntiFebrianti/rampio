@@ -9,7 +9,7 @@ from collections import Counter
 
 from pymongo.errors import PyMongoError
 
-from core import cloud
+from core import cloud, images
 from core.database import (get_client, sCOL_AUDITS, sCOL_BLOBS, sCOL_DAILY, sCOL_EDITS, sCOL_FILES, sCOL_ISSUES, sCOL_NOTIFS, sCOL_PHASES, sCOL_PROJECTS, sCOL_REPIMGS,
                            sCOL_REPORTS, sCOL_SCENARIOS)
 from core.parallel import together
@@ -57,7 +57,9 @@ def mongo(pDb) -> dict:
 
 
 def cloudinary() -> dict:
-    """State: NONE = belum disambungkan, OFF = tidak menjawab atau kuncinya ditolak."""
+    """State: NONE = belum disambungkan, S3 = gambar disimpan di layanan S3, OFF = tidak menjawab atau kuncinya ditolak."""
+    if images.mode() == "S3":
+        return {"State": "S3"}
     vAcc = cloud.account()
     if not vAcc:
         return {"State": "NONE"}

@@ -161,6 +161,11 @@ def storage(pDb, pName: str, pPercent: int, pLevel: str) -> None:
     _safe(lambda: _send(pDb, notify_rules.admins(pDb, "STORAGE"), "STORAGE", f"{pName}-{pLevel}-{today()[:7]}", {"Title": pName, "Percent": pPercent}, pOnce=True))
 
 
+def backup_failed(pDb, pCount: int) -> None:
+    """Paling sering sekali sehari."""
+    _safe(lambda: _send(pDb, notify_rules.admins(pDb, "BACKUP"), "BACKUP", today(), {"Title": "Backup", "Failed": pCount}, pOnce=True))
+
+
 def _clean(pDb) -> None:
     """Yang dibaca sebelum DREAD dicatat dihitung sejak dibuat."""
     dNow = now_utc()

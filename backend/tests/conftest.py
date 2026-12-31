@@ -12,7 +12,7 @@ sURI = os.environ.get("TEST_MONGODB_URI", "")
 os.environ.update({
     "MONGODB_URI": sURI or "mongodb://localhost", "MONGODB_DB": "DVMYDFM", "APP_ENV": "development",
     "JWT_SECRET_KEY": "x" * 40, "FRONTEND_ORIGIN": "http://localhost:5200",
-    "CLOUDINARY_URL": "",  # tes tidak pernah menyentuh Cloudinary sungguhan
+    "CLOUDINARY_URL": "", "IMAGE_STORE_URL": "", "BACKUP_STORE_URL": "", "BACKUP_KEY": "",  # tes tidak pernah menyentuh penyimpanan sungguhan
 })
 
 from fastapi.testclient import TestClient  # noqa: E402
@@ -23,6 +23,10 @@ from routers import auth  # noqa: E402
 from scripts.init_db import setup_collections  # noqa: E402
 from services.auth.auth_service import create_user  # noqa: E402
 from services.auth.invite_service import make_invite  # noqa: E402
+
+# mongomock belum mengenal parameter sort milik pymongo terbaru
+_fnReplace = mongomock.collection.BulkOperationBuilder.add_replace
+mongomock.collection.BulkOperationBuilder.add_replace = lambda self, *a, sort=None, **k: _fnReplace(self, *a, **k)
 
 sPASS = "Kopi-Susu_77"
 once.nMINUTES = 0  # tes memanggil cron berkali-kali; batasnya diuji di test_audit.py

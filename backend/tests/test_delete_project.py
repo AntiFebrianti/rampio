@@ -68,15 +68,14 @@ def test_purge_by_hand(vDb, vAdmin, fnProject, fnMember, fnAdd, fnLink, monkeypa
     assert vSari.post(sPurge, json={"code": "ONE"}).status_code == 403 and code(vAdmin.post(sPurge, json={"code": "TWO"})) == "PROJECT_CODE_WRONG"
     aCloud = []
     monkeypatch.setattr(trash, "nSTEP", 2)
-    monkeypatch.setattr(trash.cloud, "is_on", lambda: True)
 
     def down(_):
         raise AppError(503, "CLOUD_DOWN")
-    monkeypatch.setattr(trash.cloud, "delete", down)
+    monkeypatch.setattr(trash.images, "delete", down)
     assert code(vAdmin.post(sPurge, json={"code": "ONE"})) == "CLOUD_DOWN" and vDb[sCOL_FILES].count_documents({"IPROJID": iOne}) == 3
     # Sudah mulai dihapus: tidak bisa dipulihkan, hanya bisa dilanjutkan
     assert vAdmin.post(f"/api/projects/trash/{iOne}/restore").status_code == 404
-    monkeypatch.setattr(trash.cloud, "delete", aCloud.append)
+    monkeypatch.setattr(trash.images, "delete", aCloud.append)
     assert [data(vAdmin.post(sPurge, json={"code": "one"})) for _ in range(3)] == [{"Done": False, "Left": 1}, {"Done": False, "Left": 0}, {"Done": True, "Left": 0}]
     assert sorted(aCloud) == ["a.png", "c.png"]
     assert _left(vDb, iOne) == [] and len(_left(vDb, iTwo)) >= 6 and vDb[sCOL_FILES].count_documents({}) == 1 == vDb[sCOL_BLOBS].count_documents({})

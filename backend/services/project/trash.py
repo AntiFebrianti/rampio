@@ -8,7 +8,7 @@ from datetime import timedelta
 from math import ceil
 from time import monotonic
 
-from core import cloud
+from core import images
 from core.audit import write_audit
 from core.database import (get_client, sCOL_BLOBS, sCOL_DAILY, sCOL_EDITING, sCOL_EDITS, sCOL_FILES, sCOL_ISSUES, sCOL_LINKS, sCOL_LOGS, sCOL_MEMBERS, sCOL_NODES, sCOL_NOTIFS,
                            sCOL_PHASES, sCOL_PROJECTS, sCOL_REPIMGS, sCOL_REPORTS, sCOL_SCENARIOS, sCOL_SEQS, sCOL_VALUES)
@@ -16,6 +16,7 @@ from core.errors import AppError
 from core.parallel import together
 from core.settings import aALLOWED_DB, sAPP
 from core.timeutil import now_utc
+from services.backup import backup_store
 from services.project import edit_log
 
 vLog = logging.getLogger("mydfmesh")
@@ -73,7 +74,7 @@ def restore(pDb, pUser: dict, pProjectId: int) -> dict:
 # HAPUS PERMANEN
 # =========================
 def _kept(pDb, pProjectId: int, pRefs: list[str]) -> set[str]:
-    """Gambar yang masih dipakai salinan project ini di database lain (laptop atau online) tidak dibuang dari Cloudinary."""
+    """Gambar yang masih dipakai salinan project ini di database lain (laptop atau online) tidak dibuang dari tempatnya."""
     vFind = {"VCLOUDID": {"$in": pRefs}}
     aOthers = [get_client()[s] for s in aALLOWED_DB if s != pDb.name]
     aRows = [*pDb[sCOL_FILES].find({**vFind, "IPROJID": {"$ne": pProjectId}}), *(v for d in aOthers for v in d[sCOL_FILES].find(vFind))]
@@ -87,11 +88,9 @@ def _step(pDb, pProjectId: int) -> int:
     if not aFiles:
         delete_projects(pDb, [pProjectId])
         return -1
-    if not cloud.is_on():
-        raise AppError(503, "CLOUD_KEY")
     aRefs = [v["VCLOUDID"] for v in aFiles]
     aGone = sorted(set(aRefs) - _kept(pDb, pProjectId, aRefs))
-    together(*(lambda s=s: cloud.delete(s) for s in aGone))
+    together(*(lambda s=s: images.delete(s) for s in aGone))
     vIds = {"IFILEID": {"$in": [v["IFILEID"] for v in aFiles]}}
     pDb[sCOL_BLOBS].delete_many(vIds)
     pDb[sCOL_FILES].delete_many(vIds)
@@ -109,6 +108,9 @@ def purge(pDb, pUserId: int, pProjectId: int, pCode: str) -> dict:
         if not pDb[sCOL_PROJECTS].update_one({"IPROJID": pProjectId, "BACTIVE": "N"}, {"$set": {"BACTIVE": "P"}}).modified_count:
             raise AppError(404, "PROJECT_MISSING")
         write_audit(pDb, pUserId, "PROJECT_PURGED", "PROJECT", pProjectId, {"Code": vProject["VPROJCD"]})
+    if not pDb[sCOL_FILES].find_one({"IPROJID": pProjectId, "VCLOUDID": {"$nin": [None, ""]}}, {"_id": 1}):
+        backup_store.drop_project(pDb.name, pProjectId)  # sebelum project-nya hilang: kalau gagal, diulang nanti
+        images.drop_folder(vProject)
     nLeft = _step(pDb, pProjectId)
     return {"Done": nLeft < 0, "Left": max(0, nLeft)}
 
@@ -121,5 +123,5 @@ def purge_expired(pDb, pSeconds: float) -> None:
         try:
             while monotonic() < nStop and not purge(pDb, 0, v["IPROJID"], v["VPROJCD"])["Done"]:
                 pass
-        except AppError as vError:  # Cloudinary sedang tidak bisa dihubungi, atau baru dipulihkan: dicoba lagi besok
+        except AppError as vError:  # tempat gambar sedang tidak bisa dihubungi, atau baru dipulihkan: dicoba lagi besok
             vLog.error(f"{sAPP} | Trash | {v['VPROJCD']} | {vError.sCode}")

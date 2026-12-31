@@ -75,7 +75,7 @@ def test_store_open_delete(vDb, vAdmin, vCloud, fnProject, fnAdd):  # noqa: F811
     sLog = f"/api/projects/{iOne}/records/SIT"
     sUrl = f"{sLog}/{vRow['RowId']}/files?group=PROBLEM"
     iFile = data(vAdmin.post(sUrl, content=pack()))[0]["FileId"]
-    assert vCloud.names() == [f"Rampio/Project A B/SIT/ABC-SIT-0001 Evidence {iFile}"]
+    assert vCloud.names() == [f"Rampio/Laptop/ABC - Project A B/SIT/ABC-SIT-0001 Evidence {iFile}"]
     assert vAdmin.get(f"{sLog}/files/{iFile}").content == aPNG and vAdmin.get(f"{sLog}/files/{iFile}?thumb=1").content == aJPG
     assert "BDATA" not in vDb["MYDFMESH_TXNBLOBS"].find_one({"IFILEID": iFile})
     vUse = data(vAdmin.get(f"/api/projects/{iOne}/files-usage"))
@@ -111,7 +111,7 @@ def test_connect_script(vDb, vAdmin, vCloud, fnProject, fnAdd, monkeypatch, tmp_
     aReply += [f"CLOUDINARY_URL={sURL}", "y"]
     assert connect_cloud.main() == 0
     assert vEnv.read_text() == f"MONGODB_URI=mongodb://x\nCLOUDINARY_URL={sURL}\nAPP_ENV=development\n"
-    assert vCloud.names() == ["Rampio/Project ONE/SIT/ONE-SIT-0001 Evidence 1"]  # gambar percobaan sudah dihapus lagi
+    assert vCloud.names() == ["Rampio/Laptop/ONE - Project ONE/SIT/ONE-SIT-0001 Evidence 1"]  # gambar percobaan sudah dihapus lagi
     assert vAdmin.get(f"{sLog}/files/{iFile}").content == aPNG and "BDATA" not in vDb["MYDFMESH_TXNBLOBS"].find_one({"IFILEID": iFile})
 
 
