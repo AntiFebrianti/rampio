@@ -17,6 +17,8 @@ import ProjectPage from './features/projects/ProjectPage.jsx'
 import PropertiesPage from './features/projects/PropertiesPage.jsx'
 import ProjectsPage from './features/projects/ProjectsPage.jsx'
 import RecordPage from './features/records/RecordPage.jsx'
+import AllTrashPage from './features/trash/AllTrashPage.jsx'
+import TrashPage from './features/trash/TrashPage.jsx'
 import UsagePage from './features/usage/UsagePage.jsx'
 import UsersPage from './features/users/UsersPage.jsx'
 import AppLayout from './shared/AppLayout.jsx'
@@ -49,11 +51,13 @@ export default function App() {
               <Route path="log/:sLog" element={<RecordPage />} />
               <Route path="master" element={<MasterPage />} />
               <Route path="history" element={<HistoryPage />} />
+              <Route path="trash" element={<TrashPage />} />
               <Route path="properties/:sTab?" element={<PropertiesPage />} />
             </Route>
             <Route path="/notifications" element={<NotifyPage />} />
             <Route element={<RequireAdmin />}>
               <Route path="/users" element={<UsersPage />} />
+              <Route path="/trash" element={<AllTrashPage />} />
               <Route path="/backups" element={<BackupsPage />} />
               <Route path="/usage" element={<UsagePage />} />
             </Route>

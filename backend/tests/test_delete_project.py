@@ -67,7 +67,7 @@ def test_purge_by_hand(vDb, vAdmin, fnProject, fnMember, fnAdd, fnLink, monkeypa
     data(vAdmin.post(f"/api/projects/{iOne}/delete", json={"code": "ONE"}))
     assert vSari.post(sPurge, json={"code": "ONE"}).status_code == 403 and code(vAdmin.post(sPurge, json={"code": "TWO"})) == "PROJECT_CODE_WRONG"
     aCloud = []
-    monkeypatch.setattr(trash, "nSTEP", 2)
+    monkeypatch.setattr(trash.trash_files, "nSTEP", 2)
 
     def down(_):
         raise AppError(503, "CLOUD_DOWN")

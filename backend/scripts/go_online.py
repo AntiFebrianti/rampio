@@ -62,7 +62,10 @@ def copy_project(pFrom, pTo, pProject: dict, pUsers: dict[int, int]) -> dict[str
     """Project ditulis paling akhir: kalau terhenti di tengah, tidak ada project setengah jadi yang terlihat. ID data (ABC-SIT-0001) tetap sama."""
     iOld = pProject["IPROJID"]
     iNew = next_seq(pTo, "SE_MSTPROJECTS")
-    vRows = {s: list(pFrom[s].find({"IPROJID": iOld})) for s in vIDS}
+    # Isi Trash tidak ikut
+    vRows = {s: list(pFrom[s].find({"IPROJID": iOld, **({"BACTIVE": "Y"} if s in (sCOL_SCENARIOS, sCOL_ISSUES) else {})})) for s in vIDS}
+    aLive = {(v["VKIND"], v[vIDS[s]]) for s in (sCOL_SCENARIOS, sCOL_ISSUES) for v in vRows[s]}
+    vRows[sCOL_FILES] = [v for v in vRows[sCOL_FILES] if (v["VKIND"], v["IROWID"]) in aLive]
     vMap = {s: _new_ids(pTo, s, [v[sId] for v in vRows[s]]) for s, sId in vIDS.items()}
     aTests = {v["VLOGCD"] for v in vRows[sCOL_LOGS] if v["VTYPE"] in aTEST_TYPES}
     for sCol, sId in vIDS.items():

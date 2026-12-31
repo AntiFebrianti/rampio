@@ -10,27 +10,27 @@ from time import monotonic
 
 from core import images
 from core.audit import write_audit
-from core.database import (get_client, sCOL_BLOBS, sCOL_DAILY, sCOL_EDITING, sCOL_EDITS, sCOL_FILES, sCOL_ISSUES, sCOL_LINKS, sCOL_LOGS, sCOL_MEMBERS, sCOL_NODES, sCOL_NOTIFS,
-                           sCOL_PHASES, sCOL_PROJECTS, sCOL_REPIMGS, sCOL_REPORTS, sCOL_SCENARIOS, sCOL_SEQS, sCOL_VALUES)
+from core.database import (sCOL_BLOBS, sCOL_DAILY, sCOL_EDITING, sCOL_EDITS, sCOL_FILES, sCOL_ISSUES, sCOL_LINKS, sCOL_LOGS, sCOL_MEMBERS, sCOL_NODES, sCOL_NOTIFS,
+                           sCOL_PHASES, sCOL_PROJECTS, sCOL_REPIMGS, sCOL_REPORTS, sCOL_SCENARIOS, sCOL_SEQS, sCOL_TRASH, sCOL_VALUES)
 from core.errors import AppError
-from core.parallel import together
-from core.settings import aALLOWED_DB, sAPP
+from core.settings import sAPP
 from core.timeutil import now_utc
 from services.backup import backup_store
 from services.project import edit_log
+from services.trash import trash_files
 
 vLog = logging.getLogger("mydfmesh")
 nDAYS = 30
-nSTEP = 16  # gambar per langkah
 # Semua tabel yang barisnya milik satu project. Tabel baru yang lupa ditambahkan ketahuan di tests/test_delete_project.py
 aTABLES = (sCOL_LINKS, sCOL_MEMBERS, sCOL_EDITING, sCOL_LOGS, sCOL_NODES, sCOL_VALUES, sCOL_SCENARIOS, sCOL_ISSUES, sCOL_FILES, sCOL_EDITS, sCOL_PHASES, sCOL_DAILY,
-           sCOL_REPORTS, sCOL_REPIMGS, sCOL_NOTIFS)
+           sCOL_REPORTS, sCOL_REPIMGS, sCOL_NOTIFS, sCOL_TRASH)
 
 
 def delete_projects(pDb, pIds: list[int]) -> None:
     """Hanya isi database. Project dihapus terakhir: kalau terhenti di tengah, project-nya masih terlihat dan bisa diulang."""
     vIn = {"IPROJID": {"$in": pIds}}
-    pDb[sCOL_BLOBS].delete_many({"IFILEID": {"$in": [v["IFILEID"] for v in pDb[sCOL_FILES].find(vIn, {"IFILEID": 1})]}})
+    aFiles = [*(v["IFILEID"] for v in pDb[sCOL_FILES].find(vIn, {"IFILEID": 1})), *(v["IITEMID"] for v in pDb[sCOL_TRASH].find({**vIn, "VTYPE": "PICTURE"}, {"IITEMID": 1}))]
+    pDb[sCOL_BLOBS].delete_many({"IFILEID": {"$in": aFiles}})
     for sCol in aTABLES:
         pDb[sCol].delete_many(vIn)
     for iProject in pIds:
@@ -73,27 +73,14 @@ def restore(pDb, pUser: dict, pProjectId: int) -> dict:
 # =========================
 # HAPUS PERMANEN
 # =========================
-def _kept(pDb, pProjectId: int, pRefs: list[str]) -> set[str]:
-    """Gambar yang masih dipakai salinan project ini di database lain (laptop atau online) tidak dibuang dari tempatnya."""
-    vFind = {"VCLOUDID": {"$in": pRefs}}
-    aOthers = [get_client()[s] for s in aALLOWED_DB if s != pDb.name]
-    aRows = [*pDb[sCOL_FILES].find({**vFind, "IPROJID": {"$ne": pProjectId}}), *(v for d in aOthers for v in d[sCOL_FILES].find(vFind))]
-    return {v["VCLOUDID"] for v in aRows}
-
-
 def _step(pDb, pProjectId: int) -> int:
     """Satu langkah. Hasil: sisa gambar yang belum dihapus; -1 = selesai, tidak ada yang tersisa."""
     vCloud = {"IPROJID": pProjectId, "VCLOUDID": {"$nin": [None, ""]}}
-    aFiles = list(pDb[sCOL_FILES].find(vCloud).limit(nSTEP))
+    aFiles = list(pDb[sCOL_FILES].find(vCloud).limit(trash_files.nSTEP))
     if not aFiles:
         delete_projects(pDb, [pProjectId])
         return -1
-    aRefs = [v["VCLOUDID"] for v in aFiles]
-    aGone = sorted(set(aRefs) - _kept(pDb, pProjectId, aRefs))
-    together(*(lambda s=s: images.delete(s) for s in aGone))
-    vIds = {"IFILEID": {"$in": [v["IFILEID"] for v in aFiles]}}
-    pDb[sCOL_BLOBS].delete_many(vIds)
-    pDb[sCOL_FILES].delete_many(vIds)
+    trash_files.drop(pDb, aFiles)
     return pDb[sCOL_FILES].count_documents(vCloud)
 
 
@@ -108,6 +95,9 @@ def purge(pDb, pUserId: int, pProjectId: int, pCode: str) -> dict:
         if not pDb[sCOL_PROJECTS].update_one({"IPROJID": pProjectId, "BACTIVE": "N"}, {"$set": {"BACTIVE": "P"}}).modified_count:
             raise AppError(404, "PROJECT_MISSING")
         write_audit(pDb, pUserId, "PROJECT_PURGED", "PROJECT", pProjectId, {"Code": vProject["VPROJCD"]})
+    for v in list(pDb[sCOL_TRASH].find({"IPROJID": pProjectId, "VTYPE": "PICTURE"})):  # gambar di Trash project ini ikut dibuang
+        pDb[sCOL_FILES].replace_one({"IFILEID": v["IITEMID"]}, v["OITEM"], upsert=True)
+        pDb[sCOL_TRASH].delete_one({"ITRASHID": v["ITRASHID"]})
     if not pDb[sCOL_FILES].find_one({"IPROJID": pProjectId, "VCLOUDID": {"$nin": [None, ""]}}, {"_id": 1}):
         backup_store.drop_project(pDb.name, pProjectId)  # sebelum project-nya hilang: kalau gagal, diulang nanti
         images.drop_folder(vProject)

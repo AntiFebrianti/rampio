@@ -24,6 +24,9 @@ class FakeCloud:
     def http(self, pMethod, pUrl, pHeaders, pBody=None):
         if self.bDown:
             return 0, b""
+        if pMethod == "DELETE":  # folder project yang sudah kosong
+            assert "/folders/Rampio/Laptop/" in pUrl and not self.vItems
+            return 200, b"{}"
         if pMethod == "GET":
             m = re.match(r"https://res\.cloudinary\.com/awan/image/authenticated(/s--(.{8})--)?/v1/(.+)$", pUrl)
             sRef = urllib.parse.unquote(m[3])
@@ -86,6 +89,9 @@ def test_store_open_delete(vDb, vAdmin, vCloud, fnProject, fnAdd):  # noqa: F811
     vCloud.bDown = False
     assert len(data(vAdmin.get(f"{sLog}/{vRow['RowId']}/files"))) == 1
     data(vAdmin.delete(f"{sLog}/files/{iFile}"))
+    assert len(vCloud.vItems) == 1  # di Trash gambarnya masih ada
+    vItem = data(vAdmin.get(f"/api/projects/{iOne}/trash"))[0]
+    assert data(vAdmin.post(f"/api/projects/{iOne}/trash/purge", json={"keys": [vItem["Key"]]}))["Left"] == []
     assert vCloud.vItems == {}
 
 

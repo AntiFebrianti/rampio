@@ -36,9 +36,9 @@ def test_project_starts_with_sit_only(vAdmin, fnProject, fnMember):
     assert vSari.get(f"/api/projects/{iTwo}/logs").status_code == 404 and vSari.get(f"/api/projects/{iTwo}/issue-options").status_code == 404
     data(vAdmin.put(f"/api/users/{iUser}/access", json={"changes": {iOne: "MANAGE"}}))
     add_log(vSari, iOne, "CHK", "OTHER")
-    assert code(vSari.delete(f"{sUrl}/TRN")) == "LOG_USED"
+    assert vSari.delete(f"{sUrl}/TRN").status_code == 200
     data(vSari.put(f"{sUrl}/CHK", json={"name": "Checkpoint 1"}))
-    assert [v["Code"] for v in data(vSari.delete(f"{sUrl}/CHK"))] == ["SIT", "TRN", "ISS"]
+    assert [v["Code"] for v in data(vSari.delete(f"{sUrl}/CHK"))] == ["SIT", "ISS"]
 
 
 def test_rules_per_log_type(vAdmin, fnProject):

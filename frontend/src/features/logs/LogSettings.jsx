@@ -57,7 +57,7 @@ export default function LogSettings({ vLog, onClose }) {
   const remove = () =>
     run(async () => {
       setLogs(await apiDelete(sPath))
-      toast(t('deleted', { id: vLog.Name }))
+      toast(t('trMoved', { id: vLog.Name }))
       navigate(`/p/${vProject.Code}`)
     })
 
@@ -77,7 +77,7 @@ export default function LogSettings({ vLog, onClose }) {
           </>
         }
       >
-        <p>{t('logDeleteHint')}</p>
+        <p>{t('logDeleteHint', { n: vLog.Total })}</p>
         <Notice>{sError}</Notice>
       </Modal>
     )

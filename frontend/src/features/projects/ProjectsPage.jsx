@@ -3,7 +3,7 @@
 // Kategori dengan sedikit project berbagi baris, supaya sisi kanan layar tidak kosong. Kategori tanpa project tidak tampil.
 // =========================
 import { useEffect, useMemo, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../../shared/AuthContext.jsx'
 import Icon from '../../shared/Icon.jsx'
 import { usePrefs } from '../../shared/PrefsContext.jsx'
@@ -20,7 +20,6 @@ import NewProjectDialog from './NewProjectDialog.jsx'
 import ProjectTable from './ProjectTable.jsx'
 import RequestDialog from './RequestDialog.jsx'
 import RequestList from './RequestList.jsx'
-import Trash from './Trash.jsx'
 import useRequests from './useRequests.js'
 
 const sCLOSED = 'DFM_PROJ_CLOSED'
@@ -83,7 +82,10 @@ export default function ProjectsPage() {
           <div className="page-actions">
             {bAdmin && (
               <>
-                <Trash />
+                <Link to="/trash" className="btn btn-plain">
+                  <Icon sName="trash" />
+                  Trash
+                </Link>
                 <Button sKind="plain" onClick={() => setCats(true)}>
                   <Icon sName="gear" />
                   {t('categories')}

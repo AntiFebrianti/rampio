@@ -6,6 +6,7 @@
 # =========================
 from datetime import timedelta
 
+from core.database import sCOL_FILES, sCOL_TRASH
 from core.errors import AppError
 from core.guest import owns
 from core.timeutil import now_utc
@@ -54,5 +55,11 @@ def for_update(pKind: Kind, pUser: dict, pRow: dict, pNow: dict, pChanges: dict)
 
 
 def check_quota(pDb, pUser: dict, pCol: str) -> None:
-    if "sGuest" in pUser and pDb[pCol].count_documents({"ICREATOR": pUser["IUSERID"], "DCREATED": {"$gt": now_utc() - timedelta(days=1)}}) >= nMAX_DAY:
+    if "sGuest" not in pUser:
+        return
+    iUser, dFrom = pUser["IUSERID"], now_utc() - timedelta(days=1)
+    nMade = pDb[pCol].count_documents({"ICREATOR": iUser, "DCREATED": {"$gt": dFrom}})
+    if pCol == sCOL_FILES:  # gambar yang langsung dihapus lagi tetap dihitung, karena masih memakan ruang di Trash
+        nMade += pDb[sCOL_TRASH].count_documents({"VTYPE": "PICTURE", "OITEM.ICREATOR": iUser, "OITEM.DCREATED": {"$gt": dFrom}})
+    if nMade >= nMAX_DAY:
         raise AppError(429, "GUEST_QUOTA", n=nMAX_DAY)

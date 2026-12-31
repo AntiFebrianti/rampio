@@ -2,9 +2,7 @@
 # TES BACKUP DI DALAM APLIKASI dan penyimpanan S3, memakai tiruan S3 di memori yang menyimpan versi lama seperti Backblaze
 # =========================
 import base64
-import urllib.parse
 from datetime import timedelta
-from xml.sax.saxutils import escape
 
 import pytest
 
@@ -15,59 +13,12 @@ from scripts import connect_storage, env_file, move_pictures, rebuild
 from services.backup import backup_service, backup_store
 from services.project import trash
 from tests.conftest import sPASS
+from tests.fake_s3 import FakeS3
 from tests.test_files import aPNG, pack
 from tests.test_issues import add_issue, add_log
 from tests.test_records import code, data, fnAdd  # noqa: F401
 
 sURL = "s3://005kunci:K005/ab+cd@s3.us-east-005.backblazeb2.com/rampio-uji"
-
-
-class FakeS3:
-    """Hapus tanpa versionId hanya menambah penanda, seperti Backblaze. bVersions=False: seperti Cloudflare R2."""
-
-    def __init__(self, pVersions=True):
-        self.aItems, self.bVersions, self.nVersion, self.nStatus = [], pVersions, 0, 0
-
-    def live(self):
-        vOut = {}
-        for sKey, _, aBody in self.aItems:
-            vOut[sKey] = aBody
-        return {s: a for s, a in vOut.items() if a is not None}
-
-    def http(self, pMethod, pUrl, pHeaders, pBody=None):
-        if self.nStatus:
-            return self.nStatus, b""
-        vUrl = urllib.parse.urlsplit(pUrl)
-        vAsk = dict(urllib.parse.parse_qsl(vUrl.query, keep_blank_values=True))
-        assert vUrl.netloc == "s3.us-east-005.backblazeb2.com" and vAsk["X-Amz-Credential"].startswith("005kunci/") and "K005" not in pUrl
-        sKey = urllib.parse.unquote(vUrl.path).removeprefix("/rampio-uji").lstrip("/")
-        if pMethod == "PUT":
-            self.nVersion += 1
-            self.aItems.append((sKey, f"v{self.nVersion}", pBody))
-            return 200, b""
-        if pMethod == "DELETE":
-            if "versionId" in vAsk:
-                self.aItems = [v for v in self.aItems if (v[0], v[1]) != (sKey, vAsk["versionId"])]
-            elif self.bVersions:
-                self.nVersion += 1
-                self.aItems.append((sKey, f"v{self.nVersion}", None))
-            else:
-                self.aItems = [v for v in self.aItems if v[0] != sKey]
-            return 204, b""
-        if sKey:
-            return (200, self.live()[sKey]) if sKey in self.live() else (404, b"")
-        if "versions" in vAsk:
-            if not self.bVersions:
-                return 501, b""
-            aRows = [v for v in self.aItems if v[0].startswith(vAsk["prefix"])]
-            sBody = "".join(f"<{s}><Key>{escape(k)}</Key><VersionId>{i}</VersionId></{s}>" for k, i, a in aRows for s in ["DeleteMarker" if a is None else "Version"])
-            return 200, f'<ListVersionsResult xmlns="http://s3.amazonaws.com/doc/2006-03-01/"><IsTruncated>false</IsTruncated>{sBody}</ListVersionsResult>'.encode()
-        aKeys = sorted(s for s in self.live() if s.startswith(vAsk["prefix"]))  # dua per halaman, supaya halaman berikutnya ikut diuji
-        iFrom = int(vAsk.get("continuation-token", 0))
-        sBody = "".join(f"<Contents><Key>{escape(s)}</Key><Size>{len(self.live()[s])}</Size></Contents>" for s in aKeys[iFrom:iFrom + 2])
-        bMore = iFrom + 2 < len(aKeys)
-        sNext = f"<NextContinuationToken>{iFrom + 2}</NextContinuationToken>" if bMore else ""
-        return 200, f'<ListBucketResult xmlns="http://s3.amazonaws.com/doc/2006-03-01/"><IsTruncated>{str(bMore).lower()}</IsTruncated>{sBody}{sNext}</ListBucketResult>'.encode()
 
 
 @pytest.fixture()
@@ -98,6 +49,10 @@ def rows(pDb, pProject):
 
 def dump(pDb, pProject):
     return sorted(repr(v) for s in pDb.list_collection_names() for v in pDb[s].find({"IPROJID": pProject}))
+
+
+def empty(pClient, pProject):
+    data(pClient.post(f"/api/projects/{pProject}/trash/purge", json={"keys": [v["Key"] for v in data(pClient.get(f"/api/projects/{pProject}/trash"))]}))
 
 
 def restore(pClient, pWorld, pName, pMode, **pMore):
@@ -201,6 +156,7 @@ def test_restore_all_and_undo(vDb, vAdmin, vWorld, fnAdd):  # noqa: F811
     assert "App baru" not in str(data(vAdmin.get(f"/api/projects/{iOne}/master")))
     vCheck = data(vAdmin.get(f"{vWorld['sUrl']}/{sName}/preview"))["ALL"]
     assert not vCheck["Other"] and not any(vCheck[s]["Count"] for s in ("Rows", "Changed", "Gone"))
+    assert {(v["Type"], v["Id"]) for v in data(vAdmin.get(f"/api/projects/{iOne}/trash"))} == {("SIT", vNew["Id"]), ("Log", "TRN")}  # yang lebih baru masuk Trash, tidak hilang
     # Dibatalkan lewat backup yang dibuat tepat sebelum restore
     sUndo = next(v["Name"] for v in data(vAdmin.get(vWorld["sUrl"]))["Items"] if v["Kind"] == "BEFORE")
     data(restore(vAdmin, vWorld, sUndo, "ALL"))
@@ -208,11 +164,30 @@ def test_restore_all_and_undo(vDb, vAdmin, vWorld, fnAdd):  # noqa: F811
     assert fnAdd(iOne, Title="Lagi")["Row"]["Id"] == "ONE-SIT-0004"  # 0003 pernah dipakai
 
 
+def test_restore_uses_trash(vDb, vAdmin, vWorld):
+    """Log dan gambar yang masih di Trash diambil dari sana: tidak pernah ada dua, dan Trash-nya bersih."""
+    iOne, (vA, _) = vWorld["iOne"], vWorld["aRows"]
+    iFile = vDb["MYDFMESH_TXNFILES"].find_one({"IPROJID": iOne})["IFILEID"]
+    sName = data(vAdmin.post(vWorld["sUrl"]))["Items"][0]["Name"]
+    for sMode in ("MISSING", "ALL"):
+        assert vAdmin.delete(f"/api/projects/{iOne}/records/SIT/files/{iFile}").status_code == 200
+        assert vAdmin.delete(f"/api/projects/{iOne}/logs/ISS").status_code == 200
+        vPlan = data(vAdmin.get(f"{vWorld['sUrl']}/{sName}/preview"))[sMode]
+        assert vPlan["PicturesBack"] == 1 and vPlan["Pictures"] == 0 and vPlan["Rows"]["Names"] == [vWorld["vIssue"]["Id"]]
+        data(restore(vAdmin, vWorld, sName, sMode))
+        assert vDb["MYDFMESH_TXNTRASH"].count_documents({}) == 0 and data(vAdmin.get(f"/api/projects/{iOne}/trash")) == []
+        assert vDb["MYDFMESH_MSTLOGS"].count_documents({"IPROJID": iOne, "VLOGCD": "ISS"}) == 1
+        assert vAdmin.get(f"/api/projects/{iOne}/records/SIT/files/{iFile}").content == aPNG
+        assert data(vAdmin.get(f"/api/projects/{iOne}/records/SIT"))["Rows"][0]["Files"] == 1 and len(data(vAdmin.get(f"/api/projects/{iOne}/records/ISS"))["Rows"]) == 1
+
+
 def test_reused_log_code_is_blocked(vDb, vAdmin, vWorld):
     iOne = vWorld["iOne"]
     sName = data(vAdmin.post(vWorld["sUrl"]))["Items"][0]["Name"]
     vAdmin.delete(f"/api/projects/{iOne}/records/ISS/{vWorld['vIssue']['RowId']}")
     vAdmin.delete(f"/api/projects/{iOne}/logs/ISS")
+    assert code(vAdmin.post(f"/api/projects/{iOne}/logs", json={"name": "Lain", "code": "ISS", "type": "UAT_EXT"})) == "LOG_CODE_TRASH"
+    empty(vAdmin, iOne)
     add_log(vAdmin, iOne, "ISS", "UAT_EXT", "Issue lain")
     vPlan = data(vAdmin.get(f"{vWorld['sUrl']}/{sName}/preview"))["MISSING"]
     assert vPlan["Blocked"]["Count"] == 1 and vPlan["Rows"]["Count"] == 0 and vPlan["Logs"]["Count"] == 0
@@ -314,7 +289,9 @@ def test_pictures_in_s3_and_move(vDb, vAdmin, vS3, vWorld, monkeypatch):
     assert vAdmin.get(f"{sLog}/files/{iNew}?thumb=1").content == aPNG
     assert data(vAdmin.get("/api/usage"))["Cloudinary"]["State"] == "S3"
     assert move_pictures.move_all([vDb]) == (0, 2, 0)
-    assert vAdmin.delete(f"{sLog}/files/{iNew}").status_code == 200 and len(vS3.aItems) == 1
+    assert vAdmin.delete(f"{sLog}/files/{iNew}").status_code == 200 and len(vS3.aItems) == 2
+    empty(vAdmin, iOne)
+    assert len(vS3.aItems) == 1
     data(vAdmin.post(f"/api/projects/{iOne}/delete", json={"code": "ONE"}))
     for _ in range(3):
         if data(vAdmin.post(f"/api/projects/trash/{iOne}/purge", json={"code": "ONE"}))["Done"]:

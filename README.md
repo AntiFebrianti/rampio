@@ -171,6 +171,15 @@ Lonceng di sebelah tombol tema. Satu baris per penerima di `MYDFMESH_TXNNOTIFS`,
 - **Usage** (Admin): MongoDB dari 512 MB (semua database di cluster) dan Cloudinary dari kredit bulanannya. Hijau di bawah 60%, kuning 60%, merah 80%. Pemakaian Vercel dilihat di vercel.com.
 - **History > Hapus riwayat lama** (Admin): semua riwayat sebelum satu tanggal. Penghapusannya sendiri tetap tercatat.
 
+## Trash
+
+- **Trash** di tiap project (Edit dan Manage): data semua log, gambar, dan log beserta isinya. **Projects > Trash** (Admin): project yang dihapus, dan isi Trash semua project.
+- Terhapus permanen sendiri setelah 30 hari lewat `/api/cron/trash`. Data yang dihapus sebelum fitur ini ada mendapat 30 hari penuh.
+- Edit hanya melihat dan memulihkan hapusannya sendiri. Hapus permanen: Manage di project-nya, Admin di semua project. View dan client tidak melihat Trash.
+- Hapus permanen membuang datanya, gambarnya di tempat penyimpanan, riwayatnya, dan notifikasinya. Yang tersisa satu catatan di History: siapa, kapan, dan ID-nya. Salinannya di Backup hilang paling lama 30 hari kemudian.
+- Kode log yang ada di Trash masih terpakai. ID data tidak pernah dipakai ulang.
+- Tanpa Trash: isi Master (hanya yang tidak dipakai yang bisa dihapus) dan link client (langsung terhapus, beserta nama dan email orangnya). Link kedaluwarsa terhapus sendiri setelah 30 hari.
+
 ## Backup otomatis dan restore
 
 Tiap project di-backup setiap malam oleh Vercel ke Backblaze B2 (atau AWS S3, Cloudflare R2), terkunci dengan `BACKUP_KEY`.

@@ -57,7 +57,7 @@ def test_delete_rights_and_view(vDb, vAdmin, fnProject, fnAdd, fnMember):  # noq
     iSari = data(vSari.post(sUrl, content=pack()))[1]["FileId"]
     assert code(vSari.delete(f"{sLog}/files/{iAdmin}")) == "FILE_DELETE"
     assert [v["FileId"] for v in data(vSari.delete(f"{sLog}/files/{iSari}"))] == [iAdmin]
-    assert vDb["MYDFMESH_TXNBLOBS"].count_documents({}) == 1
+    assert vDb["MYDFMESH_TXNFILES"].count_documents({}) == 1 == vDb["MYDFMESH_TXNTRASH"].count_documents({})
     vAdmin.put(f"/api/users/{iUser}/access", json={"changes": {iOne: "VIEW"}})
     assert vSari.get(f"{sLog}/files/{iAdmin}").status_code == 200
     assert vSari.post(sUrl, content=pack()).status_code == 403 and vSari.delete(f"{sLog}/files/{iAdmin}").status_code == 403

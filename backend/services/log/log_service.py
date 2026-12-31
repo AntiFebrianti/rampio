@@ -8,7 +8,7 @@ from collections import Counter
 from pymongo.errors import DuplicateKeyError
 
 from core.audit import write_audit
-from core.database import sCOL_LINKS, sCOL_LOGS
+from core.database import sCOL_LOGS
 from core.errors import AppError
 from core.sequence import next_seq
 from core.timeutil import now_utc
@@ -16,6 +16,7 @@ from services.plan.plan_logs import locked_logs
 from services.project import edit_log
 from services.record.flow import final_status
 from services.record.kinds import (aISSUE_TYPES, aTABLES, aTEST_TYPES, base_kind, Kind, kind_of, sRISK, vCOPY_FROM, vCUSTOM_TYPES, vDEFAULT_HIDDEN, vSOURCES)
+from services.trash import trash_service
 
 nLOG_VERSION = 2  # versi bentuk data; yang lebih lama disesuaikan scripts/migrate_logs.py
 nMAX_LOGS, nMAX_CUSTOM, nMAX_OPTIONS = 15, 20, 30
@@ -96,6 +97,8 @@ def create_log(pDb, pUser: dict, pProject: dict, pName: str, pCode: str, pType: 
         raise AppError(422, "LOG_FULL", n=nMAX_LOGS)
     if any(v["VLOGNM"].casefold() == sName.casefold() for v in aLogs):
         raise AppError(409, "NODE_EXISTS", s=sName)
+    if sCode in trash_service.codes_in_trash(pDb, iProject):
+        raise AppError(409, "LOG_CODE_TRASH", s=sCode)
     try:
         add_log(pDb, iProject, sName, sCode, pType)
     except DuplicateKeyError as vError:
@@ -109,7 +112,7 @@ def ensure_risk(pDb, pUser: dict, pProject: dict) -> None:
     aLogs = list(pDb[sCOL_LOGS].find({"IPROJID": iProject}))
     if any(v["VTYPE"] == sRISK for v in aLogs):
         return
-    aUsed = {v["VLOGCD"] for v in aLogs}
+    aUsed = {v["VLOGCD"] for v in aLogs} | trash_service.codes_in_trash(pDb, iProject)
     sCode = next(s for s in ("RSK", *(f"RSK{n}" for n in range(1, 20))) if s not in aUsed)
     try:
         add_log(pDb, iProject, "Risk & Issue", sCode, sRISK)
@@ -128,13 +131,9 @@ def rename_log(pDb, pUser: dict, pProject: dict, pLog: dict, pName: str) -> None
 
 
 def delete_log(pDb, pUser: dict, pProject: dict, pLog: dict) -> None:
-    """Hanya log yang kosong. Log yang pernah berisi tidak bisa dihapus tanpa mengosongkannya dulu."""
+    """Pindah ke Trash beserta semua isinya."""
     iProject, sCode = pProject["IPROJID"], pLog["VLOGCD"]
-    nRows = pDb[kind_of(pLog).sCol].count_documents({"IPROJID": iProject, "VKIND": sCode, "BACTIVE": "Y"})
-    if nRows:
-        raise AppError(409, "LOG_USED", n=nRows)
-    pDb[sCOL_LOGS].delete_one({"ILOGID": pLog["ILOGID"]})
-    pDb[sCOL_LINKS].update_many({"IPROJID": iProject}, {"$pull": {"ALOGS": sCode}})  # log baru berkode sama tidak ikut terbagi ke client
+    trash_service.put_log(pDb, pUser, pLog)
     edit_log.write_edit(pDb, iProject, pUser, sCode, "Log", pLog["VLOGNM"], "")
     write_audit(pDb, pUser["IUSERID"], "LOG_DELETED", "PROJECT", iProject, {"Log": sCode})
 

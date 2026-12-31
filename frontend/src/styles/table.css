@@ -96,3 +96,18 @@
 .combo-list { @apply fixed z-50 overflow-y-auto rounded-xl border border-line bg-card p-1 shadow-xl; }
 .combo-list li { @apply cursor-pointer rounded-lg px-2.5 py-2 break-words hover:bg-hover aria-selected:bg-primary-soft; }
 .combo-list .combo-new { @apply cursor-default text-[13px] text-muted hover:bg-transparent; }
+
+/* Memilih banyak baris (Trash) */
+.pick-bar { @apply flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-line bg-card px-3.5 py-2; }
+.pick-bar.is-on { @apply border-primary bg-primary-soft; }
+.pick-bar input, .pick { @apply size-[17px] shrink-0 cursor-pointer; }
+.grid-table tr.is-picked td { @apply bg-primary-soft; }
+@variant max-md {
+  .is-list td:has(> .pick) { @apply w-auto; }
+  .is-list td:has(> .pick) + td { @apply w-auto; }
+}
+/* Tombol di kolom terakhir tetap terlihat di laptop, walaupun tabelnya digeser */
+@variant md {
+  .grid-table td.is-actions { @apply sticky right-0 bg-card shadow-[-1px_0_0_var(--color-grid)]; }
+  .grid-table tr.is-picked td.is-actions { @apply bg-primary-soft; }
+}

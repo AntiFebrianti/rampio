@@ -134,6 +134,17 @@ def learn(pDb, pProjectId: int, pValues: dict, pKind: Kind) -> list[dict]:
 # =========================
 # HALAMAN MASTER
 # =========================
+def learn_cached(pDb, pProjectId: int, pValues: dict, pKind: Kind, pCache: dict) -> None:
+    """Sama dengan learn(), untuk banyak data: kombinasi yang sudah pernah dilihat tidak ditanyakan lagi ke database."""
+    for aKeys in (aLEVELS, *((s,) for s in pKind.vLists)):
+        tKey = (aKeys, tuple(pValues.get(s) or "" for s in aKeys))
+        if tKey not in pCache:
+            vPart = dict(zip(*tKey))
+            learn(pDb, pProjectId, vPart, pKind)
+            pCache[tKey] = vPart
+        pValues.update(pCache[tKey])
+
+
 def _for_guest(pNodes: list[dict], pValues: list[dict], pPaths: Counter, pUsed: Counter) -> tuple[list[dict], list[dict]]:
     """Client hanya menerima nama yang dipakai di log yang dibagikan kepadanya, ditambah nilai awal yang umum.
     Nama aplikasi, PIC, dan client lain di log yang tidak dibagikan tidak ikut dikirim."""

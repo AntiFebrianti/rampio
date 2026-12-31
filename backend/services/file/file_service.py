@@ -3,11 +3,13 @@
 # Gambar aslinya di tempat yang diatur core/images.py (VCLOUDID terisi), atau di TXNBLOBS.
 # Di mana pun tempatnya, gambar selalu dibuka lewat website, jadi aksesnya diperiksa.
 # =========================
+from collections import Counter
+
 from bson import Binary
 
 from core import images
 from core.audit import write_audit
-from core.database import sCOL_BLOBS, sCOL_FILES, sCOL_ISSUES, sCOL_LOGS, sCOL_PROJECTS, sCOL_SCENARIOS
+from core.database import sCOL_BLOBS, sCOL_FILES, sCOL_ISSUES, sCOL_LOGS, sCOL_PROJECTS, sCOL_SCENARIOS, sCOL_TRASH
 from core.errors import AppError
 from core.guest import owns
 from core.parallel import together
@@ -16,10 +18,10 @@ from core.settings import get_settings
 from core.timeutil import now_utc
 from services.file.image_type import image_type
 from services.guest.guest_rules import check_quota
-from services.log.log_service import find_log
 from services.project import edit_log
-from services.record.kinds import Kind, kind_of
+from services.record.kinds import Kind
 from services.record.record_service import find_row
+from services.trash import trash_files, trash_service
 
 aGROUPS = ("PROBLEM", "FIX")  # bukti masalah, bukti perbaikan & retest
 nMAX_BYTES = 3 * 1024 * 1024  # browser sudah mengecilkannya; batas Vercel 4,5 MB per permintaan
@@ -44,16 +46,19 @@ def list_files(pDb, pProject: dict, pKind: Kind, pRowId: int) -> list[dict]:
 
 def usage(pDb, pProject: dict) -> dict:
     """Pemakaian ruang di database. Batasnya untuk semua project, karena database-nya satu."""
-    vSum = {v["_id"]: v["N"] for v in pDb[sCOL_FILES].aggregate([{"$group": {"_id": "$IPROJID", "N": {"$sum": "$IDBSIZE"}}}])}
+    vSum = Counter({v["_id"]: v["N"] for v in pDb[sCOL_FILES].aggregate([{"$group": {"_id": "$IPROJID", "N": {"$sum": "$IDBSIZE"}}}])})
+    vSum.update({v["_id"]: v["N"] for v in pDb[sCOL_TRASH].aggregate([{"$match": {"VTYPE": "PICTURE"}}, {"$group": {"_id": "$IPROJID", "N": {"$sum": "$OITEM.IDBSIZE"}}}])})  # di Trash masih memakan ruang
     return {"Project": vSum.get(pProject["IPROJID"], 0), "Total": sum(vSum.values()), "Max": get_settings().FILES_MAX_MB * 1024 * 1024,
             "Cloud": images.is_on()}
 
 
-def _count(pDb, pProject: dict, pKind: Kind, pRowId: int) -> None:
+def _count(pDb, pProject: dict, pLogCode: str, pRowId: int) -> None:
     """Jumlah gambar disimpan di barisnya. DFILED membuat perubahan ini terkirim ke layar user lain,
     tanpa mengubah DUPDATED, supaya menambah gambar tidak dianggap bentrok saat import Excel."""
-    pDb[pKind.sCol].update_one({pKind.sIdDb: pRowId}, {"$set": {
-        "IFILES": pDb[sCOL_FILES].count_documents(_where(pProject, pKind, pRowId)), "DFILED": now_utc()}})
+    vMine = {"IPROJID": pProject["IPROJID"], "VKIND": pLogCode}
+    vSet = {"IFILES": pDb[sCOL_FILES].count_documents({**vMine, "IROWID": pRowId}), "DFILED": now_utc()}
+    for sCol, sId in ((sCOL_SCENARIOS, "ISCENID"), (sCOL_ISSUES, "IISSUEID")):  # satu log hanya ada di salah satunya
+        pDb[sCol].update_one({**vMine, sId: pRowId}, {"$set": vSet})
 
 
 def _log_name(pDb, pProjectId: int, pLogCode: str) -> str:
@@ -124,13 +129,9 @@ def purge(pDb, pUser: dict, pProject: dict, pIds: list[int]) -> dict:
     Hanya nomor yang dikirim yang dihapus, jadi gambar yang baru ditambahkan orang lain tetap aman."""
     aFiles = list(pDb[sCOL_FILES].find({"IPROJID": pProject["IPROJID"], "IFILEID": {"$in": pIds}}))
     vCodes = _codes(pDb, aFiles)
-    vKinds = {s: kind_of(find_log(pDb, pProject["IPROJID"], s)) for s in {v["VKIND"] for v in aFiles}}
     for v in aFiles:
-        if v.get("VCLOUDID"):
-            images.delete(v["VCLOUDID"])
-        pDb[sCOL_FILES].delete_one({"IFILEID": v["IFILEID"]})
-        pDb[sCOL_BLOBS].delete_one({"IFILEID": v["IFILEID"]})
-        _count(pDb, pProject, vKinds[v["VKIND"]], v["IROWID"])
+        trash_files.drop(pDb, [v])
+        _count(pDb, pProject, v["VKIND"], v["IROWID"])
         edit_log.write_edit(pDb, pProject["IPROJID"], pUser, vCodes.get((v["VKIND"], v["IROWID"]), v["VKIND"]), vLABELS[v["VGROUP"]], v["VNAME"], "")
     return backup_list(pDb, pProject)
 
@@ -201,16 +202,13 @@ def read_file(pDb, pProject: dict, pKind: Kind, pFileId: int, pThumb: bool) -> t
 
 
 def delete_file(pDb, pUser: dict, pProject: dict, pKind: Kind, pFileId: int) -> list[dict]:
-    """Dihapus permanen supaya ruangnya kembali. Edit hanya boleh menghapus unggahannya sendiri."""
+    """Pindah ke Trash. Edit hanya boleh menghapus unggahannya sendiri."""
     vFile = _find(pDb, pProject, pKind, pFileId)
     if pProject["sAccess"] != "MANAGE" and not owns(pUser, vFile):
         raise AppError(403, "FILE_DELETE")
     vRow = find_row(pDb, pProject, pKind, vFile["IROWID"])
-    if vFile.get("VCLOUDID"):
-        images.delete(vFile["VCLOUDID"])
-    pDb[sCOL_FILES].delete_one({"IFILEID": pFileId})
-    pDb[sCOL_BLOBS].delete_one({"IFILEID": pFileId})
-    _count(pDb, pProject, pKind, vFile["IROWID"])
+    trash_service.put_picture(pDb, pUser, vFile, vRow[pKind.sCodeDb])
+    _count(pDb, pProject, pKind.sKind, vFile["IROWID"])
     edit_log.write_edit(pDb, pProject["IPROJID"], pUser, vRow[pKind.sCodeDb], vLABELS[vFile["VGROUP"]], vFile["VNAME"], "")
     return list_files(pDb, pProject, pKind, vFile["IROWID"])
 
@@ -218,9 +216,4 @@ def delete_file(pDb, pUser: dict, pProject: dict, pKind: Kind, pFileId: int) -> 
 def drop_files(pDb, pProjectId: int, pKind: str, pRowIds: list[int]) -> None:
     """Untuk skrip data dummy: membuang gambar milik baris yang ikut dibuang."""
     aFiles = list(pDb[sCOL_FILES].find({"IPROJID": pProjectId, "VKIND": pKind, "IROWID": {"$in": pRowIds}}))
-    aIds = [v["IFILEID"] for v in aFiles]
-    for v in aFiles:
-        if v.get("VCLOUDID"):
-            images.delete(v["VCLOUDID"])
-    for sCol in (sCOL_FILES, sCOL_BLOBS):
-        pDb[sCol].delete_many({"IFILEID": {"$in": aIds}})
+    trash_files.drop(pDb, aFiles)

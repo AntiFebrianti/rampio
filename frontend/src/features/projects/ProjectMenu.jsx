@@ -20,7 +20,7 @@ import ProjectPicker from './ProjectPicker.jsx'
 const sSLIM = 'DFM_SIDE_SLIM'
 const sFOLD = 'DFM_SIDE_FOLD'
 
-const vPAGES = { timeline: 'Timeline', report: 'Report', risk: 'Risk & Issue', master: 'Master', history: 'History', properties: 'Properties' }
+const vPAGES = { timeline: 'Timeline', report: 'Report', risk: 'Risk & Issue', master: 'Master', history: 'History', trash: 'Trash', properties: 'Properties' }
 
 // Saklar yang diingat di browser ini
 function useSwitch(pKey) {
@@ -123,6 +123,7 @@ export default function ProjectMenu({ vProject, aLogs, vRisk, setLogs }) {
           {bSlim ? <hr /> : <p className="side-title">Project</p>}
           {item(`${sBase}/master`, 'layers', 'Master')}
           {item(`${sBase}/history`, 'clock', 'History')}
+          {vProject.Access !== 'VIEW' && item(`${sBase}/trash`, 'trash', 'Trash')}
           {vProject.Access === 'MANAGE' && item(`${sBase}/properties`, 'gear', 'Properties')}
         </nav>
         {!bMobile && <StudioBadge bMark={bSlim} className="studio-side" />}

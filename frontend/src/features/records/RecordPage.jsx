@@ -332,7 +332,7 @@ function LogPage({ vLog }) {
           onSave={saveForm}
           onDelete={async (pRow) => {
             await vData.remove(pRow)
-            toast(t('deleted', { id: pRow.Id }))
+            toast(t('trMoved', { id: pRow.Id }))
           }}
           onClose={closeForm}
         />

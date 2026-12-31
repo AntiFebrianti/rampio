@@ -9,7 +9,7 @@ from time import monotonic
 
 from core.audit import write_audit
 from core.database import (sCOL_AUDITS, sCOL_CONFIGS, sCOL_DAILY, sCOL_EDITS, sCOL_FILES, sCOL_ISSUES, sCOL_LOGS, sCOL_MEMBERS, sCOL_NODES, sCOL_PHASES, sCOL_PROJECTS,
-                           sCOL_REPIMGS, sCOL_REPORTS, sCOL_SCENARIOS, sCOL_SEQS, sCOL_USERS, sCOL_VALUES)
+                           sCOL_REPIMGS, sCOL_REPORTS, sCOL_SCENARIOS, sCOL_SEQS, sCOL_TRASH, sCOL_USERS, sCOL_VALUES)
 from core.errors import AppError
 from core.settings import get_settings, sAPP
 from core.timeutil import now_utc
@@ -20,7 +20,7 @@ vLog = logging.getLogger("mydfmesh")
 nKEEP_DAYS, nKEEP_MIN, nWAIT_SECONDS, nLATE_DAYS = 30, 3, 15, 3
 nDUE_HOURS = 20
 # Tabel milik project yang ikut. Tabel baru yang lupa ditambahkan ketahuan di tests/test_backups.py
-aTABLES = (sCOL_LOGS, sCOL_NODES, sCOL_VALUES, sCOL_SCENARIOS, sCOL_ISSUES, sCOL_FILES, sCOL_PHASES, sCOL_DAILY, sCOL_REPORTS, sCOL_REPIMGS, sCOL_MEMBERS, sCOL_EDITS)
+aTABLES = (sCOL_LOGS, sCOL_NODES, sCOL_VALUES, sCOL_SCENARIOS, sCOL_ISSUES, sCOL_FILES, sCOL_PHASES, sCOL_DAILY, sCOL_REPORTS, sCOL_REPIMGS, sCOL_MEMBERS, sCOL_EDITS, sCOL_TRASH)
 aSTATE = ("DBACKUP", "DBKFAIL")  # keadaan backup di baris project, bukan isi project
 vLIVE = {"BACTIVE": {"$in": ["Y", "N"]}}  # N = di Trash, masih bisa dipulihkan
 

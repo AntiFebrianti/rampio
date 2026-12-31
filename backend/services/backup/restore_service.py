@@ -1,7 +1,8 @@
 # =========================
 # RESTORE SATU PROJECT (khusus Admin, project yang masih dipakai). Keadaan sekarang selalu di-backup dulu, jadi bisa dibatalkan.
 #   MISSING : yang ada di backup tetapi sekarang tidak ada atau sudah dihapus dikembalikan. Yang lain tidak disentuh.
-#   ALL     : log, data, Master, dan Timeline kembali seperti waktu itu. Data yang dibuat sesudahnya disembunyikan, bukan dibuang.
+#   ALL     : log, data, Master, dan Timeline kembali seperti waktu itu. Data dan log yang dibuat sesudahnya pindah ke Trash.
+# Log, data, dan gambar yang masih ada di Trash diambil dari sana, jadi tidak pernah ada dua.
 # Tidak pernah berubah: akun, akses anggota, link client, History, nama project, dan gambar. ID yang pernah dipakai tidak dipakai ulang.
 # =========================
 from datetime import timedelta
@@ -9,18 +10,19 @@ from datetime import timedelta
 from pymongo import ReplaceOne
 
 from core.audit import write_audit
-from core.database import (sCOL_CONFIGS, sCOL_DAILY, sCOL_FILES, sCOL_ISSUES, sCOL_LINKS, sCOL_LOGS, sCOL_NODES, sCOL_PHASES, sCOL_PROJECTS, sCOL_REPIMGS, sCOL_REPORTS,
-                           sCOL_SCENARIOS, sCOL_SEQS, sCOL_VALUES)
+from core.database import (sCOL_CONFIGS, sCOL_DAILY, sCOL_FILES, sCOL_ISSUES, sCOL_LOGS, sCOL_NODES, sCOL_PHASES, sCOL_PROJECTS, sCOL_REPIMGS, sCOL_REPORTS,
+                           sCOL_SCENARIOS, sCOL_SEQS, sCOL_TRASH, sCOL_VALUES)
 from core.errors import AppError
 from core.timeutil import now_utc
 from services.auth.user_common import confirm_password
 from services.backup import backup_service, backup_store
 from services.project import edit_log
+from services.trash import trash_service
 
 vROWS = {sCOL_SCENARIOS: ("ISCENID", "VSCENCD"), sCOL_ISSUES: ("IISSUEID", "VISSUECD")}
 vIDS = {sCOL_LOGS: "ILOGID", sCOL_NODES: "INODEID", sCOL_VALUES: "IVALUEID", sCOL_PHASES: "IPHASEID"}
 vEXTRA = {sCOL_DAILY: "VDAYCD", sCOL_REPORTS: "IREPID", sCOL_REPIMGS: "IIMGID"}  # hanya ditambahkan bila hilang
-aSKIP = ("_id", "DUPDATED", "DFILED", "IFILES")  # bukan isi data
+aSKIP = ("_id", "DUPDATED", "DFILED", "IFILES", *trash_service.aSTAMP)  # bukan isi data
 nNAMES, nBATCH, nLOCK_MINUTES = 5, 500, 5
 sLOCK = "RESTORE_LOCK"
 
@@ -76,18 +78,26 @@ def _part(pNames: list[str]) -> dict:
     return {"Count": len(pNames), "Names": sorted(pNames)[:nNAMES]}
 
 
-def _lost_pictures(pSnap: dict, pFiles: set[int], pRows: set[tuple[str, int]]) -> int:
-    return sum((v["VKIND"], v["IROWID"]) in pRows and v["IFILEID"] not in pFiles for v in pSnap[sCOL_FILES])
+def _pictures(pSnap: dict, pFiles: tuple[set[int], set[int]], pRows: set[tuple[str, int]]) -> dict:
+    """pFiles = (yang ada, yang di Trash)."""
+    aMine = [v["IFILEID"] for v in pSnap[sCOL_FILES] if (v["VKIND"], v["IROWID"]) in pRows]
+    return {"PicturesBack": sum(i in pFiles[1] for i in aMine), "Pictures": sum(i not in pFiles[0] and i not in pFiles[1] for i in aMine)}
+
+
+def _active(pRows: dict, pId: str) -> set[tuple[str, int]]:
+    return {(v["VKIND"], v[pId]) for v in pRows.values() if v["BACTIVE"] == "Y"}
 
 
 def preview(pDb, pProject: dict, pName: str) -> dict:
     iProject = pProject["IPROJID"]
     vAll = backup_store.load(pDb.name, iProject, pName)
     vSnap, vNow = vAll["Tables"], _read_all(pDb, iProject)
-    aFiles = set(pDb[sCOL_FILES].distinct("IFILEID", {"IPROJID": iProject}))
+    aFiles = (set(pDb[sCOL_FILES].distinct("IFILEID", {"IPROJID": iProject})),
+              set(pDb[sCOL_TRASH].distinct("IITEMID", {"IPROJID": iProject, "VTYPE": "PICTURE", "BPURGE": False})))
     vMiss = _missing(vSnap, vNow)
     aBack = [v[sCode] for s, (_, sCode) in vROWS.items() for v in vMiss[s]] + [v[vROWS[s][1]] for s, v in vMiss["Revive"]]
     aBackRows = {(v["VKIND"], v[vROWS[s][0]]) for s in vROWS for v in vMiss[s]} | {(v["VKIND"], v[vROWS[s][0]]) for s, v in vMiss["Revive"]}
+    aBackRows |= {x for s in vROWS for x in _active(vNow[s], vROWS[s][0])}
 
     aGone, aChanged, aReturn, aRows = [], [], [], set()
     for sCol, (sId, sCode) in vROWS.items():
@@ -105,8 +115,8 @@ def preview(pDb, pProject: dict, pName: str) -> dict:
     return {
         "At": vAll["At"], "Code": pProject["VPROJCD"],
         "MISSING": {"Rows": _part(aBack), "Logs": _part([v["VLOGNM"] for v in vMiss[sCOL_LOGS]]), "Phases": _part([v["VNAME"] for v in vMiss[sCOL_PHASES]]),
-                    "Master": len(vMiss[sCOL_NODES]) + len(vMiss[sCOL_VALUES]), "Blocked": _part(vMiss["Blocked"]), "Pictures": _lost_pictures(vSnap, aFiles, aBackRows)},
-        "ALL": {"Rows": _part(aReturn), "Changed": _part(aChanged), "Gone": _part(aGone), "Other": bOther, "Pictures": _lost_pictures(vSnap, aFiles, aRows)}}
+                    "Master": len(vMiss[sCOL_NODES]) + len(vMiss[sCOL_VALUES]), "Blocked": _part(vMiss["Blocked"]), **_pictures(vSnap, aFiles, aBackRows)},
+        "ALL": {"Rows": _part(aReturn), "Changed": _part(aChanged), "Gone": _part(aGone), "Other": bOther, **_pictures(vSnap, aFiles, aRows)}}
 
 
 # =========================
@@ -125,7 +135,9 @@ def restore(pDb, pUser: dict, pProject: dict, pName: str, pMode: str, pCode: str
     try:
         backup_service.save(pDb, iProject, "R", pUser["IUSERID"])
         vSnap = vAll["Tables"]
-        nRows = _apply_missing(pDb, iProject, vSnap) if pMode == "MISSING" else _apply_all(pDb, iProject, vSnap)
+        _untrash_logs(pDb, pUser, iProject, vSnap)
+        nRows = _apply_missing(pDb, iProject, vSnap) if pMode == "MISSING" else _apply_all(pDb, pUser, iProject, vSnap)
+        nRows += _untrash_pictures(pDb, iProject, vSnap)
         for sCol, sId in vEXTRA.items():
             aHave = set(pDb[sCol].distinct(sId, {"IPROJID": iProject}))
             _insert(pDb, sCol, [v for v in vSnap[sCol] if v[sId] not in aHave])
@@ -137,6 +149,27 @@ def restore(pDb, pUser: dict, pProject: dict, pName: str, pMode: str, pCode: str
     edit_log.write_edit(pDb, iProject, pUser, pProject["VPROJCD"], "Restore", "", f"{sAt} ({'missing data only' if pMode == 'MISSING' else 'whole project'}, {nRows} rows)")
     write_audit(pDb, pUser["IUSERID"], "BACKUP_RESTORED", "PROJECT", iProject, {"Backup": pName, "Mode": pMode})
     return {"Rows": nRows}
+
+
+def _untrash_logs(pDb, pUser: dict, pProjectId: int, pSnap: dict) -> None:
+    """Log di Trash yang ada di backup: tempatnya di Trash dilepas, isinya menjadi data Trash biasa, lalu dipulihkan seperti data hilang lainnya."""
+    for v in list(pDb[sCOL_TRASH].find({"IPROJID": pProjectId, "VTYPE": "LOG", "IITEMID": {"$in": [x["ILOGID"] for x in pSnap[sCOL_LOGS]]}})):
+        for sCol in vROWS:
+            pDb[sCol].update_many({"IPROJID": pProjectId, "VKIND": v["VITEMCD"], "BACTIVE": "L"}, {"$set": {"BACTIVE": "N", **trash_service.stamp(pUser)}})
+        pDb[sCOL_TRASH].delete_one({"ITRASHID": v["ITRASHID"]})
+
+
+def _untrash_pictures(pDb, pProjectId: int, pSnap: dict) -> int:
+    """Gambar di Trash yang ada di backup dan datanya masih dipakai."""
+    nBack, aHave = 0, [v["IFILEID"] for v in pSnap[sCOL_FILES]]
+    for v in list(pDb[sCOL_TRASH].find({"IPROJID": pProjectId, "VTYPE": "PICTURE", "BPURGE": False, "IITEMID": {"$in": aHave}})):
+        for sCol, (sId, _) in vROWS.items():
+            vMine = {"IPROJID": pProjectId, "VKIND": v["VKIND"], sId: v["IROWID"], "BACTIVE": "Y"}
+            if pDb[sCol].find_one(vMine, {"_id": 1}) and pDb[sCOL_TRASH].delete_one({"ITRASHID": v["ITRASHID"]}).deleted_count:
+                pDb[sCOL_FILES].insert_one(dict(v["OITEM"]))
+                pDb[sCol].update_one(vMine, {"$inc": {"IFILES": 1}, "$set": {"DFILED": now_utc()}})
+                nBack += 1
+    return nBack
 
 
 def _insert(pDb, pCol: str, pRows: list[dict]) -> None:
@@ -163,29 +196,31 @@ def _apply_missing(pDb, pProjectId: int, pSnap: dict) -> int:
         if v.get("IPHASEID") in aPhases:
             pDb[sCOL_LOGS].update_one({"ILOGID": v["ILOGID"], "IPHASEID": {"$in": [0, None]}}, {"$set": {"IPHASEID": v["IPHASEID"]}})
     for sCol, (sId, _) in vROWS.items():
-        aBack = [*vPlan[sCol], *({**v, "BACTIVE": "Y"} for s, v in vPlan["Revive"] if s == sCol)]
+        aBack = [*vPlan[sCol], *({**{x: y for x, y in v.items() if x not in trash_service.aSTAMP}, "BACTIVE": "Y"} for s, v in vPlan["Revive"] if s == sCol)]
         _replace(pDb, sCol, sId, [{**v, "DUPDATED": dNow, "DFILED": dNow, "IFILES": vFiles.get((v["VKIND"], v[sId]), 0)} for v in aBack])
         nRows += len(aBack)
     return nRows
 
 
-def _apply_all(pDb, pProjectId: int, pSnap: dict) -> int:
+def _apply_all(pDb, pUser: dict, pProjectId: int, pSnap: dict) -> int:
     dNow, vFiles, nRows = now_utc(), _count_files(pDb, pProjectId), 0
     vNow, vAt = _read_all(pDb, pProjectId), {"DUPDATED": dNow}
-    aGone = {v["VLOGCD"] for v in vNow[sCOL_LOGS].values()} - {v["VLOGCD"] for v in pSnap[sCOL_LOGS]}
+    aCodes = {v["VLOGCD"] for v in pSnap[sCOL_LOGS]}
+    for v in vNow[sCOL_LOGS].values():  # log yang dibuat sesudahnya
+        if v["VLOGCD"] not in aCodes:
+            nRows += trash_service.put_log(pDb, pUser, v, pForce=True)
+    vNow = _read_all(pDb, pProjectId)
     for sCol, (sId, _) in vROWS.items():
-        vWas = {v[sId]: v for v in pSnap[sCol]}
+        vWas = {v[sId]: v for v in pSnap[sCol] if v["BACTIVE"] == "Y"}  # yang waktu itu sudah di Trash tidak disentuh
         aNew = [i for i, v in vNow[sCol].items() if i not in vWas and v["BACTIVE"] == "Y"]
         for i in range(0, len(aNew), nBATCH):
-            pDb[sCol].update_many({sId: {"$in": aNew[i:i + nBATCH]}}, {"$set": {"BACTIVE": "N", **vAt}})
+            pDb[sCol].update_many({sId: {"$in": aNew[i:i + nBATCH]}}, {"$set": {"BACTIVE": "N", **vAt, **trash_service.stamp(pUser)}})
         aRows = [{**v, **vAt, "DFILED": dNow, "IFILES": vFiles.get((v["VKIND"], i), 0)} for i, v in vWas.items() if i not in vNow[sCol] or _bare(vNow[sCol][i]) != _bare(v)]
         _replace(pDb, sCol, sId, aRows)
         nRows += len(aNew) + len(aRows)
     for sCol in vIDS:  # sedikit isinya, dan nama yang bertukar bisa bentrok kalau diganti satu per satu
         pDb[sCol].delete_many({"IPROJID": pProjectId})
         _insert(pDb, sCol, pSnap[sCol])
-    if aGone:
-        pDb[sCOL_LINKS].update_many({"IPROJID": pProjectId}, {"$pullAll": {"ALOGS": sorted(aGone)}})
     if vPlan := pSnap[sCOL_PROJECTS][0].get("OPLAN"):
         iVer = ((pDb[sCOL_PROJECTS].find_one({"IPROJID": pProjectId}, {"OPLAN": 1}) or {}).get("OPLAN") or {}).get("IVER", 0)
         pDb[sCOL_PROJECTS].update_one({"IPROJID": pProjectId}, {"$set": {"OPLAN": {**vPlan, "IVER": max(iVer, vPlan["IVER"]) + 1}}})

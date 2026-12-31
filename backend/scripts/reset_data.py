@@ -10,7 +10,7 @@ from pathlib import Path
 from pymongo.errors import PyMongoError
 
 from core import images
-from core.database import get_client, sCOL_FILES, sCOL_ISSUES, sCOL_PROJECTS, sCOL_SCENARIOS, sCOL_USERS
+from core.database import get_client, sCOL_FILES, sCOL_ISSUES, sCOL_PROJECTS, sCOL_SCENARIOS, sCOL_TRASH, sCOL_USERS
 from core.errors import AppError
 from core.settings import get_settings, pick_database, sAPP, sNAME
 from scripts.backup import ask_folder, read_info, write_backup
@@ -23,7 +23,9 @@ vPLACES = {"1": ("ONLINE", (sONLINE,)), "2": ("LAPTOP", (sLAPTOP,)), "3": ("KEDU
 
 
 def _pictures(pDb, pIds: list[int]) -> set[str]:
-    return {v["VCLOUDID"] for v in pDb[sCOL_FILES].find({"IPROJID": {"$in": pIds}}, {"VCLOUDID": 1}) if v.get("VCLOUDID")}
+    vIn = {"IPROJID": {"$in": pIds}}
+    aFiles = [*pDb[sCOL_FILES].find(vIn, {"VCLOUDID": 1}), *(v["OITEM"] for v in pDb[sCOL_TRASH].find({**vIn, "VTYPE": "PICTURE"}))]
+    return {v["VCLOUDID"] for v in aFiles if v.get("VCLOUDID")}
 
 
 def delete_pictures(pRefs: set[str]) -> int:

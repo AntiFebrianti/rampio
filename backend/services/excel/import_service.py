@@ -13,11 +13,11 @@ from core.i18n import tr
 from services.excel.columns import sID, sSTAMP
 from services.excel.values import split_status, tidy
 from services.master.preview import Preview
-from services.master.value_service import learn
+from services.master.value_service import learn_cached
 from services.plan.plan_logs import check_open
 from services.record import date_rules, link_service
 from services.record.flow import apply_flow
-from services.record.kinds import aLEVELS, Kind, values_of
+from services.record.kinds import Kind, values_of
 from services.record.record_service import clean_one, insert, store
 
 
@@ -188,17 +188,6 @@ def check(pDb, pProject: dict, pLog: dict, pKind: Kind, pRows: list[dict], pDefa
         for (s, sRaw), (n, sTo) in sorted(vPlan.vSeen.items(), key=lambda x: (x[1][1] is not None, -x[1][0]))[:60]]}
 
 
-def _learn(pDb, pProjectId: int, pValues: dict, pKind: Kind, pCache: dict) -> None:
-    """Sama dengan learn() di form, tetapi kombinasi yang sudah pernah dilihat tidak ditanyakan lagi ke database."""
-    for aKeys in (aLEVELS, *((s,) for s in pKind.vLists)):
-        tKey = (aKeys, tuple(pValues.get(s) or "" for s in aKeys))
-        if tKey not in pCache:
-            vPart = dict(zip(*tKey))
-            learn(pDb, pProjectId, vPart, pKind)
-            pCache[tKey] = vPart
-        pValues.update(pCache[tKey])
-
-
 def save(pDb, pUser: dict, pProject: dict, pLog: dict, pKind: Kind, pRows: list[dict], pDefaults: dict[str, str], pPairs: dict,
          pForce: list[int]) -> dict:
     """pForce = nomor baris CONFLICT / DUPLICATE yang dicentang user. Baris bermasalah dilewati dan dilaporkan."""
@@ -213,7 +202,7 @@ def save(pDb, pUser: dict, pProject: dict, pLog: dict, pKind: Kind, pRows: list[
                 aSkipped.append({"No": v["No"], "State": v["State"], "Title": v["Title"], "Errors": v["Errors"] or v["Notes"]})
             continue
         vRow, vNow, vAll, vExtra, vRound = v["tWork"]
-        _learn(pDb, pProject["IPROJID"], vAll, pKind, vCache)
+        learn_cached(pDb, pProject["IPROJID"], vAll, pKind, vCache)
         if not vRow:
             aNew.append((vAll, vExtra))
             continue

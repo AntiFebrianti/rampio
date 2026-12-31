@@ -19,6 +19,7 @@ from services.project import edit_log
 from services.record import date_rules, link_service
 from services.record.flow import apply_flow
 from services.record.kinds import aLEVELS, aRESULT, Kind, record_code, row_res, split_names, values_of, vCOPY_FROM
+from services.trash import trash_service
 
 nPAGE = 1000      # baris per pengambilan; frontend mengambil terus sampai habis
 nMAX_COPY = 1000
@@ -211,13 +212,13 @@ def _conflict(pKind: Kind, pRow: dict, pFields: list[str]) -> AppError:
 # HAPUS & SALIN
 # =========================
 def delete(pDb, pUser: dict, pProject: dict, pKind: Kind, pRowId: int) -> None:
-    """Baris disembunyikan, bukan dibuang, dan ID-nya tidak dipakai ulang."""
+    """Pindah ke Trash. ID-nya tidak dipakai ulang."""
     vRow = find_row(pDb, pProject, pKind, pRowId)
     if pProject["sAccess"] != "MANAGE" and vRow["ICREATOR"] != pUser["IUSERID"]:
         raise AppError(403, "REC_DELETE")
     if not pKind.bTest:
         link_service.check_unlinked(pDb, pProject, vRow["VISSUECD"])
-    pDb[pKind.sCol].update_one({pKind.sIdDb: pRowId}, {"$set": {"BACTIVE": "N", "DUPDATED": now_utc()}})
+    trash_service.put_row(pDb, pUser, pKind.sCol, pKind.sIdDb, pRowId)
     edit_log.write_edit(pDb, pProject["IPROJID"], pUser, vRow[pKind.sCodeDb], "Deleted", vRow["VTITLE"], "")
 
 

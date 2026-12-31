@@ -32,8 +32,8 @@ export default function RestoreDialog({ vProject, sPath, vItem, onDone, onClose 
   function effects(sWhich) {
     if (isEmpty(vPlan, sWhich)) return [t(sWhich === 'MISSING' ? 'bkNoMissing' : 'bkSame')]
     const v = vPlan[sWhich]
-    if (sWhich === 'MISSING') return [line('bkBack', v.Rows), line('bkLogs', v.Logs), line('bkPhases', v.Phases), v.Master > 0 && t('bkMaster', { n: v.Master }), t('bkOthersStay')]
-    return [line('bkBack', v.Rows), line('bkChanged', v.Changed), line('bkGone', v.Gone), v.Other && t('bkOther')]
+    if (sWhich === 'MISSING') return [line('bkBack', v.Rows), line('bkLogs', v.Logs), line('bkPhases', v.Phases), v.PicturesBack > 0 && t('bkPictures', { n: v.PicturesBack }), v.Master > 0 && t('bkMaster', { n: v.Master }), t('bkOthersStay')]
+    return [line('bkBack', v.Rows), line('bkChanged', v.Changed), line('bkGone', v.Gone), v.PicturesBack > 0 && t('bkPictures', { n: v.PicturesBack }), v.Other && t('bkOther')]
   }
   const vPicked = vPlan?.[sMode]
   const bNothing = !vPlan || isEmpty(vPlan, sMode)
@@ -115,5 +115,5 @@ export default function RestoreDialog({ vProject, sPath, vItem, onDone, onClose 
 
 function isEmpty(vPlan, sMode) {
   const v = vPlan[sMode]
-  return sMode === 'MISSING' ? !(v.Rows.Count || v.Logs.Count || v.Phases.Count || v.Master) : !(v.Rows.Count || v.Changed.Count || v.Gone.Count || v.Other)
+  return sMode === 'MISSING' ? !(v.Rows.Count || v.Logs.Count || v.Phases.Count || v.Master || v.PicturesBack) : !(v.Rows.Count || v.Changed.Count || v.Gone.Count || v.Other || v.PicturesBack)
 }

@@ -7,7 +7,7 @@ import secrets
 from datetime import timedelta
 
 from core.audit import write_audit
-from core.database import sCOL_LINKS, sCOL_LOGS, sCOL_PROJECTS
+from core.database import sCOL_AUDITS, sCOL_LINKS, sCOL_LOGS, sCOL_PROJECTS
 from core.errors import AppError
 from core.guest import link_key, only_people, person_of
 from core.sequence import next_seq
@@ -21,6 +21,7 @@ from services.record.kinds import sRISK
 aDAYS = (7, 30, 90)
 nMAX_LABEL, nMAX_NAME = 35, 40  # digabung menjadi 'Budi (Tim Finance)', dan harus muat di daftar PIC (80 huruf)
 nMAX_NAMES, nMAX_PEOPLE = 50, 200
+nKEEP_DAYS = 30  # link kedaluwarsa masih bisa diperpanjang selama ini, lalu terhapus
 
 
 def _clean(pText: str, pMax: int) -> str:
@@ -122,9 +123,22 @@ def renew_link(pDb, pUser: dict, pProject: dict, pLinkId: int) -> None:
     _note(pDb, pUser, pProject, "LINK_RENEWED", pLinkId, vLink["VLABEL"], "New address")
 
 
+def _drop(pDb, pLinkIds: list[int]) -> None:
+    """Beserta daftar nama dan email orangnya. Nomornya tidak dipakai ulang, jadi alamat lamanya tidak pernah hidup lagi. Data yang pernah ditulis client tetap ada."""
+    pDb[sCOL_LINKS].delete_many({"ILINKID": {"$in": pLinkIds}})
+    pDb[sCOL_AUDITS].delete_many({"VACTION": "LINK_JOINED", "VENTITY": "LINK", "IENTITYID": {"$in": pLinkIds}})
+
+
+def purge_old(pDb) -> None:
+    """Harian: link yang sudah nKEEP_DAYS hari kedaluwarsa, dan yang dulu hanya dimatikan."""
+    vDue = {"$or": [{"BACTIVE": {"$ne": "Y"}}, {"DEXPIRES": {"$lt": now_utc() - timedelta(days=nKEEP_DAYS)}}]}
+    if aIds := [v["ILINKID"] for v in pDb[sCOL_LINKS].find(vDue, {"ILINKID": 1})]:
+        _drop(pDb, aIds)
+
+
 def close_link(pDb, pUser: dict, pProject: dict, pLinkId: int) -> None:
     vLink = find_link(pDb, pProject, pLinkId)
-    pDb[sCOL_LINKS].update_one({"ILINKID": pLinkId}, {"$set": {"BACTIVE": "N", "DUPDATED": now_utc()}})
+    _drop(pDb, [pLinkId])
     _note(pDb, pUser, pProject, "LINK_CLOSED", pLinkId, _text(vLink), "")
 
 

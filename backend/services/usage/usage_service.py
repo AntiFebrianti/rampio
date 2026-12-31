@@ -11,15 +11,14 @@ from pymongo.errors import PyMongoError
 
 from core import cloud, images
 from core.database import (get_client, sCOL_AUDITS, sCOL_BLOBS, sCOL_DAILY, sCOL_EDITS, sCOL_FILES, sCOL_ISSUES, sCOL_NOTIFS, sCOL_PHASES, sCOL_PROJECTS, sCOL_REPIMGS,
-                           sCOL_REPORTS, sCOL_SCENARIOS)
+                           sCOL_REPORTS, sCOL_SCENARIOS, sCOL_TRASH)
 from core.parallel import together
-from core.settings import sAPP
 from core.timeutil import now_utc
 from services.notify import notify_service
 
 nMONGO_MAX = 512 * 1024 * 1024
 nYELLOW, nRED = 60, 80  # persen. Kuning = mulai rencanakan, merah = segera kosongkan
-vGROUPS = {"RECORDS": (sCOL_SCENARIOS, sCOL_ISSUES), "PICTURES": (sCOL_BLOBS, sCOL_FILES, sCOL_REPIMGS), "REPORTS": (sCOL_PHASES, sCOL_DAILY, sCOL_REPORTS),
+vGROUPS = {"RECORDS": (sCOL_SCENARIOS, sCOL_ISSUES), "PICTURES": (sCOL_BLOBS, sCOL_FILES, sCOL_REPIMGS, sCOL_TRASH), "REPORTS": (sCOL_PHASES, sCOL_DAILY, sCOL_REPORTS),
            "HISTORY": (sCOL_EDITS, sCOL_AUDITS, sCOL_NOTIFS)}
 
 
